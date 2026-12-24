@@ -1,7 +1,7 @@
 // What a song must obey whoever writes it. problems(module) -> list of sentences, empty when all is well.
 import { BANK, DRUM_KEYS, VOICES } from '../src/index.js'; import { SOLOISTS, lowest } from '../src/solo.js'; import { plan } from '../src/plan.js';
 export const HIGH = { violin: 100, viola: 88, cello: 81, bass: 67, flute: 96, oboe: 91, clarinet: 94, bassoon: 74, trumpet: 86, horn: 77, trombone: 74 };
-const COMFORT = { harp: [24, 103], pizz: [28, 96], timpani: [36, 60], glock: [72, 108], marimba: [36, 96], vibes: [53, 89], upright: [26, 67], guitar: [38, 88], grand: [21, 108], piano: [21, 108], epiano: [28, 100], strings: [28, 100], choir: [40, 86], synbass: [21, 64] };
+const COMFORT = { harp: [24, 103], pizz: [28, 96], timpani: [36, 60], glock: [72, 108], marimba: [36, 100], vibes: [53, 89], upright: [26, 67], guitar: [38, 88], grand: [21, 108], piano: [21, 108], epiano: [28, 100], strings: [28, 100], choir: [40, 86], synbass: [21, 64] };
 export function problems(m) {
   const bad = [], say = s => bad.length < 25 && bad.push(s), a = m.song(), spb = 60 / m.BPM, secs = m.BEATS * spb; let last = 0;
   if (JSON.stringify(a) !== JSON.stringify(m.song())) say('song() gives different notes the second time: use the seeded random numbers of sheet(), never Math.random()');

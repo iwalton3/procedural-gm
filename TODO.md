@@ -18,13 +18,18 @@ that everything runs in the browser and people can demo the application off a st
 - Originals and borrowed music go in separate albums.
 
 ## Steps
-- [ ] `src/stream.js`: the page's mixing desk in plain JavaScript, any song from any position, in small pieces. A service worker has no Web Audio and
-      cannot start workers. One thread computes our songs 3 to 10 times faster than they play (measured 2026-12-24; the slow ballad is the heaviest).
-- [ ] `songs/`: one folder per album, one module per song, and a catalogue
-- [ ] a MIDI reader that maps parts to our instruments and gives stiff files some life
-- [ ] a checker composers can use, since none of us can hear: ranges, clashes, balance, silence, clipping
-- [ ] a guide for composers, then subagents, one album each
-- [ ] mrepo-web, in its own worktree and branch, nothing pushed without asking: the driver, the stand-in backend, the static build
+- [x] `src/stream.js`: any song from any position in small pieces, in plain JavaScript. Matches the page within about half a dB. In a real service worker
+      the orchestra piece started in 1.0 s and the ballad in 0.6 s with no gaps. Jumping into a part not heard yet takes 1 to 3 s.
+- [x] `songs/<album>/` with `album.json`, `tools/library.mjs` (builds `dist/library`), `tools/song-check.mjs`, `docs/COMPOSING.md`, `test/library.test.js`
+- [ ] Albums, one subagent each, started 2026-12-24. They do not commit: read, check and commit what they leave in `songs/`.
+      imaginary-singer (vocal synth pop, English and Japanese), small-hours-machine (synth), orchestra-of-nobody (original orchestral), felt-and-wire
+      (original piano), borrowed-orchestra and borrowed-piano (Mutopia, one agent), third-set (jazz trio and friends), arithmetic (pieces where the
+      maths is audible, and chip tunes), midwinter (old carols), parts-list (each instrument alone; the same agent refines the six new instruments)
+- [ ] After that: `node tools/library.mjs`, listen-by-numbers across albums for even loudness, send Izzie a few mp3s (`tools/song-mp3.sh`)
+- [ ] mrepo-web (`/home/izzie/working/mrepo-web`, read its CLAUDE.md and frontend/lib/FRAMEWORK.md first), in its own worktree and branch, nothing pushed
+      without asking: (1) a stand-in backend in the service worker answering `POST /api/` calls, (2) songs streamed as WAV the way `modules/xmp-stream.js`
+      does it, using `dist/library/engine.js`, (3) a static build for GitHub Pages. `profile.js` already takes apiBase, streamBase and basePath from
+      `window.MREPO_CONFIG`. There are about 104 API methods; answer the ones the app needs without an account and fail politely for the rest.
 
 ## Updating the artifact
 `publish_files` with slug 4a939b44-24fc-46d3-b3c6-bdc05dc62570, `shared_live: "public"`, `artifact_title: "Procedural sound module"`.

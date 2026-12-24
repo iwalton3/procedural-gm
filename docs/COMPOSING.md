@@ -55,6 +55,33 @@ See `src/formula.js` (Japanese) and `src/daisy.js` (English) for a compact way t
 - The vowel lands on the beat; consonants come before it by themselves. Give syllables at least a quarter of a second, long notes to open vowels (a, e, o, AA, OW, EY), stressed syllables to strong beats, and few words with three consonants in a row.
 - Leave a rest of half a beat or more at the end of each line: singers breathe. Leave room around the voice: nothing else busy between 1 and 4 kHz while it sings.
 
+## Produced songs: synths, a studio singer and effects
+
+For music that is made in a studio, not played on a stage. `drafts/electric/three-seconds-later.js` was approved by the listener ("That's it"): read it first, it uses everything below.
+
+| sound | what it is for |
+|---|---|
+| `dulcimer` | the recurring motif: struck strings, 48-86. Melody, or sixteenths that keep coming back to one note |
+| `halo`, `fantasy` | pads: voices and air, or a glass bell over warmth. Approved as they are |
+| `crystal` | sparkle, 76-100, with a dotted echo |
+| `hyper` | hard trance lead and riffs. `supersaw` behind it as a quiet pad |
+| `pluck` | closing trance arpeggios. `brass`: short stabs, one clean oscillator |
+| `wire`, `acid` | one note at a time, sliding: write a phrase as one event with `line: [[t, d, key, vel], ...]`, notes that touch are slid to |
+| `crunch` | electric guitar. Only with `FX.drive.crunch = { by: 30, cab: 1, out: -18 }`. Under strength 75 it is muted by the palm. Play every chord twice, `seat: -.85` and `.85`, about 20 ms apart |
+| `gust` | noise for risers and falls: a long note with `swell`, and a `sweep` in `FX` |
+| `dance` | the kit: 36 kick, 38 snare, 39 clap, 42/46 hats, 49 crash, 57 impact, 55 a crash backwards (start it 1.8 s early), toms. 35, 40, 44, 53 are a chopped breakbeat |
+| `hands` | 54 tambourine, 70/82 shaker, 62-64 congas, 60/61 bongos, 65/66 timbales, 75 claves, 76/77 woodblocks, 81 triangle, 83 sleigh bells, 84/85 bar chimes down and up |
+
+**Percussion**: the listener chose "dance floor" over a pop band, a breakbeat and busy latin sixteenths: kick on every beat, snare and clap on 2 and 4, open hat and tambourine off the beat, a conga answer once in four bars. Sparse beats busy.
+
+**The singer** is `VOICE = 'clear'`: high and light, close to a person. Write keys that sound between B flat 3 and F 5, G 5 at the very top. `vel` .5 for a quiet verse, .6 for a build, .7 for a chorus: louder is brighter, and above .8 peaks are cut.
+Leave a quaver or more at the end of a line and it takes a breath. `DOUBLE = [{ from, to, gain: -13, seat: -.85, seed }]` lays more takes beside the lead (beats); keep them 12 dB down or it sounds like a chorus effect. `harmony()` in thirds below, on chord notes.
+`songs/imaginary-singer/sung.mjs` turns kana and note names into syllables.
+
+**`FX`** (`src/fx.js`, times in beats, levels in dB): `duck` pads and bass under the kick (9 dB, back after half a beat), `sweep` filters over whole sections, `drive`, `echo` dotted (.75), `glue` 2:1 above -15.5, `wide` 1.5 to 2 for pads, `tone`, `send` for less room (drums -8, bass -16).
+**Balance that was approved**: singer 5 to 7 dB above the band in the verse, about 5 in the chorus; verse 4 dB under the chorus; guitars, pads and lead near -26 to -30 where the singer is at -19 in `song-check`.
+No real artist, studio or song names anywhere, and every tune and lyric our own.
+
 ## What makes it music
 
 The bar is a piece someone would choose to hear again. The commonest failure is a competent loop: four chords, an arpeggio, layers added and removed. Instead:

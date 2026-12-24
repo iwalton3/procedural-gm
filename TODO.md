@@ -94,6 +94,14 @@ no more vocal fry) won round four: "I think we're at the edge of what I can easi
 Reference singer for `open`: JSUT-song, children's songs, very soft hisses (-18 dB; the nine trained singers -5 to -15). Izzie may name a recording as the target.
 Next: the album, songs in BOTH colours: this one (dulcimer, pads, dance floor) and the first draft's (guitars, breakbeat, no dulcimer: commit 75e040b). `docs/COMPOSING.md` needs the new sounds, `FX`, `DOUBLE` and `clear` first. A Japanese reader for the lyrics. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
+**The album (go-ahead 2026-12-24, 17:50: "I think we're good to make the album now!").** About eight songs, 2 to 4 minutes, genre "Dance Pop", artist Claude, new folder in `songs/` with `album.json` (`order: 13`). First move the shared helpers of the draft
+(put, beat, percuss, slide, guitars, pads, hammers, sparkle, bars, under) into a helper `.mjs` of the album, then the draft becomes track 1 there. Common thread: signals that arrive late, and distances measured by waiting. Ideas, all free to change:
+1. 三秒後の雷鳴 (Thunder, Three Seconds Later): done, 140 bpm. 2. 圏外 (No Service): guitars and breakbeat, 146, a message written in a tunnel. 3. A bright one in major, 128, sparkle and brass, about a ticket gate. 4. A slow one, 92, dulcimer and halo, snow on a radio.
+5. 第二理科室 (Science Room Two): 150, visual novel colours, an oscilloscope. 6. An instrumental trance piece, 138, hyper, acid, long build. 7. Guitar-heavy half time, 134, a map held upside down. 8. The finale, 142, the crossing after the last train, key change, long ending.
+Colours: half like the approved mix (dulcimer, pads, dance floor), half like the first draft (guitars, breakbeat, no dulcimer: `git show 75e040b:drafts/electric/three-seconds-later.js`). Every song needs its own hook, key, form and drum idea.
+Then: song-check on each, proofread the score, album test, library, local demo, two or three mp3s to Izzie. Izzie knows the lyrics have not been read by a Japanese reader.
+Izzie on why the children's songs were the wrong model: "j-pop style music is faster and has less mouth openness in the singing process". Possible trial for a blind test, never unheard: a lower first resonance on short syllables. The approved voice stays as it is.
+
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 
 **Wishes of the composers** for later: hand drums (bongos, congas), a shaker, a brass mute, and detached notes inside `solo()` and `section()`.

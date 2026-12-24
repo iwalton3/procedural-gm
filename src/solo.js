@@ -14,6 +14,9 @@ function wood(seed, pts, ripple) {
 export const VIOLIN = wood(21, [[180, -24], [262, 0], [330, -3], [440, 2], [560, 2], [700, -2], [1000, -8], [1400, -8], [1700, -4], [2100, 5], [2600, 4], [3200, 3], [4000, -2], [5200, -4], [6500, -8], [8000, -12], [10000, -18], [13000, -28]], 3.6);
 export const CELLO = wood(22, [[60, -20], [98, -2], [130, 3], [180, 5], [220, 2], [300, -2], [400, 3], [500, -2], [650, 1], [800, -6], [1000, -2], [1300, -3], [1700, -2], [2100, 3], [2600, -2], [3300, -4], [4500, -11], [6500, -15], [9000, -21], [13000, -32]], 3.6);
 
+export const VIOLA = wood(23, [[120, -16], [196, -2], [230, 2], [330, 0], [430, 3], [600, 0], [800, -4], [1100, -6], [1500, -3], [1900, 3], [2400, 3], [3000, 0], [3800, -5], [5000, -8], [7000, -14], [10000, -23], [13000, -31]], 3.6);
+export const BASS = wood(24, [[30, -26], [50, -10], [65, -3], [100, 3], [150, 3], [220, 1], [330, 0], [500, 1], [700, -3], [1000, -4], [1500, -6], [2200, -8], [3000, -13], [4500, -20], [7000, -28], [12000, -40]], 3.2);
+
 // tone(h, f, d, key) -> dB. vib: Hz, cents, seconds before it starts. shake: how much vibrato moves the strength instead. waver: dB for low and high
 // harmonics. bend: how much it moves the hardness. most: hardness at full strength. speak: seconds to sound, soft and loud. late: how much longer the bright part takes. noise: level and filters. chiff: extra noise at the start.
 // swell: dB a held note grows and falls, measured on real players. Without it a line is in tune, in time and lifeless.
@@ -25,6 +28,11 @@ const PLAYERS = {
   clarinet: { swell: 1.6, id: 15, lo: 50, tone: (h, f, d, key) => { const up = clamp((key - 68) / 5, 0, 1); return -(13 + 32 * (1 - d) ** 2.6) * above(f, lerp(250, 620, Math.min(1, d * 2.4))) * (1 - .3 * up) - (h % 2 ? 0 : 36 * Math.max(0, 1 - f / 1700) * (1 - .7 * up)) - (h > 1 ? 9 * up : 0); }, vib: [4.6, 1.2, .4], shake: .03, waver: [.2, 1.1], speak: [.17, .08], late: 2, noise: [-36, [['hp', 500, .7], ['lp', 3000, .6]]], chiff: 1.6, glide: .016, scoop: 6, tail: .1, drift: 1.8 },
   trumpet: { swell: 2.4, id: 16, lo: 52, tone: (h, f, d) => (f < 1250 ? -10 * oct(1250 / f) : -(7.2 + 8.5 * (1 - d) ** 1.2) * (f - 1250) / 1000), vib: [4.9, 7, .35], shake: .07, waver: [.25, 1], speak: [.08, .035], late: 7.5, noise: [-34, [['hp', 700, .7], ['lp', 3500, .6]]], chiff: 2.4, glide: .02, scoop: 26, tail: .11, drift: 2.2 },
   horn: { swell: 1.8, id: 17, lo: 34, tone: (h, f, d) => (f < 450 ? -7 * oct(450 / f) : -12 * oct(f / 450) + 8 * hill(f, 2100, 600) - 30 * (1 - d) ** 2.2 * (f - 450) / 1000), vib: [4.7, 2, .4], shake: .04, waver: [.25, 1.1], speak: [.14, .07], late: 5, noise: [-34, [['hp', 250, .7], ['lp', 1800, .6]]], chiff: 2, glide: .03, scoop: 22, tail: .16, drift: 2 },
+  // first sketches, not yet compared with recordings
+  viola: { swell: 4.5, id: 18, lo: 48, tone: (h, f, d) => -20 * Math.log10(h) + VIOLA(f) - (1 - d) * 2 * above(f, 800), vib: [5.3, 16, .18], shake: .05, waver: [1.2, 3.8], speak: [.32, .17], late: 1.6, noise: [-34, [['hp', 320, .7], ['peak', 1700, .8, 5], ['lp', 3600, .6]]], chiff: 3, glide: .055, scoop: 12, tail: .18, drift: 3 },
+  bass: { swell: 4, id: 19, lo: 24, tone: (h, f, d) => -20 * Math.log10(h) + BASS(f) - (1 - d) * 3 * above(f, 500), vib: [4.6, 9, .3], shake: .04, waver: [1.2, 3.4], speak: [.36, .2], late: 1.5, noise: [-33, [['hp', 120, .7], ['peak', 900, .7, 5], ['lp', 2600, .7]]], chiff: 3, glide: .07, scoop: 10, tail: .24, drift: 2.6 },
+  bassoon: { swell: 1.6, id: 20, lo: 34, tone: (h, f, d) => (f < 480 ? -5 * oct(480 / f) : -9.5 * oct(f / 480)) + 5 * hill(f, 1150, 320) - 15 * (1 - d) * above(f, 600), vib: [5, 7, .3], shake: .12, waver: [.3, 1.3], speak: [.12, .055], late: 1.8, noise: [-37, [['hp', 350, .7], ['lp', 2600, .6]]], chiff: 1.8, glide: .02, scoop: 9, tail: .1, drift: 2 },
+  trombone: { swell: 2.2, id: 21, lo: 40, tone: (h, f, d) => (f < 620 ? -7 * oct(620 / f) : -(8 + 15 * (1 - d) ** 1.2) * (f - 620) / 1000), vib: [4.8, 4, .4], shake: .05, waver: [.25, 1.1], speak: [.1, .045], late: 6, noise: [-35, [['hp', 350, .7], ['lp', 2400, .6]]], chiff: 2.2, glide: .035, scoop: 24, tail: .14, drift: 2.2 },
 };
 const STEP = 64, hard = vel => clamp((vel / 127 - .24) / .68, 0, 1.08);
 
@@ -74,4 +82,4 @@ export function line(name, notes, seed = 1) {
   }, r, period);
 }
 export const SOLOISTS = Object.keys(PLAYERS), lowest = name => PLAYERS[name].lo;
-export const violin = (k, v) => note('violin', k, v), cello = (k, v) => note('cello', k, v), flute = (k, v) => note('flute', k, v), oboe = (k, v) => note('oboe', k, v), clarinet = (k, v) => note('clarinet', k, v), trumpet = (k, v) => note('trumpet', k, v), horn = (k, v) => note('horn', k, v);
+export const violin = (k, v) => note('violin', k, v), cello = (k, v) => note('cello', k, v), flute = (k, v) => note('flute', k, v), oboe = (k, v) => note('oboe', k, v), clarinet = (k, v) => note('clarinet', k, v), trumpet = (k, v) => note('trumpet', k, v), horn = (k, v) => note('horn', k, v), viola = (k, v) => note('viola', k, v), bass = (k, v) => note('bass', k, v), bassoon = (k, v) => note('bassoon', k, v), trombone = (k, v) => note('trombone', k, v);

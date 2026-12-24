@@ -1,6 +1,6 @@
 // The orchestra's plucked and struck instruments: harp, pizzicato strings, glockenspiel, timpani.
 import { SR, hz, clamp, lerp, dB, buf, rng, gauss, ring, biquad, noise, mix } from './dsp.js';
-import { VIOLIN, CELLO, through } from './solo.js';
+import { VIOLIN, CELLO, BASS, through } from './solo.js';
 
 const pair = (l, R, f, a, t, r, { split = .5, pan = 0, rise = 0, phase = 0 } = {}) => {     // every string and skin swings two ways at slightly different pitch
   ring(l, f, a * (1 - pan), t, { phase, rise }); ring(R, f, a * (1 + pan), t, { phase: phase + (r() - .5) * .8, rise });
@@ -27,6 +27,20 @@ export function pizz(key, vel, take = 0) {
     for (let h = 1; h < 45; h++) { const f = f0 * h; if (f > 11000) break; const body = lerp(VIOLIN(f), CELLO(f), low), a = g * Math.max(.06, Math.abs(Math.sin(Math.PI * h * spot))) / h / (1 + (f / soft) ** 1.6) * dB(body * .6 + gauss(r) * 2), t = 1 / (1 / T + (f / 1450) ** 1.9) * (.8 + .4 * r()); ring(l, f, a * (1 - pan * .7), t, { at, phase: .3 + r() * .3, rise: .0007 }); ring(R, f, a * (1 + pan * .7), t, { at, phase: .3 + r() * .6, rise: .0007 }); }
   }
   const k = noise(r, .2, .06, { rise: .001 }); biquad(k, 'bp', lerp(330, 170, low), .9); const nail = noise(r, .03, .01); biquad(nail, 'bp', 2800, .5); mix(k, nail, .35 * v); const nk = .7 * (.4 + v) * clamp(2 ** ((key - 66) / 14), .6, 2); mix(l, k, nk); mix(R, k, nk * .94); return { l, r: R, release: .25 };
+}
+
+export function upright(key, vel, take = 0) {
+  // One bass player, two fingers. The string growls against the fingerboard as it starts and blooms before it fades.
+  const r = rng(24000 + key), h_ = hand(24000, key, take), f0 = hz(key), v = vel / 127, T = clamp(3.4 * 2 ** (-(key - 36) / 18), .9, 5), secs = clamp(T * .8, .9, 3.6), l = buf(secs), soft = lerp(260, 900, v ** 1.2) * (1 + h_(.1)), spot = .27 + h_(.015);
+  for (let h = 1; h < 40; h++) { const f = f0 * h * Math.sqrt(1 + 6e-5 * h * h); if (f > 6000) break; const a = Math.max(.07, Math.abs(Math.sin(Math.PI * h * spot))) / h / (1 + (f / soft) ** 1.7) * dB(BASS(f) * .55 + gauss(r) * 1.5 + h_(1)), t = 1 / (1 / T + (f / 1300) ** 1.7); ring(l, f, a, t, { phase: .3 + r() * .5, rise: .004 + (h < 3 ? .012 : 0) }); }
+  const k = noise(r, .15, .05, { rise: .001 }); biquad(k, 'bp', 150, .9); mix(l, k, .5 * (.4 + v)); const nail = noise(r, .03, .012); biquad(nail, 'bp', 1500, .6); mix(l, nail, .2 * v); return { l, r: l.slice(), release: .14 };
+}
+
+export function vibes(key, vel, take = 0) {
+  // Aluminium bars tuned 1 : 4 : 10 over tubes whose turning discs open and close, so the note swells and thins 5 times a second.
+  const r = rng(25000 + key), h_ = hand(25000, key, take), f = hz(key), v = vel / 127, T = clamp(9 * 2 ** (-(key - 60) / 16), 2, 12), secs = clamp(T * .75, 2, 6.5), l = buf(secs), low = 2 ** (-(key - 60) / 12);
+  ring(l, f, 1, T, { rise: .0015 }); ring(l, f * 1.0006, .12, T * 1.3, { rise: .002, phase: r() * 6 }); ring(l, f * 3.99, dB(lerp(-30, -14, v) + h_(1.5)) * clamp(low, .3, 1.5), T * .22, { phase: 1 }); ring(l, f * 10.1, dB(lerp(-40, -20, v) + h_(2)) * clamp(low, .2, 1.6), T * .06, { phase: 2 });
+  const c = noise(r, .04, .012); biquad(c, 'bp', clamp(500 + key * 12, 700, 1800), .7); mix(l, c, .12 * (.3 + v)); const R = l.slice(), at = r() * 6.3; for (let i = 0; i < l.length; i++) { const m = .16 * Math.sin(6.283185 * 5.1 * i / SR + at); l[i] *= 1 + m; R[i] *= 1 + m * .8; } return { l, r: R, release: .35 };
 }
 
 export function glock(key, vel, take = 0) {

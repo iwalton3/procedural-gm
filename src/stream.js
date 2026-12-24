@@ -56,11 +56,11 @@ export class Stream {
   make(e) {
     const spb = 60 / this.song.bpm, { n } = e, own = e.sung || n.line;
     return shelved(own ? `${this.tag}/${e.id}` : e.id, own ? 0 : Math.ceil(this.long.get(e.id)), () => {
-      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), Math.round(n.t * 8)); return render(n.ch, e.key, e.vel, e.take, Math.ceil(this.long.get(e.id)));
+      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), n.seed ?? Math.round(n.t * 8)); return render(n.ch, e.key, e.vel, e.take, Math.ceil(this.long.get(e.id)));
     });
   }
   begin(e) {
-    const o = this.make(e), ch = e.n?.ch, kit = ch && isKit(ch), mono = !!e.n?.line, [ll, rl, lr, rr] = spread(ch && BANK[ch].seat || 0, mono), s = e.sung ? .8 : kit ? ch === 'drums' ? .45 : .3 : 1, off = o.oneShot ? Infinity : e.at + e.hold * SR, rel = o.release || .1;
+    const o = this.make(e), ch = e.n?.ch, kit = ch && isKit(ch), mono = !!e.n?.line, [ll, rl, lr, rr] = spread(e.n?.seat ?? (ch && BANK[ch].seat || 0), mono), s = e.sung ? .8 : kit ? ch === 'drums' ? .45 : .3 : 1, off = o.oneShot ? Infinity : e.at + e.hold * SR, rel = o.release || .1;
     const v = { e, o, ll: ll * e.gain, rl: rl * e.gain, lr: lr * e.gain, rr: rr * e.gain, send: s, off: Math.round(off), k: Math.exp(-6.9 / rel / SR), end: off + rel * 1.4 * SR, fade: 1, sw: e.n?.swell };
     if (o.choke) { const c = this.choked[o.choke]; if (c && c.off > e.at) { c.off = e.at; c.k = Math.exp(-6.9 / .05 / SR); c.end = e.at + .07 * SR; } this.choked[o.choke] = v; } this.live.push(v);
   }

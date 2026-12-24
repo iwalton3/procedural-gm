@@ -1,8 +1,8 @@
 import { loudness, dB, SR } from './dsp.js';
 import { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw } from './instruments.js';
 import { grand } from './grand.js';
-import { violin, cello, flute, oboe, clarinet, trumpet, horn, line } from './solo.js';
-import { harp, pizz, glock, timpani } from './struck.js';
+import { violin, cello, flute, oboe, clarinet, trumpet, horn, viola, bass, bassoon, trombone, line } from './solo.js';
+import { harp, pizz, glock, timpani, upright, vibes } from './struck.js';
 import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
 export { SR, DRUM_KEYS };
@@ -17,10 +17,12 @@ export const BANK = {
   violin: { program: 40, seat: -0.4, title: 'Violin', engine: 'Harmonics through a wooden body', level: -20 }, cello: { program: 42, seat: 0.35, title: 'Cello', engine: 'Harmonics through a wooden body', level: -20 }, flute: { program: 73, seat: -0.12, title: 'Flute', engine: 'Harmonics and breath', level: -20 }, oboe: { program: 68, seat: 0.1, title: 'Oboe', engine: 'Harmonics, two formants', level: -21 },
   clarinet: { program: 71, seat: -0.22, title: 'Clarinet', engine: 'Odd harmonics', level: -20 }, trumpet: { program: 56, seat: 0.3, title: 'Trumpet', engine: 'Brightness follows breath', level: -20 }, horn: { program: 60, seat: -0.35, title: 'French horn', engine: 'Brightness follows breath', level: -20 },
   harp: { takes: 3, program: 46, seat: -0.5, title: 'Harp', engine: 'Plucked modes, free strings', level: -20 }, pizz: { takes: 4, program: 45, seat: 0.12, title: 'Pizzicato strings', engine: '5 players, wooden body', level: -19 }, timpani: { takes: 3, program: 47, seat: 0.2, title: 'Timpani', engine: 'Skin over a kettle', level: -18 }, glock: { takes: 2, program: 9, seat: -0.3, title: 'Glockenspiel', engine: 'Steel bar modes', level: -21 },
+  viola: { program: 41, seat: 0.2, title: 'Viola', engine: 'Harmonics through a wooden body', level: -20 }, bass: { program: 43, seat: 0.45, title: 'Double bass', engine: 'Harmonics through a wooden body', level: -20 }, bassoon: { program: 70, seat: 0.18, title: 'Bassoon', engine: 'Harmonics, two formants', level: -20.5 }, trombone: { program: 57, seat: 0.4, title: 'Trombone', engine: 'Brightness follows breath', level: -20 },
+  upright: { takes: 3, program: 32, title: 'Upright bass', engine: 'Plucked modes, wooden body', level: -18.5 }, vibes: { takes: 2, program: 11, title: 'Vibraphone', engine: 'Bar modes, turning discs', level: -20 },
   acoustic: { program: 0, kit: true, title: 'Acoustic kit', engine: 'Modes, noise and a room', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */

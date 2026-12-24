@@ -18,9 +18,12 @@ export function sheet(seed) {
   const solo = (ch, t, text, vel, { up = 0, late = .02, to = vel } = {}) => { const all = phrases(text), end = Math.max(...all.flat().map(n => n[0] + n[1])); for (const p of all) { const t0 = p[0][0], len = p.at(-1)[0] + p.at(-1)[1] - t0, mid = p.reduce((s, n) => s + n[2], 0) / p.length;
     const line = p.map(([q, d, k], i) => [+(q - t0 + (i ? wob(.024) : 0)).toFixed(3), i === p.length - 1 ? d * .93 : d, k + up, Math.round(clamp((vel + (to - vel) * q / end) * (.89 + .19 * Math.sin(Math.PI * clamp((q - t0 + d / 2) / len, 0, 1))) + (k - mid) * .7 + wob(4), 18, 126))]);
     for (let i = 0; i < line.length - 1; i++) line[i][1] = +(line[i + 1][0] - line[i][0]).toFixed(3); N.push({ ch, t: Math.max(0, t + t0 + late + wob(.02)), d: len, key: line[0][2], vel: Math.max(...line.map(n => n[3])), line }); } };
+  /** The same line played by several people: they agree on the music and on nothing else. desks: how many. Sounds like a section, and fast notes stay clear, which the
+   *  'strings' instrument cannot do. Only stream.js knows `seed` and `seat`. */
+  const section = (ch, t, text, vel, { desks = 4, seat = 0, wide = .35, ...o } = {}) => { for (let i = 0; i < desks; i++) { const from = N.length; solo(ch, t, text, vel - 7 - (i ? 2 : 0), { ...o, late: .01 + r() * .035 }); for (let j = from; j < N.length; j++) Object.assign(N[j], { seed: 1000 * (i + 1) + j, seat: +Math.max(-1, Math.min(1, seat + (desks > 1 ? (i / (desks - 1) - .5) * wide : 0))).toFixed(2) }); } };
   /** A drum or timpani roll that grows. */
   const roll = (ch, t, d, k, from, to, rate = 6) => { const n = Math.round(d * rate); for (let i = 0; i < n; i++) add(ch, t + i / rate, 1 / rate + .3, k, from + (to - from) * (i / n) ** 1.4 + (i % 2 ? -3 : 0), .012); };
-  return { N, r, add, solo, roll, chord: (ch, t, d, list, vel, spread = 0) => list.forEach((k, i) => add(ch, t + i * spread, d, k, vel)), done: () => N.sort((a, b) => a.t - b.t) };
+  return { N, r, add, solo, section, roll, chord: (ch, t, d, list, vel, spread = 0) => list.forEach((k, i) => add(ch, t + i * spread, d, k, vel)), done: () => N.sort((a, b) => a.t - b.t) };
 }
 /** Bend time: points are [beat, tempo factor], straight lines between them. Moves every note and phrase, and returns the new length too. */
 export function rubato(notes, beats, points) {

@@ -62,6 +62,9 @@ a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone
 3. Singer: start from `natural` (Izzie's favourite texture). Straighter tone, later vibrato, audible breaths between lines, small slides into notes, doubles with their own
    timing and pitch, steadier loudness. Compare with VocalSet's straight and belted pop takes (`tools/buzz.py`, `tools/compare_real.py`), and keep the words clear (`tools/hear.py`).
 
+**State (15:30)**: the effects are DONE on branch `sound-lab` (`src/fx.js`, a song's `FX` export, `test/fx.test.js`). A web search found no production notes on this sound: go by general
+trance practice. Next: the new synths and the dance kit.
+
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 
 **Waiting beside it**: the easy listening album (`songs/soft-furnishings/`, 8 songs, a subagent is finishing its checks and reports back). Then: read its report, run

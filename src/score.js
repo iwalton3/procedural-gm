@@ -25,9 +25,9 @@ export function sheet(seed) {
   const roll = (ch, t, d, k, from, to, rate = 6) => { const n = Math.round(d * rate); for (let i = 0; i < n; i++) add(ch, t + i / rate, 1 / rate + .3, k, from + (to - from) * (i / n) ** 1.4 + (i % 2 ? -3 : 0), .012); };
   return { N, r, add, solo, section, roll, chord: (ch, t, d, list, vel, spread = 0) => list.forEach((k, i) => add(ch, t + i * spread, d, k, vel)), done: () => N.sort((a, b) => a.t - b.t) };
 }
-/** Bend time: points are [beat, tempo factor], straight lines between them. Moves every note and phrase, and returns the new length too. */
+/** Bend time: points are [beat, tempo factor], straight lines between them. Moves every note and phrase (or sung syllable, whose `line` is only a number), and returns the new length too. */
 export function rubato(notes, beats, points) {
   const at = b => { let i = 1; while (i < points.length - 1 && points[i][0] < b) i++; const [a, x] = points[i - 1], [c, y] = points[i]; return x + (y - x) * clamp((b - a) / (c - a), 0, 1); }, map = [0]; for (let b = 0; b < beats + 16; b += .125) map.push(map.at(-1) + .125 / at(b + .0625));
   const w = b => { const x = Math.max(0, b) * 8, i = Math.min(map.length - 2, x | 0); return map[i] + (map[i + 1] - map[i]) * (x - i); };
-  for (const n of notes) { const t = n.t; n.d = w(t + n.d) - w(t); if (n.line) n.line = n.line.map(([q, d, k, v]) => [+(w(t + q) - w(t)).toFixed(3), +(w(t + q + d) - w(t + q)).toFixed(3), k, v]); n.t = w(t); } return w(beats);
+  for (const n of notes) { const t = n.t; n.d = w(t + n.d) - w(t); if (Array.isArray(n.line)) n.line = n.line.map(([q, d, k, v]) => [+(w(t + q) - w(t)).toFixed(3), +(w(t + q + d) - w(t + q)).toFixed(3), k, v]); n.t = w(t); } return w(beats);
 }

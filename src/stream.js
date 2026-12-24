@@ -37,11 +37,12 @@ const isKit = ch => BANK[ch].kit;
 export class Stream {
   /** from: seconds into the song. The same song and position always give the same samples. */
   constructor(song, { from = 0 } = {}) {
-    const spb = 60 / song.bpm, v = song.words && VOICES[song.voice], shift = v?.shift || 0, turn = {}; this.length = Math.round((song.secs ?? song.beats * spb + TAIL) * SR); this.pos = Math.min(this.length, Math.round(from * SR)); this.song = song;
+    const spb = 60 / song.bpm, v = song.words && VOICES[song.voice], shift = v?.shift || 0, turn = {}, twins = {}; this.length = Math.round((song.secs ?? song.beats * spb + TAIL) * SR); this.pos = Math.min(this.length, Math.round(from * SR)); this.song = song;
     const band = song.band || 1; this.long = new Map(); if (!ids.has(song)) ids.set(song, song.id ?? ++songs); this.tag = ids.get(song);
     this.events = song.notes.map((n, i) => {
       const key = n.key + (isKit(n.ch) ? 0 : shift), at = Math.round(n.t * spb * SR), hold = n.d * spb, hit = n.ch + n.key, take = n.line ? 0 : turn[hit] = ((turn[hit] ?? -1) + 1) % (isKit(n.ch) ? n.key > 48 ? 2 : 4 : BANK[n.ch].takes || 1), vel = layerOf(n.ch, n.vel), id = n.line ? 'line' + i : `${n.ch}.${key}.${vel}.${take}`;
-      return { at, hold, id, n, key, take, vel, gain: (n.vel / 127) ** 2 * band * 10 ** ((song.mix?.[n.ch] || 0) / 20) };
+      let seed; if (n.line) { const same = `${n.ch}.${Math.round(n.t * 8)}`; twins[same] = (twins[same] ?? -1) + 1; seed = n.seed ?? Math.round(n.t * 8) + twins[same] * 5003; }   // two flutes that start together are still two people
+      return { at, hold, id, n, key, take, vel, seed, gain: (n.vel / 127) ** 2 * band * 10 ** ((song.mix?.[n.ch] || 0) / 20) };
     });
     const struck = {}; for (const e of [...this.events].reverse()) if (e.n.ch === 'grand') { const next = struck[e.key]; if (next < e.at + e.hold * SR) e.hold = Math.max(.02, (next - e.at) / SR); struck[e.key] = e.at; }   // a piano string struck again stops sounding its old note
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
@@ -57,7 +58,7 @@ export class Stream {
   make(e) {
     const spb = 60 / this.song.bpm, { n } = e, own = e.sung || n.line;
     return shelved(own ? `${this.tag}/${e.id}` : e.id, own ? 0 : Math.ceil(this.long.get(e.id)), () => {
-      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), n.seed ?? Math.round(n.t * 8)); return render(n.ch, e.key, e.vel, e.take, Math.ceil(this.long.get(e.id)));
+      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), e.seed); return render(n.ch, e.key, e.vel, e.take, Math.ceil(this.long.get(e.id)));
     });
   }
   begin(e) {

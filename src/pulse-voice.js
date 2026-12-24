@@ -28,13 +28,14 @@ function stirred(seed, secs, amount) {
 
 /** size: how small the throat is. light: dB lost per octave above the note, 0 = full voice, 6 = very light. crisp: treble. husky: breath. life: waver.
  *  sheen: 0 to 1, how far the voice above 5.5 kHz is lifted to where real singers have it. The breath is not lifted, or the top octave turns grainy.
- *  push: how much brighter it gets when it gets louder, 0 = not at all, .8 = like real singers. gasp: loudness of the breath before a phrase, 0 to 1.
+ *  push: how much brighter it gets when it gets louder, 0 = not at all, .8 = like real singers. gasp: loudness of the breath before a phrase, 0 to 1. lips: how far the mouth takes the shape of the coming vowel while breathing in, as singers do.
  *  stir: how freely the parts of the sound drift against each other, 1 = like real singers.
  *  hollow: dB swallowed near 5 kHz by the two small pockets beside the voice box (piriform sinuses), which a plain tube does not have.
  *  hum: true leaves M and N as soft as they are. The older voices even them out, and the vowel after them starts with a pop of up to 9 dB.
  *  open: 0 to 1, noise from an open throat: its resonances are wide and faint, because the folds stand apart, and hisses fill the whole range. hush: loudness of S, SH and the like.
+ *  swing: 0 to 1, folds that open slowly and snap shut, so the low harmonics swell before each snap. Without it every cycle is one spike, and low notes creak (vocal fry).
  *  spread: the same widening for the hisses alone. By ear the vowels are better without `open`, although it measures closer to a real singer. */
-export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, push = 0, gasp = 0, stir = 0, hollow = 0, hum = false, open = 0, hush = 1, spread = open, chest = CHEST } = {}) {
+export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, push = 0, gasp = 0, stir = 0, hollow = 0, hum = false, open = 0, hush = 1, spread = open, swing = 0, lips = 0, chest = CHEST } = {}) {
   const { n, at, segs } = P, r = rng(seed), out = new Float32Array(n), phase = new Float32Array(n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N);
   const upper = [[3300, 190], [3850, 260], [4900, 480], [5900, 640], [7000, 850], [8300, 1050], [9900, 1300]].map(([c, b]) => [c * size, b / tune.upper]); if (full) for (let c = upper.at(-1)[0] + 1150 * size; c < 90000; c += 1150 * size) upper.push([c, c * .13]);
   // How the folds sound before the mouth shapes them, and the part of the mouth that never moves.
@@ -60,7 +61,8 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
       if (light) for (let k = 0; k <= HALF; k++) { const g = 10 ** (-light * clamp(Math.log2(F[k] / fl), 0, 2.3) / 20); mag[k] *= g; if (oral !== mag) oral[k] *= g; }   // light folds: the 2nd, 3rd and 4th harmonics fall away from the fundamental
       if (ring) { let top = 0; for (const x of mag) top = Math.max(top, x); for (let k = 0; k <= HALF; k++) mag[k] = Math.hypot(mag[k], top * ring * Math.exp(-(((F[k] - 2800 * size) / (520 * size)) ** 2))); }   // the ring near 3 kHz that trained voices keep on every vowel
       re.fill(0); im.fill(0); for (let k = 0; k <= HALF; k++) re[k] = re[(N - k) % N] = Math.log(mag[k] + 1e-9); fft.inverse(re, im); for (let k = 0; k < N; k++) { re[k] *= (k === 0 || k === HALF ? 1 : k < HALF ? 2 : 0) / N; im[k] = 0; } fft.forward(re, im);
-      const a = new Float64Array(HALF + 1), b = new Float64Array(HALF + 1); for (let k = 1; k < HALF; k++) { const p = im[k] + smear[k]; a[k] = mag[k] * tidy[k] * thin[k] * Math.cos(p); b[k] = mag[k] * tidy[k] * thin[k] * Math.sin(p); } let e = 0; for (const x of tube) e += x * x;
+      const a = new Float64Array(HALF + 1), b = new Float64Array(HALF + 1); const fg = fn * 1.25, bg = fn * 1.1;   // the opening phase is a resonance that runs backwards in time
+      for (let k = 1; k < HALF; k++) { const p = im[k] + smear[k] + (swing ? swing * 2 * Math.atan2(F[k] * bg, fg * fg - F[k] * F[k]) * (F[k] > 0 ? 1 : 0) : 0); a[k] = mag[k] * tidy[k] * thin[k] * Math.cos(p); b[k] = mag[k] * tidy[k] * thin[k] * Math.sin(p); } let e = 0; for (const x of tube) e += x * x;
       const wide = x => { if (!open) return x; const o = new Float64Array(HALF + 1), R = 7; let sum = 0; for (let k = -R; k <= HALF; k++) { if (k + R <= HALF) sum += x[k + R] ** 2; if (k - R - 1 >= 0) sum -= x[k - R - 1] ** 2; if (k >= 0) o[k] = lerp(x[k], Math.sqrt(Math.max(0, sum) / (Math.min(HALF, k + R) - Math.max(0, k - R) + 1)), open); } return o; };
       s = { mag, oral, tube, airy: wide(mag), breathy: wide(tube), a, b, hush: 1 / Math.sqrt(e / HALF), lev: new Map() }; if (cache.size > 600) cache.clear(); cache.set(id, s);
     }
@@ -89,7 +91,7 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
     for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.airy[2 * k] / lift[2 * k] * husk[2 * k] * vg, s.breathy[2 * k] * hg); return true;
   };
   const z = paintHiss(P, seed + 7, [consonants(size, .072 * hush, spread), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + (.45 + .2 * open) * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
-  if (gasp) { const g = paintHiss(P, seed + 19, [inhale(size, .03 * gasp, seed + 23, open)]); for (let i = 0; i < n; i++) out[i] += g[i]; }
+  if (gasp) { const g = paintHiss(P, seed + 19, [inhale(size, .03 * gasp, seed + 23, open, lips)]); for (let i = 0; i < n; i++) out[i] += g[i]; }
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x)); if (pk > .95) for (let i = 0; i < n; i++) out[i] *= .95 / pk;
   return { x: out, segs };
 }

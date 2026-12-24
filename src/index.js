@@ -7,7 +7,8 @@ import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
 import { hyper, pluck, acid, wire, crunch, gust, slide, MONOS } from './club.js';
 import { dance } from './dance.js';
-import { dulcimer, dulcimer2, fantasy, halo, crystal, brass, hands, HAND_KEYS } from './station.js';
+import { TUNE_POP } from './plan.js';
+import { dulcimer, fantasy, halo, crystal, brass, hands, HAND_KEYS } from './station.js';
 export { SR, DRUM_KEYS };
 /** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit).
  *  takes: how many different strikes of the same note there are, so a repeated note is not a photocopy. The synths have one on purpose.
@@ -27,23 +28,21 @@ export const BANK = {
   crunch: { takes: 3, program: 30, title: 'Electric guitar', engine: 'Steel strings, for distortion', level: -20 }, gust: { program: 122, noise: true, title: 'Noise', engine: 'Noise', level: -24 },
   dance: { program: 24, kit: true, title: 'Dance kit', engine: 'Machine and chopped break', level: 0 },
   dulcimer: { tail: 2.2, program: 15, title: 'Hammered dulcimer', engine: 'Struck strings, sampler style', level: -20 }, fantasy: { tail: 1.5, program: 88, title: 'Bell pad', engine: 'Glass over a warm pad', level: -20 }, halo: { tail: 1.6, program: 94, title: 'Halo pad', engine: 'Voices, strings and air', level: -21 },
-  crystal: { tail: 1.5, program: 98, title: 'Crystal bell', engine: 'Bent partials', level: -20 }, dulcimer2: { takes: 3, tail: 2.4, program: 15, title: 'Dulcimer, wood', engine: 'trial', level: -20 },
+  crystal: { tail: 1.5, program: 98, title: 'Crystal bell', engine: 'Bent partials', level: -20 },
   brass: { program: 62, title: 'Synth brass', engine: 'One saw, opening filter', level: -19.5 }, hands: { program: 48, kit: true, keys: HAND_KEYS, title: 'Hand percussion', engine: 'Skins, wood, jingles and small bars', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust, dulcimer, fantasy, halo, crystal, brass, dulcimer2 };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust, dulcimer, fantasy, halo, crystal, brass };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
 export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, size: 1.17, breath: .5 },
   pop: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .5, veiled: .0012, full: true, bright: .3, sheen: .8, habits: { w: 46, z: .64, lead: .045, scoop: .6, depth: .36, delay: .4, grow: .35, rate: 5.8, drift: .5 } },
-  // the pop voice corrected against real singers, see tools/compare_real.py
-  natural: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .42, veiled: .0007, bright: 0, crisp: 3, full: true, sheen: .8, ring: .02, life: 2, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 38, z: .66, lead: .055, scoop: .9, depth: .72, delay: .24, grow: .4, rate: 5.15, drift: 3.6, flutter: .4 } },
   // a studio singer for produced songs: straight notes, vibrato only at the end of long ones, breaths, and phrases that behave like the nine real singers of tools/phrases.py
-  clear: { up: 12, size: 1.37, light: 2.6, breath: .4, engine: 'pulse', husky: .95, veiled: .0015, bright: 0, crisp: 3.5, full: true, sheen: 1.05, ring: .03, hollow: 11, hum: true, spread: .4, hush: .75, life: .6, stir: 1, chest: [[2500, .022, .37], [6000, .019, .85], [16000, .016, 1]], push: 1.6, gasp: .4, seed: 12, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] },
+  clear: { up: 12, size: 1.37, light: 2.6, breath: .4, engine: 'pulse', husky: .95, veiled: .0015, bright: 0, crisp: 3.5, full: true, sheen: 1.05, ring: .03, hollow: 11, hum: true, spread: .4, hush: .75, swing: .7, lips: .8, tune: { ...TUNE_POP, sh: .66 }, life: .6, stir: 1, chest: [[2500, .022, .37], [6000, .019, .85], [16000, .016, 1]], push: 1.6, gasp: .4, seed: 12, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] },
     habits: { live: 1.35, long: .8, w: 31, z: .46, lead: .06, scoop: 1.1, depth: .36, delay: .42, grow: .5, rate: 5.8, drift: 3.6, flutter: .8, release: .05, steady: .6 } },
-  // the warm singer rebuilt on `clear`, with a larger throat
-  warm: { up: 12, size: 1.24, light: 2.4, breath: .4, engine: 'pulse', husky: .8, veiled: .0011, bright: 0, crisp: 3.5, full: true, sheen: 1.05, ring: .03, hollow: 9, hum: true, spread: .4, hush: .75, life: .6, stir: 1, chest: [[2500, .022, .37], [6000, .019, .85], [16000, .016, 1]], push: 1.6, gasp: .4, seed: 3, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] },
+  // the warm singer: `clear` with a larger throat
+  natural: { up: 12, size: 1.24, light: 2.4, breath: .4, engine: 'pulse', husky: .8, veiled: .0011, bright: 0, crisp: 3.5, full: true, sheen: 1.05, ring: .03, hollow: 9, hum: true, spread: .4, hush: .75, life: .6, stir: 1, chest: [[2500, .022, .37], [6000, .019, .85], [16000, .016, 1]], push: 1.6, gasp: .4, seed: 3, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] },
     habits: { live: 1.35, long: .8, w: 31, z: .46, lead: .06, scoop: 1.1, depth: .42, delay: .4, grow: .5, rate: 5.5, drift: 3.6, flutter: .8, release: .05, steady: .6 } },
   // the same texture from a smaller throat and lighter folds, with steadier and quicker pitch. A smaller throat alone sounds like a big
   // voice pushed high, because it strengthens harmonics 2 to 4. light: 5.5 is about what real singers lose going from full to soft voice

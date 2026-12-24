@@ -13,8 +13,7 @@ let board; function struck(key, vel, take, { touch, hit, sharp, fade, courses, k
   const k = noise(q, .16, .05, { rise: .0008 }); for (const [f, w, g] of [[205, 4, 8], [330, 5, 7], [610, 5, 5], [1080, 4, 4]]) biquad(k, 'peak', f, w, g); biquad(k, 'lp', 1500 + 2600 * v, .7); biquad(k, 'hp', 120, .7); mix(l, k, knock * (.4 + v)); mix(R, k, knock * .9 * (.4 + v));
   resound(board ||= body(233, [[700, .16, .5], [2500, .11, .7], [16000, .06, .6]], 180), [l, R]); return { l, r: R, release: 1.5 };
 }
-const WOOD = { touch: .001, hit: .12, sharp: 1, fade: 1, courses: 3, knock: .2 }, PLUCKED = { touch: .0007, hit: .27, sharp: .86, fade: .85, courses: 2, knock: .13 };
-export const dulcimer2 = (key, vel, take = 0) => struck(key, vel, take, WOOD);/** As a sampler of the time played it: one recording for every five keys, sped up or slowed down for those between, so the wood changes size with the note. */
+const PLUCKED = { touch: .0007, hit: .27, sharp: .86, fade: .85, courses: 2, knock: .13 };
 export function dulcimer(key, vel) { const root = Math.round((key - 2) / 5) * 5 + 2, fast = 2 ** ((key - root) / 12), o = struck(root, vel > 80 ? 110 : 70, 0, { ...PLUCKED, touch: .0008, hit: .18, sharp: .97, knock: .2 }), n = Math.floor(o.l.length / fast) - 2, at = x => { const y = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * fast, k = p | 0; y[i] = x[k] + (x[k + 1] - x[k]) * (p - k); } biquad(y, 'lp', 13500, .8); return y; }; return { l: at(o.l), r: at(o.r), release: 1.2 }; }
 
 /** One more turn of the loop in front of it, so that something can ring over the pad for as long as that. */

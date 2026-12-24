@@ -19,10 +19,12 @@ export function air(size, gain) {
   return (P, i, A) => { const a = P.at(P.voiced, i) * gain; if (a < 1e-5) return false; for (let k = 0; k < BINS; k++) A[k] = Math.hypot(A[k], s[k] * a); return true; };
 }
 /** The breath a singer takes before a phrase, wherever there is room for one. Level, length and colour measured on nine singers (tools/phrases.py). */
-export function inhale(size, gain, seed, open = 0) {
+export function inhale(size, gain, seed, open = 0, lips = 0) {
   const s = level(freq.map(f => { const x = f / size; return (.35 + .3 * open + [[1350, 260], [2300, 330], [3300, 480]].reduce((a, [c, w]) => a + Math.exp(-(((x - c) / w / (1 + .8 * open)) ** 2)), 0) + .8 * open * Math.exp(-(((x - 480) / 170) ** 2))) / (1 + ((open ? 260 : 650) / x) ** 2) / (1 + (x / 4300) ** 3.4); })), r = rng(seed); let list = null;
-  return (P, i, A) => { list ||= P.notes.flatMap((n, k) => { if (!n.first) return []; const room = k ? n.on0 - P.notes[k - 1].end : Math.min(n.rest ?? .6, n.on0), a = .8 + .4 * r(), end = Math.min(.07, room * .15), d = Math.min(room - end * 2, .24 + .2 * r()); return room < .15 ? [] : [[n.on0 - end - d, d, a]]; });   // in a hurry it is a short gasp
-    const t = i / SR; for (const [t0, d, a] of list) if (t > t0 && t < t0 + d) { const u = (t - t0) / d, e = gain * a * Math.sin(Math.PI * u ** .8) ** 1.4; for (let k = 0; k < BINS; k++) A[k] = Math.hypot(A[k], s[k] * e); return true; } return false; };
+  /** A half-open mouth on its way to the vowel. Air rushing in is loudest low in the throat, and faint above 5 kHz. */
+  const shaped = V => { const at = [[480, 620], [1450, V[1]], [2500, V[2]]].map(([a, b], j) => (a + (b - a) * lips * (j ? .6 : .4)) * size), w = [230, 420, 560]; return level(freq.map(f => { const g = [.8, 1, .75].reduce((s, a, j) => s + a * Math.exp(-(((f - at[j]) / w[j] / size) ** 2)), .3); return g / (1 + (260 / f) ** 2) / (1 + (f / (4100 * size)) ** 3); })); };
+  return (P, i, A) => { list ||= P.notes.flatMap((n, k) => { if (!n.first) return []; const room = k ? n.on0 - P.notes[k - 1].end : Math.min(n.rest ?? .6, n.on0), a = .8 + .4 * r(), end = Math.min(.07, room * .15), d = Math.min(room - end * 2, .24 + .2 * r()); return room < .15 ? [] : [[n.on0 - end - d, d, a, lips ? shaped(n.vow[0]) : s]]; });   // in a hurry it is a short gasp
+    const t = i / SR; for (const [t0, d, a, c] of list) if (t > t0 && t < t0 + d) { const u = (t - t0) / d, e = gain * a * Math.sin(Math.PI * u ** .8) ** 1.4; for (let k = 0; k < BINS; k++) A[k] = Math.hypot(A[k], c[k] * e); return true; } return false; };
 }
 export function paintHiss(P, seed, layers) {
   const r = rng(seed), out = new Float32Array(P.n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N), A = new Float64Array(BINS), win = Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N)), g = 1 / Math.sqrt(N * 1.5);

@@ -43,6 +43,7 @@ export class Stream {
       const key = n.key + (isKit(n.ch) ? 0 : shift), at = Math.round(n.t * spb * SR), hold = n.d * spb, hit = n.ch + n.key, take = n.line ? 0 : turn[hit] = ((turn[hit] ?? -1) + 1) % (isKit(n.ch) ? n.key > 48 ? 2 : 4 : BANK[n.ch].takes || 1), vel = layerOf(n.ch, n.vel), id = n.line ? 'line' + i : `${n.ch}.${key}.${vel}.${take}`;
       return { at, hold, id, n, key, take, vel, gain: (n.vel / 127) ** 2 * band * 10 ** ((song.mix?.[n.ch] || 0) / 20) };
     });
+    const struck = {}; for (const e of [...this.events].reverse()) if (e.n.ch === 'grand') { const next = struck[e.key]; if (next < e.at + e.hold * SR) e.hold = Math.max(.02, (next - e.at) / SR); struck[e.key] = e.at; }   // a piano string struck again stops sounding its old note
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
     if (v) for (const [w, g, seed = v.seed ?? 3] of [[song.words, 1], [song.harmony, .45, 11]]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;
       const part = w.slice(i, j), t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}.${k}`, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map(n => ({ ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7 }).x }); }

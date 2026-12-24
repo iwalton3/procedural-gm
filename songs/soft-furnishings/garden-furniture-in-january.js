@@ -1,0 +1,42 @@
+// G minor. The tune piles up thirds: G B flat D, then an F on top, then an A, over a different chord each time (Gm, Cm, E flat). Bar 11 of the tune is the pile coming down.
+// The middle part takes chairs off the top instead. In the last bars there are seven, one for each player, and they stay where they are.
+import { orchestra } from './ceiling.mjs';
+export const TITLE = 'Garden Furniture in January', ABOUT = 'A bossa nova in G minor for flute, nylon guitar and strings. The tune stacks chairs, one more each time, until the pile comes down. On the last try it stands.', BPM = 128, BAR = 4, WET = 1.1, MIX = { acoustic: 7, flute: 2.5, guitar: -5, upright: -1, grand: 2, cello: 1 };
+const HARM = 'Gm9 | Gm9/F | Em7b5 | Eb9#11 D7b9 | Cm9 | F13 | Bb^9 | Am7b5 D7b9 | Eb^9 | % | Am11b5 | D7alt | Gm9 | C13 | Am7b5 D7b9 | Gm69', MID = 'Eb^9 | % | Ab13 | % | Dm9 | % | G7b9 | % | Cm9 | F13 | Dm7 | G7b9 | Cm9 | Am7b5 | D9sus | D7b9';
+const T1 = `re G4e Bb4q D5q. C5e | D5q. C5e -e Bb4 A4q | G4q. A4e Bb4h | A4q. G4e F#4h | re G4e Bb4 D5 F5q. Eb5e | F5q. Eb5e -e D5 C5q | Bb4q. C5e D5h | C5q. Bb4e A4h`, T2 = `re G4e Bb4 D5 F5 A5q. | -q. G5e A5 G5 F5 D5 | Eb5q. D5e Eb5 G5q. | F#5q. F5e Eb5 C5 Bb4 F#4 | G4q. Bb4e D5h | E5q. D5e Bb4h | A4q. C5e Bb4q F#4 | G4h. rq`;
+const DOWN = `F5h. D5q | Bb4h G4q Bb4 | F5h. C5q | Bb4w | E5h. C5q | A4h F4q A4 | Ab5h. F5q | D5h B4q D5 | Eb5h. G5q | A5h. F5q | F5h. A5q | B5h. G5q | C6h. Bb5q | G5h. Eb5q | G5h. A5q | F#5h. Eb5q`;
+const BASS = `G2q. D3e -q D3 | F2q. C3e -q C3 | E2q. Bb2e -q E2 | Eb2q. Eb2e D2q. D2e | C3q. G2e -q G2 | F2q. C3e -q A2 | Bb2q. F2e -q F2 | A2q. A2e D2q. D2e | Eb2q. Bb2e -q Bb2 | Eb2q. Bb2e -q G2 | A2q. Eb3e -q Eb3 | D2q. A2e -q F#2 | G2q. D3e -q Bb2 | C3q. G2e -q G2 | A2q. A2e D2q. D2e | G2q. D3e -q D2`;
+const BASSB = `Eb2q. Bb2e -q Bb2 | Eb2q. Bb2e -q G2 | Ab2q. Eb3e -q Eb3 | Ab2q. Eb3e -q Eb2 | D2q. A2e -q A2 | D2q. A2e -q F2 | G2q. D3e -q D3 | G2q. D3e -q B2 | C3q. G2e -q G2 | F2q. C3e -q C3 | D3q. A2e -q A2 | G2q. D3e -q G2 | C3q. G2e -q G2 | A2q. Eb3e -q A2 | D2q. A2e -q A2 | D2q. A2e -q C3`;
+const SWAY = ['o..o..o.', '.o..o.x.', 'o..o..o.', '.o.x..o.'], of = (list, n) => Array.from({ length: n }, (_, i) => list[i % list.length]).join('|');
+function write() {
+  const O = orchestra(128, BPM), { line, pluck, chart, voices, bowed, comp, loop, kit } = O;
+  const v1 = (b, t, v, o) => line('violin', b, t, v, { desks: 4, seat: -.55, ...o }), v2 = (b, t, v, o) => line('violin', b, t, v, { desks: 3, seat: -.2, wide: .24, ...o });
+  const guitar = (b, harm, vel, bars, list = SWAY) => comp('guitar', voices(chart(b, harm), { n: 4, lo: 52, hi: 70, aim: 60 }), b, of(list, bars), vel, { roll: 8, long: .92 });
+  const low = (b, text, vel) => pluck('upright', b, text, vel, { lay: -4, ring: .05 }), time = (b, bars, more = 0) => { loop(b, bars, ['p..p..p.', '..p..p..'], more - 4); loop(b, bars, ['xxxxXxxx', 'xxxxxxXx'], more - 14); loop(b, bars, ['k..kk..k'], more - 2); };
+
+  // 0: the guitar has found them under a sheet
+  guitar(0, 'Gm9 | Gm69 | Eb^9 | D7alt', 66, 4); low(2, `Eb2q. Bb2e -h | D2q. A2e -q D2`, 66); kit(3, `....p.p.`, -8);
+  // 4: three, four and five chairs, on a flute
+  line('flute', 4, T1 + '|' + T2, 88, { lay: 14 }); guitar(4, HARM, 62, 16); low(4, BASS, 68); time(4, 16, -4); pluck('harp', 14, `rh. A5+D6q~ | R | R | rh. D5+G5+Bb5q~`, 48, { ring: 3 });
+  // 20: a clarinet does it again. The violins hold the sheet, and the flute puts the fifth one on
+  const C2 = chart(20, HARM); line('clarinet', 20, T1 + '|' + T2.replace('A5q. | -q. G5e', 'A5q. / | -q. G5e'), 84, { lay: 16 }); guitar(20, HARM, 58, 16, ['o...o...', '.o..o...', 'o..o..o.', '.o..x.o.']); low(20, BASS, 72); time(20, 16);
+  bowed(voices(C2, { n: 3, lo: 50, hi: 72, aim: 61, top: T1 + '|' + T2, from: 20 }), [['cello', .42, 2, 64], ['viola', .16, 2, 64], ['violin', -.2, 2, 58]], { every: 16 }); v1(20, `R | rh. rq | rq D6e Bb5 G5h | A5q. G5e F#5h | R | rh re A5e C6 Eb6 | D6q. C6e A5h | Eb6q. D6e C6h`, 66); line('flute', 28, `re G5e Bb5 D6 F6 A6q. | -q. G6e A6 G6 F6 D6 | Eb6q' rh. | rh re C6e Bb5 F#5 | G5q' rh. | re E6e -q D6e Bb5q. | A5q. C6e Bb5q F#5 | G5h. rq`, 70);
+  v1(33, `rh E5h | C5h F#5 | D5h. rq`, 58);
+  // 36: the sun comes out, wrongly. Chairs come off the top one at a time
+  const C3 = chart(36, MID); v1(36, DOWN, 96); v2(36, DOWN.replace('A4h F4q A4', 'A4h A4q C5'), 90, { up: -12 }); guitar(36, MID, 60, 16, ['o...o...', '.o..o.o.', 'o..o....', '.o..x.o.']); low(36, BASSB, 74); bowed(voices(C3, { n: 2, lo: 50, hi: 66, aim: 58, top: DOWN, from: 36 }), [['cello', .42, 2, 66], ['viola', .16, 2, 64]], { every: 16 });
+  line('horn', 36, `R | rq D4e F4 G4h | rq F4h Gb4q | F4h Eb4 / | R | rq C4e E4 F4h | rq F4h Ab4q | G4h F4 / | G4h. Bb4q | A4h. G4q | F4h. A4q | B4h. Ab4q / | G4w | Eb4h. C4q | D4h E4 | Eb4h F#4`, 62); line('flute', 37, `rh re D6e F6 A6 | Ab6q' rh. | rh re Bb5e C6 F6 | E6q' rh. | rh re C6e E6 A6 | Ab6q' rh. | R | R | rh re C6e A5 G5 | R | rh re D6e B5 F6 | Eb6q' rh.`, 66);
+  loop(36, 16, ['r.rrr.r.', 'r.rrr.rr'], -14); loop(36, 16, ['p..p..p.', '..p..p..'], -2); loop(36, 15, ['k..kk..k'], 2); loop(36, 15, ['....j...'], 4); kit(51, `k..k..bc`, 4); pluck('glock', 44, `Eb5q' rh. | A5q' rh. | F5q' rh. | B5q' rh. | C6q' rh.`, 50, { up: 12 });
+  // 52: somebody tries one out. Piano, bass and hardly anything else
+  pluck('grand', 52, `rq A5e F5 D5 Bb4q. | rh re G4e Bb4 D5 | E5q. D5e Bb4 G4q. | rq A4e Db5 C5q F#4 | re Eb4e G4 Bb4 D5q. Eb5e | D5e A4q. re G4e A4 C5 | D5q. C5e A4 F4q. | re C5e Eb5 G5 F#5 Eb5 C5 A4 | v82 Bb4e D5 F5 A5 -q G5e F5 | D5q' F5+Bb5q' re F5e D5 Bb4 | C5q. Eb5e D5 C5q. | V96 re F#4e Bb4 C5 Eb5 F5 F#5 A5 | D5+Bb5q.> A5e F5 D5q. | V72 re E5e D5 Bb4 A4q. G4e | C5q. A4e F#4q. G4e | G4h. rq`, 78, { lay: 10, inner: 9 });
+  comp('grand', voices(chart(52, HARM), { n: 3, lo: 48, hi: 65, aim: 57 }), 52, `..o.....|...o....|..o...o.|....o...|..o.....|...o..o.|..o.....|....x...|..o.....|...o....|..o...o.|..x..x..|..o.....|...o....|..o.....|o.......`, 46, { roll: 4 }); low(52, BASS, 74); time(52, 16, -2); bowed(voices(chart(60, HARM.split(' | ').slice(8).join(' | ')), { n: 3, lo: 55, hi: 76, aim: 65 }), [['viola', .16, 2, 50], ['violin', -.2, 2, 50], ['violin', -.55, 2, 50]], { every: 16 });
+  // 68: all of them again: violas and low violins, and a flute two octaves up
+  const all = T1 + '|' + T2, C4 = chart(68, HARM); v1(68, all, 98, { up: 0 }); line('viola', 68, all, 92, { desks: 2, seat: .16, up: -12 }); line('flute', 68, all, 84, { up: 12 }); guitar(68, HARM, 66, 16); low(68, BASS, 78); time(68, 16, 2); bowed(voices(C4, { n: 2, lo: 50, hi: 67, aim: 58, top: all, from: 68 }), [['cello', .42, 2, 66], ['violin', -.2, 2, 64]], { every: 16 });
+  line('horn', 68, `Bb3h. D4q | D4h. C4q | Bb3h. G3q | Db4h C4 / | Eb4h. D4q | D4h. Eb4q | D4h. C4q | C4h C4 / | Bb3h. D4q | G4h. F4q | Eb4h. G4q | F#4h. C4q / | D4h. Bb3q | Bb3h. A3q | C4h C4 | Bb3h. rq`, 64); line('clarinet', 69, `rh re F5e D5 Bb4 | R | R | rh re Bb4e C5 G5 | R | rh re D5e F5 A5 | R | R | rh re Bb5e D6 F6 | R | rh re Eb5e C5 Bb4`, 66); pluck('vibes', 68, `D5+F5h.~ rq | R | Bb4+D5h.~ rq | R | Eb5+G5h.~ rq | R | A4+D5h.~ rq | R | D5+F5h.~ rq | R | R | R | Bb4+F5h.~ rq`, 50, { ring: 1.5 });
+  loop(68, 15, ['....j...', '..j...j.'], 2);
+  // 84: and once more, without hurrying
+  const V5 = 'Eb^9 | D7alt | Gm9 | C13 | Eb^9 | D7alt'; guitar(84, V5, 58, 6); low(84, `Eb2q. Bb2e -q Bb2 | D2q. A2e -q A2 | G2q. D3e -q D3 | C3q. G2e -q G2 | Eb2q. Bb2e -h | D2w`, 66); time(84, 4, -4); time(88, 1, -8); line('flute', 84, `rq F5e G5 -q. D5e | F#5q. F5e -h | R | rq E5e D5 -q Bb4 | rq F5e G5 -q. D5e | F5q. Eb5e -h`, 74, { lay: 18 }); line('violin', 86, `rq A5e Bb5 -h | A5w`, 56, { desks: 3, seat: -.5 }); line('clarinet', 85, `rh. Bb4q | A4h. rq`, 54);
+  // seven chairs, seven players
+  [['cello', 'G3', .42, 2, 58], ['viola', 'Bb3', .16, 2, 56], ['clarinet', 'D4', -.22, 1, 58], ['violin', 'F4', -.2, 2, 56], ['violin', 'A4', -.55, 2, 58], ['flute', 'C5', -.05, 1, 60]].forEach(([ch, n, seat, desks, v], i) => line(ch, 90 + (i >> 2), `${['', 'rq ', 'rh ', 'rh. '][i % 4]}${n}${['w', 'h.', 'h', 'q'][i % 4]} | -w ${i < 4 ? '| -w ' : ''}| -h. rq`, v, { desks, seat })); pluck('glock', 91, `rh E5h`, 40, { up: 12, ring: 4 }); pluck('upright', 90, `G2w`, 60, { ring: 6 }); pluck('guitar', 93, `rh. G5q'`, 40);
+  return O.finish(94, [[0, .98], [4, 1], [51, 1], [52, .99], [68, 1.01], [84, 1], [87, .97], [89.9, .84], [90, .92], [94, .85]]);
+}
+export const song = () => write()[0], BEATS = write()[1];

@@ -38,7 +38,7 @@ that everything runs in the browser and people can demo the application off a st
       the server's. Before publishing: Izzie pushes `main`, or the pull request would carry its commits too
 - [x] Izzie on a speaker system, 2026-12-24: piano "so good", percussion, flutes, harps and mallets liked; violins too metallic and voices too buzzy. Both fixed,
       heard and approved ("The violin is so much better now!", voices "more like vocaloid"). In the artifact and in the local demo build
-- [ ] An easy listening album, asked for the same day: `songs/soft-furnishings/`, being written. Then build the library and the demo again
+- [x] The easy listening album asked for the same day: `songs/soft-furnishings/`, 8 songs, in the library (12 albums, 101 songs) and the local demo build. Izzie has not judged it yet
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
@@ -67,8 +67,7 @@ trance practice. Next: the new synths and the dance kit.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 
-**Waiting beside it**: the easy listening album (`songs/soft-furnishings/`, 8 songs, a subagent is finishing its checks and reports back). Then: read its report, run
-`ALBUM=soft-furnishings` tests, `tools/library.mjs`, commit, rebuild the demo with `--base /`, run `tests/demo/site.js`, send Izzie 3 or 4 mp3s (`tools/song-mp3.sh`).
+**Wishes of the composers** for later: hand drums (bongos, congas), a shaker, a brass mute, and detached notes inside `solo()` and `section()`.
 
 ## Updating the artifact
 `publish_files` with slug 4a939b44-24fc-46d3-b3c6-bdc05dc62570, `shared_live: "public"`, `artifact_title: "Procedural sound module"`.

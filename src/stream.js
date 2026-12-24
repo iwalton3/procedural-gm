@@ -1,9 +1,11 @@
 // A whole song as a stream of samples: the page's mixing desk in plain JavaScript, for places without Web Audio, such as a service worker.
 // Everything is computed just before it is heard, so length costs no waiting. The latest sounds are kept, up to KEEP bytes, for repeats and for jumping about.
 // A song: { bpm, beats, notes, trim, wet, band, mix: { instrument: dB } } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
+// fx: effects, see fx.js.
 import { SR, TAU, rng, FFT } from './dsp.js';
 import { BANK, VOICES, render, phrase, layerOf } from './index.js';
 import { sing } from './singer.js';
+import { Desk } from './fx.js';
 const B = 4096, N = 2 * B, TAIL = 3, REVERB = .28, LOUD = 1.8;
 
 /** The page's reverb, a decaying noise that darkens, cut into blocks and kept as spectra. Left in the real part and right in the imaginary one:
@@ -48,8 +50,9 @@ export class Stream {
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
     if (v) for (const [w, g, seed = v.seed ?? 3] of [[song.words, 1], [song.harmony, .45, 11]]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;
       const part = w.slice(i, j), t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}.${k}`, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map(n => ({ ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7 }).x }); }
-    // start a little early so that the room is already ringing at `from`
-    this.clock = Math.max(0, Math.floor(this.pos / B) * B - Math.ceil(1.1 * SR / B) * B); this.events.sort((a, b) => a.at - b.at); this.next = 0; this.live = []; this.choked = {}; this.room = new Room(); this.kept = [];
+    this.desk = song.fx && new Desk(song, spb);
+    // start a little early so that the room, and the echo, are already ringing at `from`
+    this.clock = Math.max(0, Math.floor(this.pos / B) * B - Math.ceil((1.1 + (this.desk?.memory || 0)) * SR / B) * B); this.events.sort((a, b) => a.at - b.at); this.next = 0; this.live = []; this.choked = {}; this.room = new Room(); this.kept = [];
     for (const e of this.events) { if (e.n && !e.n.line) this.long.set(e.id, Math.max(this.long.get(e.id) || 0, e.hold)); }
     const V = this.vol = LOUD * (song.trim ?? 1); this.send = REVERB * (song.wet || 1) * V;
   }
@@ -69,12 +72,15 @@ export class Stream {
   block() {
     const l = new Float32Array(B), r = new Float32Array(B), sl = new Float32Array(B), sr = new Float32Array(B), t0 = this.clock, t1 = t0 + B;
     while (this.next < this.events.length && this.events[this.next].at < t1) { const e = this.events[this.next++]; if (this.ends(e) > t0) this.begin(e); }
+    const straight = [l, r, sl, sr];
     this.live = this.live.filter(v => {
+      const g0 = this.desk?.group(v.e.sung ? 'voice' : v.e.n.ch, B); if (g0) g0.room = v.send; const [l, r, sl, sr] = g0 ? [g0.l, g0.r, g0.sl, g0.sr] : straight;
       const { o, e } = v, loop = o.loop, L = o.l, R = o.r, len = L.length, a = Math.max(0, e.at - t0), z = Math.min(B, v.end - t0); let p = t0 + a - e.at; if (loop && p >= loop[1]) p = loop[0] + (p - loop[0]) % (loop[1] - loop[0]);
       let f = t0 + a > v.off ? v.fade === 1 ? Math.exp(Math.log(v.k) * (t0 + a - v.off)) : v.fade : 1; const { ll, rl, lr, rr, send, k } = v, sw = v.sw, hold = e.hold * SR; let g = 1;
       for (let i = a; i < z; i++) { if (p >= len) { if (!loop) return false; } if (loop && p >= loop[1]) p = loop[0]; const t = t0 + i; if (t > v.off) f *= k; if (sw && !(i & 31)) { const u = Math.min(1, (t - e.at) / hold), x = 10 ** (sw[0] / 20), y = 10 ** (sw[1] / 20); g = x + (y - x) * u; } const x = L[p] * f * g, y = R[p] * f * g, u = x * ll + y * rl, w = x * lr + y * rr; l[i] += u; r[i] += w; sl[i] += u * send; sr[i] += w * send; p++; }
       v.fade = f; return t1 < v.end && (loop || p < len);
     });
+    this.desk?.run(t0, l, r, sl, sr);
     for (let i = 0; i < B; i++) { l[i] *= this.vol; r[i] *= this.vol; sl[i] *= this.send; sr[i] *= this.send; } this.room.add(sl, sr, l, r); this.clock = t1; return [l, r];
   }
   /** The next n samples as [left, right], fewer at the end, or null when the song is over. */

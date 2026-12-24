@@ -34,13 +34,8 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] Faults found in mrepo-web while porting it, reported on 2026-12-24 to the session in /working/vdx-web, which puts them to Izzie. After a reload the
       seek bar is dead until play (`player-store.js:499`, `:589` restore a song without its length). In the radio and the search: one song in the queue makes radio fail; an old rolling
       seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path
-- [ ] When mrepo-web's branch `signed-streams` is merged, the demo has to follow (as of 5c62bea, it may still change; see
-      `git diff main signed-streams -- backend frontend/profile.js frontend/api`):
-      - `demo/backend.js` needs `songs_link`, `playlists_unshare`, `songs_get_by_link`, `playlists_song_address`
-      - `playlists_get_songs_by_token`: each song gets `sig`, loses `file`, and an untitled one takes its file's name
-      - Stream addresses may end in `?s=...`; `demo/worker.js` already ignores that
-      - Never answer 'NotAuthenticated' unless the visitor is meant to look signed out
-      - Record the server's answers again (`tests/harness/record-demo-api.js`) and run both demo tests
+- [x] The demo follows `signed-streams` (merged into the local `main` on 2026-12-24, not yet on GitHub): `static-demo` is rebased on it, no answer differs from
+      the server's. Before publishing: Izzie pushes `main`, or the pull request would carry its commits too
 - [x] Izzie on a speaker system, 2026-12-24: piano "so good", percussion, flutes, harps and mallets liked; violins too metallic and voices too buzzy. Both fixed,
       heard and approved ("The violin is so much better now!", voices "more like vocaloid"). In the artifact and in the local demo build
 - [ ] An easy listening album, asked for the same day: `songs/soft-furnishings/`, being written. Then build the library and the demo again

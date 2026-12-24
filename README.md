@@ -1,6 +1,6 @@
 # Procedural GM
 
-Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar, strings, choir, synth bass, square lead, supersaw, drum kit) and two singing engines, computed by plain JavaScript. No samples, no dependencies.
+General MIDI sounds (two pianos, electric piano, marimba, organ, nylon guitar, strings, choir, synth bass, square lead, supersaw, two drum kits) and two singing engines, computed by plain JavaScript. No samples, no dependencies.
 
 - `dist/index.html` playable page, one file, just open it
 - `dist/procedural-gm.sf2` the same sounds baked into a SoundFont (velocity layers and loops included)
@@ -9,12 +9,14 @@ Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar,
 | File | What it holds |
 |---|---|
 | `src/instruments.js`, `src/drums.js` | the sounds. `(key, vel) -> samples`. `drums.js` is the drum machine |
+| `src/grand.js` | the acoustic piano: a simulated hammer, strings that share a bridge, and one soundboard for every note |
 | `src/kit.js` | the acoustic kit, its room, and `drummer()` for human timing |
 | `src/plan.js` | shared by both singers: phonemes to timing, tongue positions and pitch |
 | `src/singer.js` | `sing([{ ph: 'D EY', key, t, d }], voice)`, times in seconds. Engine 1: a buzz through resonances (low, high) |
 | `src/pulse-voice.js` | engine 2: pulses with a drawn spectrum, Vocaloid-style (pop, natural, idol) |
 | `src/hiss.js` | consonant and breath noise for both |
 | `src/daisy.js`, `src/formula.js` | the sung tunes: words, melody and band part. Song of a Formula is an original, in Japanese |
+| `src/prelude.js` | Bach's Prelude in C, for the acoustic piano |
 | `src/index.js` | bank table (program numbers, levels) and `render(name, key, vel)` |
 | `src/sf2.js` | SoundFont writer |
 | `src/page.html`, `src/song.js` | the page and demo tune |
@@ -26,6 +28,7 @@ Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar,
     node --test test/singer.test.js     melody, tuning, no dropouts, drum variants
     node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: both songs, sliders, solo, stop
     tools/mp3.sh idol formula           a sung tune with its band as an mp3
+    tools/mp3.sh - prelude [from=to] [secs]  the same for a tune without a singer, optionally with one instrument swapped for another
     tools/listen.sh                    render the singer and see what a speech recognizer hears
     python3 tools/tune.py 45 [pop]     search for a better consonant balance (prints it, changes nothing). Only use a result if the
                                        held-out verse improves too: the last two runs fitted the chorus and made the verse worse
@@ -38,6 +41,7 @@ Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar,
     node tools/kit-hits.mjs; python3 tools/kitcheck.py
                                        the acoustic kit against a real one (tools/fetch-drums.sh gets the recordings).
                                        tools/realdrums.py [velocity|bleed|bloom] shows how the real one behaves
+    tools/pno.sh grand [piano]         a piano against the Iowa recordings at three strengths: tone, two-stage decay, beating, knock
     node --test test/kit.test.js       what makes the kit acoustic: attack, swell, rattle, timing
     python3 tools/balance.py           loudness of each part next to other soundfonts
 

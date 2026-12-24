@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Procedural sound module</title>
-<meta name="claude:search" content="A playable General MIDI style sound module with a singing synthesizer, where every sound is computed by code, with no recordings. Hear Daisy Bell or an original Japanese synth-pop tune sung with follow-along lyrics, play a dozen instruments on a piano keyboard or drum pads, or mute parts of a tune. Orange LCD piano roll over a plain panel, like a 1990s synth module. Also called a web synthesizer, vocal synth or procedural soundfont.">
+<meta name="claude:search" content="A playable General MIDI style sound module with a singing synthesizer, where every sound is computed by code, with no recordings. Hear Daisy Bell or an original Japanese synth-pop tune sung with follow-along lyrics, hear Bach on a modelled piano, play a dozen instruments on a piano keyboard or drum pads, or mute parts of a tune. Orange LCD piano roll over a plain panel, like a 1990s synth module. Also called a web synthesizer, vocal synth or procedural soundfont.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15110e);--ink:light-dark(#1f1308,#f7ede3);--dim:light-dark(#6d5a49,#b7a493);--line:light-dark(#dccfc3,#3d322a);--lcd:#ff9c33;--lk:#2b1300;--hot:#c4161c;--key:light-dark(#fff,#f4ebe2)}
@@ -15,8 +15,8 @@ canvas{display:block;width:100%;height:clamp(200px,34vh,330px);margin-top:14px}
 .row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
 button{font:inherit;color:inherit;min-height:44px;cursor:pointer;border:0;background:none;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.play{background:var(--lk);color:#fff;padding:0 24px;font-weight:600;border-radius:4px;min-width:170px}
-.play.alt{background:none;color:var(--lk);box-shadow:inset 0 0 0 2px var(--lk)}.seg{display:inline-flex;flex-wrap:wrap;box-shadow:inset 0 0 0 1px var(--lk);border-radius:4px}.seg button{padding:0 14px}.seg [aria-pressed=true]{background:var(--lk);color:#fff;border-radius:4px}
+.tunes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,45%),1fr));gap:8px;margin:4px 0 14px}.tune{display:flex;flex-direction:column;text-align:left;padding:10px 14px;line-height:1.25;border-radius:4px;box-shadow:inset 0 0 0 2px var(--lk)}.tune b,.tune small{display:block}.tune b{font-weight:600}.tune small{font-size:14px}.tune.on{background:var(--lk);color:#fff}
+.seg{display:inline-flex;flex-wrap:wrap;box-shadow:inset 0 0 0 1px var(--lk);border-radius:4px}.seg button{padding:0 14px}.seg [aria-pressed=true]{background:var(--lk);color:#fff;border-radius:4px}
 #shape{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 24px;align-items:end}#shape label{display:block;min-height:0;font-weight:600;font-size:15px}#shape label small{display:flex;justify-content:space-between;font-weight:400;font-size:13px}#shape input{width:100%;margin:0;display:block}#shape .do{display:flex;gap:16px}#shape button{padding:0;text-decoration:underline;text-underline-offset:3px;font-size:15px}
 #words{font-size:clamp(20px,3.2vw,34px);line-height:1.2;font-weight:600;margin:14px 0 0;max-width:none}#lyric{min-height:104px}#gloss{margin:4px 0 0;font-size:17px}#words span{opacity:.5}#words .now,#words .past{opacity:1}#words .now{color:#8d0a0f}
 .lcd button:focus-visible{outline-color:var(--lk)}
@@ -40,8 +40,9 @@ label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=range]
 </style></head><body>
 <div class="band lcd"><div class="in">
 <h1>Procedural sound module</h1>
-<p>Ten instruments, a drum machine, an acoustic drum kit and a singer, all computed by code. There are no recordings in this page.</p>
-<div class="row"><button class="play" data-t="daisy">Sing Daisy Bell</button><button class="play" data-t="formula">Sing Song of a Formula</button><button class="play alt" data-t="band">Play the band demo</button><span class="seg" role="group" aria-label="Voice"><button id="v-low" aria-pressed="true">Low voice</button><button id="v-high" aria-pressed="false">High voice</button><button id="v-pop" aria-pressed="false">Pop voice</button><button id="v-natural" aria-pressed="false">Natural voice</button><button id="v-idol" aria-pressed="false">Idol voice</button></span><label for="rev">Reverb <input type="range" id="rev" min="0" max="100" value="28"></label><label for="vol">Volume <input type="range" id="vol" min="0" max="100" value="75"></label><span id="msg" role="status"></span></div>
+<p>Instruments, drums and a singer, all computed by code. There are no recordings in this page.</p>
+<div class="tunes" id="tunes" role="group" aria-label="Tunes"></div>
+<div class="row"><span class="seg" id="voices" role="group" aria-label="Voice"><button id="v-low" aria-pressed="true">Low voice</button><button id="v-high" aria-pressed="false">High voice</button><button id="v-pop" aria-pressed="false">Pop voice</button><button id="v-natural" aria-pressed="false">Natural voice</button><button id="v-idol" aria-pressed="false">Idol voice</button></span><label for="rev">Reverb <input type="range" id="rev" min="0" max="100" value="28"></label><label for="vol">Volume <input type="range" id="vol" min="0" max="100" value="75"></label><span id="msg" role="status"></span></div>
 <div id="shape" hidden></div>
 <canvas id="roll" role="img" aria-label="Piano roll of the current tune"></canvas>
 <div id="lyric"><p id="words"></p><p id="gloss"></p></div>
@@ -52,7 +53,7 @@ label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=range]
 <div class="row" style="margin-top:12px"><label for="vel">How hard you play <input type="range" id="vel" min="20" max="127" value="96"></label><button id="odn" class="mute" style="padding:0">Octave down</button><button id="oup" class="mute" style="padding:0">Octave up</button><button id="midi" class="mute" style="padding:0" hidden>Connect a MIDI keyboard</button><span style="color:var(--dim);font-size:14px">Computer keys A to K play too</span></div>
 </div></div>
 <div class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How close is it to sampled instruments?</h2>
-<p>Average spectrogram difference in decibels, so shorter is closer. The second bar shows how far two sampled soundfonts, FluidR3 and SGM, are from each other. The three synth sounds are left out, since no real instrument sets the standard for them. The rest were tuned while looking at these same references, and no score tells you whether something sounds good.</p>
+<p>Average spectrogram difference in decibels, so shorter is closer. The second bar shows how far two sampled soundfonts, FluidR3 and SGM, are from each other. The three synth sounds are left out, since no real instrument sets the standard for them. The rest were tuned while looking at these same references or at recordings of real instruments, and no score tells you whether something sounds good.</p>
 <div class="score" id="score"></div>
 <h2 style="margin-top:36px">Can you understand the singer?</h2><p>There are two singing engines. The low and high voices send a buzz through a model of the throat. The pop voice stamps out each cycle from its spectrum, the way Vocaloid-style singers do, but its spectrum comes from formulas instead of a recorded person. The natural voice is the same engine after measuring real singers from the VocalSet recordings: its harmonics waver and its treble is voice instead of hiss. The idol voice adds a smaller throat and lighter vocal folds, and sings a tone higher. With any of those three selected, sliders appear that let you reshape the voice while it sings.</p><p>A speech recognizer trained on talking, not singing, listened too. Here is how many letters it got wrong. eSpeak, an established speech synthesizer, was speaking rather than singing.</p><div class="score" id="heard"></div></div></div>
 <script type="text/plain" id="synth">/*SYNTH*/</script>
@@ -60,15 +61,15 @@ label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=range]
 {
 const BANK = /*BANK*/, TUNES = /*TUNES*/, SCORES = /*SCORES*/, VOICES = /*VOICES*/, NAMES = Object.keys(BANK), PARTS = ['voice', ...NAMES], $ = id => document.getElementById(id), isKit = n => !!BANK[n]?.kit;
 const DRUMS = { 35: 'Deep kick', 36: 'Kick', 37: 'Side stick', 38: 'Snare', 39: 'Clap', 40: 'Tight snare', 41: 'Low floor tom', 43: 'High floor tom', 45: 'Low tom', 47: 'Low-mid tom', 48: 'High-mid tom', 50: 'High tom', 42: 'Closed hi-hat', 44: 'Pedal hi-hat', 46: 'Open hi-hat', 49: 'Crash', 57: 'Crash 2', 55: 'Splash', 52: 'China', 51: 'Ride', 59: 'Ride 2', 53: 'Ride bell', 54: 'Tambourine', 56: 'Cowbell' };
-const LAYERS = [35, 65, 95, 120], layer = v => LAYERS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+const layerOf = /*LAYEROF*/;
 
 // ---- notes are computed in background workers and cached
 const url = URL.createObjectURL(new Blob([$('synth').textContent + '\nonmessage=e=>{const[i,n,k,v,x]=e.data;try{let o;if(n==="voice"){const l=sing(k,v).x;o={l,r:l.slice(),oneShot:true}}else o=render(n,k,v,x);postMessage([i,o],[o.l.buffer,o.r.buffer])}catch(x){postMessage([i,null,String(x)])}}'], { type: 'text/javascript' }));
 const pool = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) }, () => { const w = new Worker(url); w.busy = 0; w.onmessage = e => { const [i, o, err] = e.data; w.busy--; wait[i](o, err); delete wait[i]; }; return w; });
 const wait = {}, cache = new Map(); let seq = 0, ctx, master, send, chan = {};
 const last = {}, KINDS = k => k > 48 ? 2 : 4, vary = k => last[k] = ((last[k] ?? 0) + 1 + Math.floor(Math.random() * (KINDS(k) - 1))) % KINDS(k);   // never the same hit twice running
-const idOf = (name, key, vel, x = 0) => name + key + '.' + layer(vel) + '.' + x;
-const note = (name, key, vel, x = 0) => ask(idOf(name, key, vel, x), [name, key, layer(vel), x]);
+const idOf = (name, key, vel, x = 0) => name + key + '.' + layerOf(name, vel) + '.' + x;
+const note = (name, key, vel, x = 0) => ask(idOf(name, key, vel, x), [name, key, layerOf(name, vel), x]);
 function ask(id, job) {
   if (!cache.has(id)) cache.set(id, new Promise(res => {
     const w = pool.reduce((a, b) => b.busy < a.busy ? b : a), i = seq++; w.busy++;
@@ -103,7 +104,7 @@ const vocal = (name, w, tag, more) => { const b = 60 / TUNES[name].bpm, who = WH
 const singer = (name = tune) => { const t = TUNES[name]; return Promise.all([vocal(name, t.words, 'lead'), ...(t.harmony ? [vocal(name, t.harmony, 'harmony', { seed: 11 })] : [])]); };
 const faces = () => { for (const o in VOICES) $('v-' + o).setAttribute('aria-pressed', o === WHO[tune]); dials(); };
 function dials() {
-  const who = WHO[tune] || WHO.daisy, on = VOICES[who].engine === 'pulse', box = $('shape'); box.hidden = !on; if (!on) return; const s = { ...stock(who), ...SHAPE[who] };
+  const who = WHO[tune] || WHO.daisy, on = VOICES[who].engine === 'pulse', box = $('shape'); box.hidden = !on || !T.words; if (box.hidden) return; const s = { ...stock(who), ...SHAPE[who] };
   box.innerHTML = DIALS.map(([k, name, lo, hi, a, b]) => `<label for="d-${k}">${name}<input type="range" id="d-${k}" min="0" max="100" value="${Math.round((s[k] - a) / (b - a) * 100)}"><small><span>${lo}</span><span>${hi}</span></small></label>`).join('') + '<div class="do"><button id="d-copy">Copy settings</button><button id="d-reset">Reset</button></div>';
   for (const [k, , , , a, b] of DIALS) $('d-' + k).onchange = e => { SHAPE[who] = { ...stock(who), ...SHAPE[who], [k]: +(a + (b - a) * e.target.value / 100).toFixed(3) }; swap(); };
   $('d-reset').onclick = () => { delete SHAPE[who]; dials(); swap(); };
@@ -125,7 +126,9 @@ async function start(name = tune, solo = false) {
   me.tick = setInterval(() => { while (me.i < SONG.length && me.t0 + SONG[me.i].t * spb < ctx.currentTime + .35) { const n = SONG[me.i++], b = me.ready.get(n); if (b) sound(n.ch, b, n.vel * Math.sqrt(T.band || 1), me.t0 + n.t * spb, n.d * spb); } if (ctx.currentTime > me.t0 + (solo ? T.words.at(-1).t + 8 : T.beats) * spb + 1) stop(); }, 60);
 }
 function stop() { if (!run) return; clearInterval(run.tick); run = null; buttons(); $('msg').textContent = ''; for (const s of live) try { s.stop(ctx.currentTime + .03); } catch {} }
-const PLAY = [...document.querySelectorAll('[data-t]')], NAMED = { daisy: 'Sing Daisy Bell', formula: 'Sing Song of a Formula', band: 'Play the band demo' }; function buttons() { for (const b of PLAY) b.textContent = run && tune === b.dataset.t ? 'Stop' : NAMED[b.dataset.t]; }
+const LIST = { daisy: ['Daisy Bell', 'Sung in English, with a waltz band'], formula: ['Song of a Formula', 'Sung in Japanese, synth-pop'], prelude: ['Prelude in C, Bach', 'The acoustic piano alone'], band: ['Band demo', 'Most of the instruments, no singer'] };
+$('tunes').innerHTML = Object.entries(LIST).map(([k, [name, about]]) => `<button class="tune" data-t="${k}"><b>${name}</b><small>${about}</small></button>`).join('');
+const PLAY = [...document.querySelectorAll('[data-t]')]; function buttons() { for (const b of PLAY) { const on = !!run && tune === b.dataset.t; b.classList.toggle('on', on); b.lastChild.textContent = on ? 'Press to stop' : LIST[b.dataset.t][1]; } $('voices').hidden = !T.words; dials(); }
 for (const b of PLAY) b.onclick = () => run && tune === b.dataset.t ? stop() : start(b.dataset.t);
 for (const v in VOICES) $('v-' + v).onclick = () => { const name = T.words ? tune : 'daisy'; WHO[name] = v; faces(); singer(name); if (run && T.words) start(tune, alone); };
 let line = -2, syl = -2; function words(t) {

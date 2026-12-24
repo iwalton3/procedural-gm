@@ -8,7 +8,7 @@ songs too!" Also: the drum machine and synth pads have "a sort of 'computer musi
 - [x] Acoustic kit (`src/kit.js`), used by the band demo and Daisy Bell. Drum machine untouched.
 
 ## To do, in this order. Commit and publish after each.
-- [ ] **Acoustic piano** next to `piano`, which stays as it is. Now missing: strings that set each other ringing (soundboard and pedal
+- [x] **Acoustic piano** (done: `src/grand.js`, Bach's prelude as its tune) next to `piano`, which stays as it is. Now missing: strings that set each other ringing (soundboard and pedal
       resonance), a real hammer knock, tone that changes with strength, 2 or 3 strings per note beating, longer bass. Measure against
       `refs/iowa/Piano.{pp,mf,ff}.*`; more notes and strengths are at theremin.music.uiowa.edu/MISpiano.html (be gentle, one at a time).
       `piano.pp.C4` has noise before the note, so `onset()` misjudges it.

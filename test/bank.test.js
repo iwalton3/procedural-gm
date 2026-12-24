@@ -15,7 +15,7 @@ for (const name of only) test(name, () => {
     if (n.loop) { const [a, b] = n.loop; for (const c of [n.l, n.r]) if (Math.abs(c[b - 1] - c[a - 1]) > 1e-4) bad.push(`${k}: loop seam`); assert.equal(b, n.l.length); }
     else if (Math.abs(n.l.at(-1)) > 1e-3) bad.push(`${k}: ends abruptly`);
     if (!BANK[name].kit) { const h = k < 50 && name !== 'marimba' ? 2 : 1,   // low strings and reeds barely sound their fundamental; marimbas have no 2nd harmonic
-         c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw'].includes(name) ? 30 : name === 'piano' ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
+         c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw'].includes(name) ? 30 : ['piano', 'grand'].includes(name) ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
   }
   assert.deepEqual(bad, []);
 });

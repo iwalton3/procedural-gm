@@ -46,7 +46,8 @@ page holds no names or local paths first.
 
 - Singing: `natural` has the best texture. `idol` is that with a smaller throat and lighter folds, and its settings are waiting on
   numbers from Izzie's "Copy settings".
-- Weakest sound: the grand piano. The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
-  a real kit, except the kick and snare, which are brighter on purpose. Piano notes don't set each other's strings ringing, and the
-  hammer is just filtered noise.
+- `piano` is the old additive one and stays as it is. `grand` is the acoustic one: modelled, not fitted, and about as far from the Iowa
+  recordings as sampled pianos are from each other (4.4 dB). Change its physics (hammer, losses, board tone), not single notes.
+- The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
+  a real kit, except the kick and snare, which are brighter on purpose.
 - `natural` is still about 10 dB short above 6 kHz compared with real singers.

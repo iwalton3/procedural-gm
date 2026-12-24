@@ -1,18 +1,21 @@
 import { loudness, dB, SR } from './dsp.js';
 import { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw } from './instruments.js';
+import { grand } from './grand.js';
 import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
 export { SR, DRUM_KEYS };
 /** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit) */
 export const BANK = {
-  piano: { program: 0, title: 'Grand piano', engine: 'Additive', level: -23 }, epiano: { program: 4, title: 'Electric piano', engine: 'Tine and pickup model', level: -19 },
+  piano: { program: 0, title: 'Grand piano', engine: 'Additive', level: -23 }, grand: { program: 1, title: 'Acoustic piano', engine: 'Hammer, strings and soundboard', level: -23 }, epiano: { program: 4, title: 'Electric piano', engine: 'Tine and pickup model', level: -19 },
   marimba: { program: 12, title: 'Marimba', engine: 'Modal', level: -18.5 }, organ: { program: 16, title: 'Drawbar organ', engine: 'Additive, rotating speaker', level: -22 },
   guitar: { program: 24, title: 'Nylon guitar', engine: 'Waveguide', level: -19 }, strings: { program: 48, title: 'String section', engine: '11 detuned players', level: -20 },
   choir: { program: 52, title: 'Choir', engine: '12 singers, vowel formants', level: -19.5 }, synbass: { program: 38, title: 'Synth bass', engine: 'Decaying harmonics', level: -19 }, square: { program: 80, title: 'Square lead', engine: 'Odd harmonics', level: -21 }, supersaw: { program: 90, title: 'Supersaw', engine: '7 detuned saws', level: -21 },
   acoustic: { program: 0, kit: true, title: 'Acoustic kit', engine: 'Modes, noise and a room', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw };
+/** Strengths worth rendering separately; players pick the nearest. The acoustic piano's tone depends on strength so much that coarse steps are heard. */
+export const layerOf = (name, vel) => (name === 'grand' ? [25, 38, 50, 62, 74, 86, 100, 118] : [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
 export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, size: 1.17, breath: .5 },
   pop: { up: 12, size: 1.2, breath: .4, engine: 'pulse', habits: { w: 46, z: .64, lead: .045, scoop: .6, depth: .36, delay: .4, grow: .35, rate: 5.8, drift: .5 } },

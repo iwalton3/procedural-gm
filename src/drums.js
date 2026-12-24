@@ -1,3 +1,4 @@
+// The drum machine. Its swooping kick and toms are part of the charm; for a real kit see kit.js.
 // GM drum map, keys 35-59. Each drum is a few ringing modes plus a "bed" of noise.
 // The bed is a table of seven frequency bands, [level dB, seconds to fall 30 dB], because in real drums
 // every band dies at its own speed. That one idea does most of the work here, cymbals included.
@@ -6,16 +7,16 @@
 import { SR, TAU, dB, buf, rng, ring, biquad, noise, mix, lerp, clamp } from './dsp.js';
 
 const EDGE = [40, 120, 300, 800, 2000, 5000, 9000, 16000], MID = EDGE.slice(1).map((b, i) => Math.sqrt(b * EDGE[i]));
-function bed(o, r, table, gain = 1, opt = {}) {
+export function bed(o, r, table, gain = 1, opt = {}) {
   table.forEach((t, i) => {
-    if (!t) return; const lev = t[0] + (r() - .5) * 3 * r.loose, t30 = t[1] * (1 + (r() - .5) * .22 * r.loose), x = noise(r, o.length / SR, t30 * 2, opt); for (let k = 0; k < 2; k++) { biquad(x, 'hp', EDGE[i], .6); biquad(x, 'lp', EDGE[i + 1], .6); }
-    const a = Math.round((opt.at || 0) * SR), n = Math.min(x.length, a + 1300); let e = 0; for (let j = a; j < n; j++) e += x[j] * x[j];
+    if (!t) return; const lev = t[0] + (r() - .5) * 3 * r.loose, t30 = t[1] * (1 + (r() - .5) * .22 * r.loose), slow = opt.bloom ? opt.bloom[i] : 0, x = noise(r, o.length / SR, t30 * 2, slow ? { ...opt, rise: slow } : opt); for (let k = 0; k < 2; k++) { biquad(x, 'hp', EDGE[i], .6); biquad(x, 'lp', EDGE[i + 1], .6); }
+    const a = Math.round(((opt.at || 0) + slow) * SR), n = Math.min(x.length, a + 1300); let e = 0; for (let j = a; j < n; j++) e += x[j] * x[j];
     mix(o, x, gain * dB(lev) * .7 / Math.sqrt(e / (n - a) + 1e-12));
   });
 }
-const curve = (table, f, col) => { const T = table.map((t, i) => t && [Math.log(MID[i]), t[col]]).filter(Boolean), x = Math.log(f); if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x < T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T.at(-1)[1]; };
+export const curve = (table, f, col) => { const T = table.map((t, i) => t && [Math.log(MID[i]), t[col]]).filter(Boolean), x = Math.log(f); if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x < T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T.at(-1)[1]; };
 /** Hundreds of unrelated tones following the same table: the metallic part of a cymbal. */
-function plate(o, r, table, lo, count, amp) { for (let i = 0; i < count; i++) { const f = lo * (15000 / lo) ** r.fixed(), a = .2 + 1.6 * r.fixed() ** 2, t = .6 + .9 * r.fixed(); ring(o, f, amp * dB(curve(table, f, 0)) * a * dB((r() - .5) * 9 * r.loose) / Math.sqrt(count) * 3, curve(table, f, 1) * 2 * t, { phase: r() * TAU, rise: .001 }); } }
+export function plate(o, r, table, lo, count, amp, bloom) { for (let i = 0; i < count; i++) { const f = lo * (15000 / lo) ** r.fixed(), a = .2 + 1.6 * r.fixed() ** 2, t = .6 + .9 * r.fixed(); ring(o, f, amp * dB(curve(table, f, 0)) * a * dB((r() - .5) * 9 * r.loose) / Math.sqrt(count) * 3, curve(table, f, 1) * 2 * t, { phase: r() * TAU, rise: bloom ? Math.max(.001, curve(bloom.map(b => [b]), f, 0) * .5) : .001 }); } }
 /** A sine that starts sharp and settles: a drumhead tightening back up. */
 function thump(o, f0, f1, drop, t60, amp) { let p = 0, a = amp; const g = 10 ** (-3 / (t60 * SR)); for (let i = 0; i < o.length; i++) { p += TAU * (f1 + (f0 - f1) * Math.exp(-i / SR / drop)) / SR; o[i] += Math.sin(p) * a * Math.min(1, i / 40); a *= g; } }
 const click = (o, r, v, g, f = 3000) => mix(o, biquad(noise(r, .012, .004), 'hp', f, .7), g * (.3 + v));

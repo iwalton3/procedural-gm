@@ -1,12 +1,13 @@
 // A short original demo in F, 100 bpm. Notes are { ch, t, d, key, vel } with t and d in beats.
 import { rng } from './dsp.js';
+import { drummer } from './kit.js';
 export const BPM = 100, BEATS = 72;
 const CH = [[41, 57, 60, 64, 69], [40, 55, 60, 64, 67], [38, 57, 60, 62, 65], [46, 58, 62, 65, 69], [45, 60, 65, 69, 72], [46, 58, 62, 65, 70], [43, 58, 62, 65, 67], [36, 58, 60, 65, 67]];
 const TUNE = [[[0, 1.5, 77], [1.5, .5, 79], [2, 1, 81], [3, 1, 84]], [[0, 1.5, 79], [1.5, .5, 76], [2, 2, 72]], [[0, 1, 74], [1, 1, 77], [2, 1.5, 81], [3.5, .5, 79]], [[0, 1.5, 77], [1.5, .5, 74], [2, 2, 70]],
   [[0, 1, 72], [1, .5, 77], [1.5, .5, 81], [2, 1, 84], [3, 1, 81]], [[0, 1.5, 82], [1.5, .5, 81], [2, 1, 77], [3, 1, 74]], [[0, 1, 79], [1, 1, 82], [2, 1, 81], [3, 1, 77]], [[0, 2, 79], [2, 1, 77], [3, 1, 76]]];
 export function song() {
   const N = [], r = rng(5), add = (ch, t, d, key, vel) => N.push({ ch, t: Math.max(0, t + (r() - .5) * .018), d, key, vel: Math.round(Math.min(125, vel + (r() - .5) * 9)) });
-  const D = (t, key, vel) => add('drums', t, .1, key, vel);
+  const feel = drummer(12, BPM), D = (t, key, vel) => N.push({ ch: 'acoustic', t: feel(t, key), d: .1, key, vel: Math.round(Math.min(125, vel + (r() - .5) * 8)) });
   for (let bar = 0; bar < 16; bar++) {
     const b = bar * 4, [root, ...c] = CH[bar % 8], part = bar >> 2;
     if (part < 3) for (const [t, d, v] of [[0, 1.4, 88], [1.5, .4, 60], [2.5, 1.3, 78]]) c.forEach((k, i) => add('epiano', b + t + i * .012, d, k, v - part * 8));
@@ -19,7 +20,8 @@ export function song() {
     const fill = bar === 7 || bar === 15;
     if (part === 0) { if (bar > 1) for (let s = 0; s < 8; s++) D(b + s * .5, s === 7 && bar === 3 ? 46 : 42, s % 2 ? 50 : 76); D(b + 3, 37, 80); if (bar === 3) { D(b + 3.5, 38, 70); D(b + 3.75, 38, 95); } }
     else {
-      for (const t of bar % 2 ? [0, 1.75, 2.5] : [0, 2.5]) D(b + t, 36, t ? 92 : 112); D(b + 1, 38, 106); if (!fill) D(b + 3, 38, 110); D(b + 2.25, 38, 28);
+      for (const t of bar % 2 ? [0, 1.75, 2.5] : [0, 2.5]) D(b + t, 36, t ? 92 : 112); D(b + 1, 38, 106); if (!fill) D(b + 3, 38, 110); if (!fill) for (const [t, v] of bar % 2 ? [[1.75, 26], [2.25, 34], [3.5, 24]] : [[.75, 22], [2.25, 34], [2.75, 25]]) D(b + t, 38, v);                       // ghost notes, felt more than heard
+     
       for (let s = 0; s < (fill ? 4 : 8); s++) D(b + s * .5, part === 3 ? (s % 4 === 2 ? 53 : 51) : s === 7 && bar % 4 === 1 ? 46 : 42, s % 2 ? 56 : 84); if (part === 2) for (const t of [1, 3]) D(b + t, 39, 70); if (part === 3 && !fill) for (let s = 0; s < 4; s++) D(b + s + .5, 54, 60);
       if (fill) [[2, 48], [2.25, 48], [2.5, 47], [2.75, 45], [3, 45], [3.25, 43], [3.5, 41], [3.75, 38]].forEach(([t, k], i) => D(b + t, k, 86 + i * 4));
     }

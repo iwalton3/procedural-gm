@@ -1,5 +1,6 @@
 // "Daisy Bell" (Harry Dacre, 1892), the chorus. In 1961 it became the first song sung by a computer, at Bell Labs.
 import { rng } from './dsp.js';
+import { drummer } from './kit.js';
 export const BPM = 138, BEATS = 116, INTRO = 12;
 // syllable | phonemes | key | beats. The melody is written an octave down, for a low voice.
 export const LINES = `Dai-|D EY|62|3 sy,|Z IY|59|3 Dai-|D EY|55|3 sy,|Z IY|50|3 give|G IH V|52|1 me|M IY|54|1 your|Y AO R|55|1 an-|AE N|52|2 swer,|S ER|55|1 do!|D UW|50|5.4|.6
@@ -15,15 +16,16 @@ const CH = { G: [43, 55, 59, 62], C: [36, 55, 60, 64], D7: [38, 54, 60, 62], Em:
 const BARS = 'G D7 G D7 G G G G C C G G D7 D7 G G Em A7 D D7 D7 G G G G C G G G D7 G D7 G D7 G G G'.split(' ');
 export function song() {
   const N = [], r = rng(8), add = (ch, t, d, key, vel) => N.push({ ch, t: Math.max(0, t + (r() - .5) * .02), d, key, vel: Math.round(Math.min(122, vel + (r() - .5) * 9)) });
+  const feel = drummer(9, BPM), hit = (t, d, key, vel) => N.push({ ch: 'acoustic', t: feel(t, key), d, key, vel: Math.round(Math.min(122, vel + (r() - .5) * 7)) });
   BARS.forEach((name, bar) => {
     const b = bar * 3, [root, ...c] = CH[name], sung = bar - 4, last = bar >= 36, part = bar < 4 ? 0 : sung < 8 ? 1 : sung < 16 ? 2 : sung < 24 ? 3 : 4; if (last) return;
     add('piano', b, 1.6, bar % 2 && name === 'G' ? 38 : root, 84); for (const k of [1, 2]) c.forEach(x => add(part === 3 ? 'guitar' : 'piano', b + k, .5, x, part === 3 ? 78 : 58));
     if (part === 2 || part === 4) [...c, c[2] + 12 - 12].slice(0, 3).forEach((x, i) => add('marimba', b + i, .5, x + 12, i ? 58 : 74));
     if (part >= 3 || part === 2 && sung >= 12) c.forEach(x => add('strings', b, 3, x, 56 + part * 3)); if (part === 4) c.forEach(x => add('choir', b, 3, x + (x < 58 ? 12 : 0), 58));
-    if (part) { add('drums', b, .1, 36, 84); for (const k of [1, 2]) { add('drums', b + k, .1, part % 2 ? 37 : 42, 52); if (part === 4) add('drums', b + k, .1, 38, 34); } if (part === 4) add('drums', b, .1, 51, 56); if (sung % 8 === 7) for (const k of [1.5, 2, 2.5]) add('drums', b + k, .1, 38, 44 + k * 10); }
+    if (part) { hit(b, .1, 36, 84); for (const k of [1, 2]) { hit(b + k, .1, part % 2 ? 37 : 42, 52); if (part === 4) hit(b + k, .1, 38, 34); } if (part === 4) hit(b, .1, 51, 56); if (sung % 8 === 7) for (const k of [1.5, 2, 2.5]) hit(b + k, .1, 38, 44 + k * 10); }
   });
   [[0, 86], [1, 83], [2, 79], [3, 81], [5, 74], [6, 79], [8, 83], [9, 81], [10, 78], [11, 74]].forEach(([t, k]) => add('marimba', t, 1, k, 88));       // intro: the last line of the tune
-  [[100, 74], [100.5, 79], [101, 83], [101.5, 86], [103, 83], [103.5, 86], [104, 91]].forEach(([t, k]) => add('marimba', t, 1, k, 80)); add('drums', 24, .1, 49, 60); add('drums', 84, .1, 49, 78);
-  const e = 108; for (const k of [31, 43, 55, 59, 62, 67]) add('piano', e, 5, k, 92); for (const k of [43, 55, 59, 62]) { add('strings', e, 4.5, k, 66); add('choir', e, 4.5, k + 12, 60); } add('drums', e, .1, 49, 84); add('drums', e, .1, 36, 96); [79, 83, 86, 91].forEach((k, i) => add('marimba', e + 1 + i * .5, 1, k, 76));
+  [[100, 74], [100.5, 79], [101, 83], [101.5, 86], [103, 83], [103.5, 86], [104, 91]].forEach(([t, k]) => add('marimba', t, 1, k, 80)); hit(24, .1, 49, 60); hit(84, .1, 49, 78);
+  const e = 108; for (const k of [31, 43, 55, 59, 62, 67]) add('piano', e, 5, k, 92); for (const k of [43, 55, 59, 62]) { add('strings', e, 4.5, k, 66); add('choir', e, 4.5, k + 12, 60); } hit(e, .1, 49, 84); hit(e, .1, 36, 96); [79, 83, 86, 91].forEach((k, i) => add('marimba', e + 1 + i * .5, 1, k, 76));
   return N.sort((a, b) => a.t - b.t);
 }

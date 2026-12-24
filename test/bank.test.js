@@ -8,13 +8,13 @@ function cents(x, f, from) {
   return at;
 }
 for (const name of only) test(name, () => {
-  const keys = name === 'drums' ? DRUM_KEYS : Array.from({ length: 27 }, (_, i) => 24 + i * 3), bad = [];
-  for (const k of keys) for (const v of name === 'drums' ? [30, 110] : [100]) {
+  const keys = BANK[name].kit ? DRUM_KEYS : Array.from({ length: 27 }, (_, i) => 24 + i * 3), bad = [];
+  for (const k of keys) for (const v of BANK[name].kit ? [30, 110] : [100]) {
     const n = render(name, k, v); let pk = 0, dc = 0; for (const b of [n.l, n.r]) for (const x of b) { if (!Number.isFinite(x)) assert.fail(`${name} ${k} not finite`); pk = Math.max(pk, Math.abs(x)); dc += x; }
     if (pk > 1 || pk < .05) bad.push(`${k}: peak ${pk.toFixed(2)}`); if (Math.abs(dc / n.l.length / 2) > .01) bad.push(`${k}: DC ${(dc / n.l.length / 2).toFixed(3)}`);
     if (n.loop) { const [a, b] = n.loop; for (const c of [n.l, n.r]) if (Math.abs(c[b - 1] - c[a - 1]) > 1e-4) bad.push(`${k}: loop seam`); assert.equal(b, n.l.length); }
     else if (Math.abs(n.l.at(-1)) > 1e-3) bad.push(`${k}: ends abruptly`);
-    if (name !== 'drums') { const h = k < 50 && name !== 'marimba' ? 2 : 1,   // low strings and reeds barely sound their fundamental; marimbas have no 2nd harmonic
+    if (!BANK[name].kit) { const h = k < 50 && name !== 'marimba' ? 2 : 1,   // low strings and reeds barely sound their fundamental; marimbas have no 2nd harmonic
          c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw'].includes(name) ? 30 : name === 'piano' ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
   }
   assert.deepEqual(bad, []);

@@ -1,14 +1,16 @@
 import { loudness, dB, SR } from './dsp.js';
 import { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw } from './instruments.js';
 import { drum, DRUM_KEYS } from './drums.js';
+import { acoustic } from './kit.js';
 export { SR, DRUM_KEYS };
-/** program = General MIDI number, counted from 0 */
+/** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit) */
 export const BANK = {
   piano: { program: 0, title: 'Grand piano', engine: 'Additive', level: -23 }, epiano: { program: 4, title: 'Electric piano', engine: 'Tine and pickup model', level: -19 },
   marimba: { program: 12, title: 'Marimba', engine: 'Modal', level: -18.5 }, organ: { program: 16, title: 'Drawbar organ', engine: 'Additive, rotating speaker', level: -22 },
   guitar: { program: 24, title: 'Nylon guitar', engine: 'Waveguide', level: -19 }, strings: { program: 48, title: 'String section', engine: '11 detuned players', level: -20 },
   choir: { program: 52, title: 'Choir', engine: '12 singers, vowel formants', level: -19.5 }, synbass: { program: 38, title: 'Synth bass', engine: 'Decaying harmonics', level: -19 }, square: { program: 80, title: 'Square lead', engine: 'Odd harmonics', level: -21 }, supersaw: { program: 90, title: 'Supersaw', engine: '7 detuned saws', level: -21 },
-  drums: { program: null, title: 'Drum kit', engine: 'Modes and shaped noise', level: 0 },
+  acoustic: { program: 0, kit: true, title: 'Acoustic kit', engine: 'Modes, noise and a room', level: 0 },
+  drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
 const I = { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw };
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
@@ -25,6 +27,7 @@ export const LAB = {};
 /** Render one note at full level. Multiply by (vel/127)^2 when playing it. */
 export function render(name, key, vel = 100, variant = 0) {
   if (name === 'drums') return drum(key, vel, variant);
+  if (name === 'acoustic') return acoustic(key, vel, variant);
   const n = I[name](key, vel), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
   for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;

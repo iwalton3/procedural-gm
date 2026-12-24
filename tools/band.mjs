@@ -1,0 +1,7 @@
+// node tools/band.mjs <song|daisy|formula> <out name> [kit] -> out/<name>.wav, the instruments of a tune without the singer. kit = drums|acoustic forces one kit
+import { render, BANK, SR } from '../src/index.js'; import { writeWav } from './wav.mjs';
+const [tune, name, kit] = process.argv.slice(2), { song, BPM, BEATS } = await import(`../src/${tune}.js`), b = 60 / BPM, n = Math.ceil((BEATS * b + 2) * SR), L = new Float32Array(n), R = L.slice(), cache = new Map(), turn = {};
+for (const s0 of song()) { const drum = BANK[s0.ch].kit, s = drum && kit ? { ...s0, ch: kit } : s0, x = drum ? (turn[s.key] = ((turn[s.key] ?? -1) + 1) % 4) : 0, vel = [20, 35, 65, 95, 120].reduce((a, c) => Math.abs(c - s.vel) < Math.abs(a - s.vel) ? c : a), id = [s.ch, s.key, vel, x].join();
+  if (!cache.has(id)) cache.set(id, render(s.ch, s.key, vel, x)); const o = cache.get(id), g = (s.vel / 127) ** 2, at = Math.round(s.t * b * SR), hold = o.oneShot ? 1e9 : s.d * b * SR;
+  for (let j = 0; at + j < n; j++) { let p = j; if (o.loop && p >= o.loop[1]) p = o.loop[0] + (p - o.loop[0]) % (o.loop[1] - o.loop[0]); if (p >= o.l.length) break; const e = j < hold ? g : g * 10 ** (-3 * (j - hold) / SR / o.release); if (e < 1e-5) break; L[at + j] += o.l[p] * e; R[at + j] += o.r[p] * e; } }
+let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); writeWav(new URL(`../out/${name}.wav`, import.meta.url).pathname, L.map(v => v / pk * .9), R.map(v => v / pk * .9)); console.log(name, (n / SR).toFixed(1) + 's');

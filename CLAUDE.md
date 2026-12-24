@@ -46,6 +46,7 @@ page holds no names or local paths first.
 
 - Singing: `natural` has the best texture. `idol` is that with a smaller throat and lighter folds, and its settings are waiting on
   numbers from Izzie's "Copy settings".
-- Weakest sounds: drums and grand piano. Drums vary per hit but hardly change with velocity, don't bleed into each other, and share
-  no room. Piano notes don't set each other's strings ringing, and the hammer is just filtered noise.
+- Weakest sound: the grand piano. The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
+  a real kit, except the kick and snare, which are brighter on purpose. Piano notes don't set each other's strings ringing, and the
+  hammer is just filtered noise.
 - `natural` is still about 10 dB short above 6 kHz compared with real singers.

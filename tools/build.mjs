@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import { BANK, SR } from '../src/index.js'; import { VOICES } from '../src/index.js'; import { song, BPM, BEATS } from '../src/song.js'; import * as daisy from '../src/daisy.js'; import * as formula from '../src/formula.js';
 const root = new URL('../', import.meta.url), read = p => fs.readFileSync(new URL(p, root), 'utf8');
 // Each module becomes a function that returns what the others import from it, so private names cannot clash.
-const MODS = ['dsp', 'instruments', 'drums', 'plan', 'hiss', 'pulse-voice', 'singer', 'index'], text = MODS.map(f => read(`src/${f}.js`)), uses = Object.fromEntries(MODS.map(m => [m, new Set({ singer: ['sing'], index: ['render'] }[m] || [])]));
+const MODS = ['dsp', 'instruments', 'drums', 'kit', 'plan', 'hiss', 'pulse-voice', 'singer', 'index'], text = MODS.map(f => read(`src/${f}.js`)), uses = Object.fromEntries(MODS.map(m => [m, new Set({ singer: ['sing'], index: ['render'] }[m] || [])]));
 for (const t of text) for (const [, names, m] of t.matchAll(/^import \{ (.*?) \} from '\.\/(.*?)\.js';/gm)) names.split(', ').forEach(n => uses[m].add(n));
 const synth = MODS.map((m, i) => `// ---- ${m}.js\nconst { ${[...uses[m]].join(', ')} } = (() => {\n${text[i].replace(/^import .*$/gm, '').replace(/^export \{.*\};$/gm, '').replace(/^export /gm, '')}\nreturn { ${[...uses[m]].join(', ')} };\n})();`).join('\n');
 if (/<\/script/i.test(synth)) throw Error('script tag in synth source');
@@ -13,7 +13,7 @@ const fill = { SYNTH: synth, BANK: JSON.stringify(BANK), SCORES: JSON.stringify(
 let page = read('src/page.html'); for (const [k, v] of Object.entries(fill)) { if (!page.includes(`/*${k}*/`)) throw Error('no slot ' + k); page = page.replace(`/*${k}*/`, () => String(v)); }
 fs.mkdirSync(new URL('dist/', root), { recursive: true }); fs.writeFileSync(new URL('dist/index.html', root), page);
 // the same tune as a MIDI file, so any soundfont can play it
-const ev = []; Object.entries(BANK).forEach(([n, b], i) => { const c = n === 'drums' ? 9 : i; if (n !== 'drums') ev.push([0, 0, [0xC0 | c, b.program]]); for (const x of S.filter(s => s.ch === n)) ev.push([Math.round(x.t * 480), 2, [0x90 | c, x.key, x.vel]], [Math.round((x.t + x.d) * 480), 1, [0x80 | c, x.key, 0]]); });
+const ev = []; Object.entries(BANK).forEach(([n, b], i) => { const c = b.kit ? 9 : i < 9 ? i : i + 1; if (!S.some(s => s.ch === n)) return; ev.push([0, 0, [0xC0 | c, b.program]]); for (const x of S.filter(s => s.ch === n)) ev.push([Math.round(x.t * 480), 2, [0x90 | c, x.key, x.vel]], [Math.round((x.t + x.d) * 480), 1, [0x80 | c, x.key, 0]]); });
 ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const vlq = n => { const o = [n & 127]; while (n >>= 7) o.unshift(n & 127 | 128); return o; }, us = Math.round(6e7 / BPM), t = [0, 255, 81, 3, us >> 16, us >> 8 & 255, us & 255]; let at = 0; for (const [k, , b] of ev) { t.push(...vlq(k - at), ...b); at = k; } t.push(0, 255, 47, 0);
 const u32 = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255]; fs.writeFileSync(new URL('dist/demo.mid', root), Buffer.from([...Buffer.from('MThd'), ...u32(6), 0, 0, 0, 1, 1, 224, ...Buffer.from('MTrk'), ...u32(t.length), ...t]));
 console.log(`index.html ${(page.length / 1024).toFixed(0)} KB (synth ${(synth.length / 1024).toFixed(0)} KB), ${S.length} notes, ${new Set(S.map(n => n.ch + n.key)).size} distinct`);

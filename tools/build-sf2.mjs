@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import { render, BANK, DRUM_KEYS } from '../src/index.js'; import { writeSf2 } from '../src/sf2.js';
 const LAYERS = { piano: [45, 80, 115], epiano: [45, 80, 115], guitar: [55, 105], marimba: [55, 105], strings: [90], choir: [90], organ: [100], synbass: [70, 115], square: [70, 115], supersaw: [90] }, STEP = { piano: 4, epiano: 4, guitar: 4, marimba: 4, strings: 5, choir: 5, organ: 6, synbass: 4, square: 4, supersaw: 6 };
 const presets = Object.entries(BANK).map(([name, b]) => {
-  if (name === 'drums') return { name: b.title, program: 0, bank: 128, zones: DRUM_KEYS.map(k => { const note = render(name, k, 100); return { note, key: k, lo: k, hi: k, vlo: 0, vhi: 127, choke: note.choke }; }) };
+  if (b.kit) return { name: b.title, program: b.program, bank: 128, zones: DRUM_KEYS.map(k => { const note = render(name, k, 100); return { note, key: k, lo: k, hi: k, vlo: 0, vhi: 127, choke: note.choke }; }) };
   const st = STEP[name], keys = []; for (let k = 24; k <= 102; k += st) keys.push(k); const L = LAYERS[name], zones = [];
   keys.forEach((k, i) => L.forEach((v, j) => { const note = render(name, k, v), max = 4.5 * 44100 | 0;
     if (!note.loop && note.l.length > max) for (const c of ['l', 'r']) { note[c] = note[c].slice(0, max); for (let q = 0; q < 22050; q++) note[c][max - 1 - q] *= q / 22050; }

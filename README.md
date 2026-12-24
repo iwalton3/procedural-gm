@@ -8,7 +8,8 @@ Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar,
 
 | File | What it holds |
 |---|---|
-| `src/instruments.js`, `src/drums.js` | the sounds. `(key, vel) -> samples` |
+| `src/instruments.js`, `src/drums.js` | the sounds. `(key, vel) -> samples`. `drums.js` is the drum machine |
+| `src/kit.js` | the acoustic kit, its room, and `drummer()` for human timing |
 | `src/plan.js` | shared by both singers: phonemes to timing, tongue positions and pitch |
 | `src/singer.js` | `sing([{ ph: 'D EY', key, t, d }], voice)`, times in seconds. Engine 1: a buzz through resonances (low, high) |
 | `src/pulse-voice.js` | engine 2: pulses with a drawn spectrum, Vocaloid-style (pop, natural, idol) |
@@ -34,6 +35,10 @@ Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar,
                                        from tools/vowels.mjs). tools/figure.py draws the spectrograms
     python3 tools/weight.py            what changes between soft and full voice in real singers (the `light` setting)
     python3 tools/ess.py W.wav W.json  how loud and how sudden the hissy consonants are
+    node tools/kit-hits.mjs; python3 tools/kitcheck.py
+                                       the acoustic kit against a real one (tools/fetch-drums.sh gets the recordings).
+                                       tools/realdrums.py [velocity|bleed|bloom] shows how the real one behaves
+    node --test test/kit.test.js       what makes the kit acoustic: attack, swell, rattle, timing
     python3 tools/balance.py           loudness of each part next to other soundfonts
 
 References are not included. `tools/make_refs.py` renders them from FluidR3 and SGM with FluidSynth. The real-instrument

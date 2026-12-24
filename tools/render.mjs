@@ -1,8 +1,8 @@
 // node tools/render.mjs <instrument...>  -> out/<name>.wav, laid out exactly like refs/sf2/*.wav
-import { render, DRUM_KEYS, SR } from '../src/index.js'; import { writeWav } from './wav.mjs';
+import { render, BANK, SR } from '../src/index.js'; import { writeWav } from './wav.mjs';
 const SLOT = 5, ON = 3, dir = new URL('../out/', import.meta.url).pathname;
 for (const name of process.argv.slice(2)) {
-  const notes = name === 'drums' ? [35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59].map(k => [k, 100]) : [50, 100].flatMap(v => [36, 48, 60, 72, 84].map(k => [k, v]));
+  const notes = BANK[name].kit ? [35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59].map(k => [k, 100]) : [50, 100].flatMap(v => [36, 48, 60, 72, 84].map(k => [k, v]));
   const L = new Float32Array(notes.length * SLOT * SR), R = L.slice(); let worst = 0, pk = 0, seam = 0; const t0 = performance.now();
   notes.forEach(([k, v], i) => {
     const t = performance.now(), n = render(name, k, v); worst = Math.max(worst, performance.now() - t); const g = (v / 127) ** 2, at = i * SLOT * SR;

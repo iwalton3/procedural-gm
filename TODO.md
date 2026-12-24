@@ -42,6 +42,31 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
+## In progress: a synth-heavy anime pop song (asked 2026-12-24)
+Izzie: "I wonder if we could make music in a style somewhat reminiscent of I've Sound & Kotoko. The trick would be approximating the synthesizer heavy
+"sound creator" music style and a more natural singer."
+
+**Rules.** The style, never a song: every tune, riff and lyric is our own. An original singer: do not measure or imitate Kotoko's own voice. Titles, album and page
+text name no real artist or studio. The drum machine and the existing synths stay bit for bit as they are; new sounds get new names.
+Do sound work in a worktree (branch `sound-lab`, in the scratchpad), merge when Izzie likes it.
+
+**What the style needs** (from memory; look up production notes first): 135-145 bpm, minor keys, saw riff as the hook, trance arpeggios with dotted echoes, pads that pump
+with the kick, offbeat or octave bass, breakbeat layered over a straight kick, distorted guitar, noise risers and impacts, a half-time verse, a build into the chorus,
+a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone with vibrato only late in long notes, doubled in the chorus, close harmonies.
+
+**What is missing, by the code**
+1. `src/stream.js` has a reverb and nothing else. Needed per song: tempo-locked echo, pads ducked by the kick, filter sweeps, drive and gentle bus compression. It must
+   give the same samples from any start position (echo needs a longer run-up than the hall's 1.1 s), and songs without effects must stay bit for bit the same.
+2. Synths: `supersaw`, `square`, `synbass` have fixed filters. New: a hard detuned lead, a trance pluck, an acid line, distorted guitar (drive AFTER the notes are
+   mixed, or chords do not growl), risers and impacts, a tight dance kit with breakbeat hits.
+3. Singer: start from `natural` (Izzie's favourite texture). Straighter tone, later vibrato, audible breaths between lines, small slides into notes, doubles with their own
+   timing and pitch, steadier loudness. Compare with VocalSet's straight and belted pop takes (`tools/buzz.py`, `tools/compare_real.py`), and keep the words clear (`tools/hear.py`).
+
+**Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
+
+**Waiting beside it**: the easy listening album (`songs/soft-furnishings/`, 8 songs, a subagent is finishing its checks and reports back). Then: read its report, run
+`ALBUM=soft-furnishings` tests, `tools/library.mjs`, commit, rebuild the demo with `--base /`, run `tests/demo/site.js`, send Izzie 3 or 4 mp3s (`tools/song-mp3.sh`).
+
 ## Updating the artifact
 `publish_files` with slug 4a939b44-24fc-46d3-b3c6-bdc05dc62570, `shared_live: "public"`, `artifact_title: "Procedural sound module"`.
 Run `get_artifact` first; if the live version differs from the last one we saved (1798141951-1830), read it before replacing.

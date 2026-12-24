@@ -1,0 +1,20 @@
+// node --test test/club.test.js : the dance synths and kit, and the studio singer
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { render, phrase, VOICES, DRUM_KEYS } from '../src/index.js'; import { sing } from '../src/singer.js'; import { Stream } from '../src/stream.js'; import { biquad, SR, hz } from '../src/dsp.js'; import { load } from '../tools/songdata.mjs'; import { problems } from '../tools/song-rules.mjs';
+const energy = (x, lo, hi, a, b) => { const y = biquad(biquad(biquad(biquad(x.slice(Math.max(0, Math.round((a - .05) * SR)), Math.round(b * SR)), 'hp', lo), 'hp', lo), 'lp', hi), 'lp', hi), s = Math.round(Math.min(a, .05) * SR); let e = 0; for (let i = s; i < y.length; i++) e += y[i] ** 2; return 10 * Math.log10(e / (y.length - s) + 1e-14); };
+const at = (x, f, a, b) => { let c = 0, s = 0; const A = a * SR | 0, Z = b * SR | 0; for (let i = A; i < Z; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * (i - A) / (Z - A)); c += x[i] * w * Math.cos(2 * Math.PI * f * i / SR); s += x[i] * w * Math.sin(2 * Math.PI * f * i / SR); } return 20 * Math.log10(Math.hypot(c, s) / (Z - A) + 1e-9); };
+
+test('a pluck closes', () => { const { l } = render('pluck', 60, 110), tilt = (a, b) => energy(l, 2000, 9000, a, b) - energy(l, 100, 600, a, b); assert.ok(tilt(.001, .05) - tilt(.3, .5) > 15); });
+test('joined notes slide, separate ones start again', () => {
+  const play = d => phrase('acid', [{ t: 0, d, key: 45, vel: 100 }, { t: .5, d: .5, key: 57, vel: 100 }]).l, slid = play(.5), cut = play(.4), top = x => energy(x, 1200, 6000, .5, .54) - energy(x, 80, 500, .5, .54); assert.ok(top(cut) > top(slid) + 6, `${top(cut)} ${top(slid)}`); assert.ok(at(slid, hz(57), .65, .95) > at(slid, hz(45), .65, .95) + 20, 'and arrive');
+});
+test('the palm shortens a guitar note', () => { const left = v => { const { l } = render('crunch', 40, v); return energy(l, 60, 4000, .4, .5) - energy(l, 60, 4000, .01, .1); }; assert.ok(left(110) - left(50) > 15); });
+test('the machine never varies, the break does', () => { const same = k => { const a = render('dance', k, 110, 0).l, b = render('dance', k, 110, 1).l; return a.every((x, i) => x === b[i]); }; for (const k of DRUM_KEYS) assert.equal(same(k), ![35, 40, 44, 53].includes(k), 'drum ' + k); });
+
+const line = (vel = .8) => [{ ph: 'a', t: 1, d: 1, key: 67, vel }, { ph: 'a', t: 3, d: 1, key: 67, vel }];
+test('the studio singer breathes before a line, the others do not', () => { const gap = v => energy(sing(line(), v).x, 1000, 5000, 2.45, 2.9); assert.ok(gap(VOICES.clear) > -60, 'breath at ' + gap(VOICES.clear)); assert.ok(gap(VOICES.natural) < gap(VOICES.clear) - 25); });
+test('and gets brighter when singing louder', () => { const tilt = vel => { const { x } = sing(line(vel), VOICES.clear); return energy(x, 2000, 5000, 1.2, 1.8) - energy(x, 150, 1500, 1.2, 1.8); }; assert.ok(tilt(.85) - tilt(.45) > 3, `${tilt(.85)} ${tilt(.45)}`); });
+test('doubled takes stand at the sides and are not copies', () => {
+  const song = { bpm: 60, beats: 5, notes: [], wet: 1e-6, words: line().map(n => ({ ...n, key: 55 })), voice: 'clear', vox: 1 }, take = double => { const s = new Stream({ ...song, double }); return s.read(s.length); }, dry = take(), two = take([{ from: 0, to: 5, gain: 0, seat: -1, seed: 41 }]), L = two[0].map((x, i) => x - dry[0][i]), R = two[1].map((x, i) => x - dry[1][i]); assert.ok(energy(L, 100, 5000, 1, 2) > energy(R, 100, 5000, 1, 2) + 40);
+  let ab = 0, aa = 0, bb = 0; for (let i = SR; i < 2 * SR; i++) { ab += L[i] * dry[0][i]; aa += L[i] ** 2; bb += dry[0][i] ** 2; } assert.ok(Math.abs(ab / Math.sqrt(aa * bb)) < .9, 'as alike as ' + ab / Math.sqrt(aa * bb));
+});
+const D = new URL('../drafts/', import.meta.url); if (fs.existsSync(D)) for (const f of fs.readdirSync(D, { recursive: true }).filter(f => f.endsWith('.js'))) test(f, async () => { const url = new URL(f, D); assert.deepEqual(problems(await import(url)), []); const s = new Stream(await load(url.pathname)), [l] = s.read(4 * SR); assert.ok(l.every(Number.isFinite)); });

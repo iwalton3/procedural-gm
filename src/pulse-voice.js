@@ -3,7 +3,7 @@
 // Vocaloid takes its shapes from recordings of a singer. These are drawn from formulas.
 import { SR, TAU, lerp, clamp, rng, FFT, body, resound } from './dsp.js';
 import { TUNE_POP, smooth } from './plan.js';
-import { paintHiss, consonants, air } from './hiss.js';
+import { paintHiss, consonants, air, inhale } from './hiss.js';
 const N = 1024, HALF = N / 2, F = Array.from({ length: HALF + 1 }, (_, k) => Math.max(20, k * SR / N));
 // A pulse starts a little before its own zero, so the last PRE samples of the transform belong in front of it. Cutting them off leaves a click on
 // every cycle: hiss all the way up that no filter setting removes.
@@ -15,8 +15,9 @@ const res = (f, c, b) => { const x = f / c; return 1 / Math.sqrt((1 - x * x) ** 
 export const CHEST = [[2500, .06, .35], [6000, .05, .8], [16000, .04, 1.1]];
 
 /** size: how small the throat is. light: dB lost per octave above the note, 0 = full voice, 6 = very light. crisp: treble. husky: breath. life: waver.
- *  sheen: 0 to 1, how far the voice above 5.5 kHz is lifted to where real singers have it. The breath is not lifted, or the top octave turns grainy. */
-export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, chest = CHEST } = {}) {
+ *  sheen: 0 to 1, how far the voice above 5.5 kHz is lifted to where real singers have it. The breath is not lifted, or the top octave turns grainy.
+ *  push: how much brighter it gets when it gets louder, 0 = not at all, .8 = like real singers. gasp: loudness of the breath before a phrase, 0 to 1. */
+export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, push = 0, gasp = 0, chest = CHEST } = {}) {
   const { n, at, segs } = P, r = rng(seed), out = new Float32Array(n), phase = new Float32Array(n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N);
   const upper = [[3300, 190], [3850, 260], [4900, 480], [5900, 640], [7000, 850], [8300, 1050], [9900, 1300]].map(([c, b]) => [c * size, b / tune.upper]); if (full) for (let c = upper.at(-1)[0] + 1150 * size; c < 90000; c += 1150 * size) upper.push([c, c * .13]);
   // How the folds sound before the mouth shapes them, and the part of the mouth that never moves.
@@ -54,7 +55,7 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
   const effort = life && walk(31, .5), glow = life && walk(37, .8), STEPS = 48, TILTS = life ? Array.from({ length: 2 * STEPS + 1 }, (_, j) => Float64Array.from(F, f => 10 ** ((j - STEPS) / STEPS * 12 * clamp(Math.log2(f / 500) / 3, -.15, 1.3) / 20))) : null;
 
   let t = 1; while (t < n - 1) {                                                         // one turn per vocal pulse
-    const i = t | 0, { s, lev, f0 } = shape(i), per = SR / f0 * (1 + (r() - .5) * .002), a = at(P.voiced, i) * at(P.gain, i) * lev * (1 + (r() - .5) * .03) * per / 2 / N * (life ? 10 ** (1.5 * life * at(effort, i) / 20) : 1), T = life && TILTS[clamp(Math.round(STEPS + (at(effort, i) * .35 + at(glow, i) * .75) * life * STEPS / 3.2), 0, 2 * STEPS)];
+    const i = t | 0, { s, lev, f0 } = shape(i), per = SR / f0 * (1 + (r() - .5) * .002), a = at(P.voiced, i) * at(P.gain, i) * lev * (1 + (r() - .5) * .03) * per / 2 / N * (life ? 10 ** (1.5 * life * at(effort, i) / 20) : 1), T = life && TILTS[clamp(Math.round(STEPS + (at(effort, i) * .35 + at(glow, i) * .75) * life * STEPS / 3.2 + (push ? push * STEPS / 12 * (at(P.eased, i) + 20 * Math.log10(at(P.gain, i) * at(P.voiced, i) / .85 + .1)) : 0)), 0, 2 * STEPS)];
     for (let j = i; j < Math.min(n, t + per); j++) phase[j] = (j - t) / per;
     if (a * N > 1e-6) {
       const fr = t - i, c1 = Math.cos(TAU * fr / N), s1 = -Math.sin(TAU * fr / N); let c = 1, d = 0; re[0] = im[0] = re[HALF] = im[HALF] = 0;                 // the pulse starts between samples: turn that fraction into phase
@@ -69,6 +70,7 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
     for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.mag[2 * k] / lift[2 * k] * husk[2 * k] * vg, s.tube[2 * k] * hg); return true;
   };
   const z = paintHiss(P, seed + 7, [consonants(size), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + .45 * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
+  if (gasp) { const g = paintHiss(P, seed + 19, [inhale(size, .03 * gasp, seed + 23)]); for (let i = 0; i < n; i++) out[i] += g[i]; }
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x)); if (pk > .95) for (let i = 0; i < n; i++) out[i] *= .95 / pk;
   return { x: out, segs };
 }

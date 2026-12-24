@@ -6,6 +6,8 @@
 //                                                                                   out: dB after it, since the level before it is what decides how dirty it gets
 //   echo:  { beats: .75, feedback: .4, cut: 3600, send: { lead: -9, voice: -17 } }     from ear to ear
 //   glue:  { above: -20, ratio: 2 }                                                    the compressor, against the level before the song's own volume
+//   wide:  { supersaw: 1.6 }                                                            what differs between left and right, times this
+//   tone:  [['peak', 11000, .5, 3]]                                                    filters over everything: lp, hp or peak, Hz, width, dB
 //   send:  { supersaw: -4 }                                                            more or less of the room, voice included
 import { SR, TAU, clamp } from './dsp.js';
 const amp = x => 10 ** (x / 20), STEP = 32;
@@ -43,9 +45,9 @@ class Echo {
 export class Desk {
   constructor(song, spb) {
     const fx = song.fx, kicks = new Set(fx.duck?.by); this.spb = spb; this.fx = fx; this.groups = new Map(); this.kicks = Float64Array.from(song.notes.filter(n => kicks.has(`${n.ch}.${n.key}`)).map(n => n.t * spb * SR).sort((a, b) => a - b)); this.k = 0;
-    const names = new Set([...(fx.duck?.on || []), ...Object.keys(fx.sweep || {}), ...Object.keys(fx.drive || {}), ...Object.keys(fx.echo?.send || {}), ...Object.keys(fx.send || {})]);
-    for (const ch of names) this.groups.set(ch, { l: null, r: null, room: 1, duck: !!fx.duck?.on.includes(ch), sweep: fx.sweep?.[ch] && new Sweep(fx.sweep[ch], spb), drive: fx.drive?.[ch] && new Drive(fx.drive[ch]), echo: fx.echo?.send[ch] === undefined ? 0 : amp(fx.echo.send[ch]), more: amp(fx.send?.[ch] || 0) });
-    this.echo = fx.echo && new Echo(fx.echo, spb); this.level = 0; this.held = 1;
+    const names = new Set([...(fx.duck?.on || []), ...Object.keys(fx.sweep || {}), ...Object.keys(fx.drive || {}), ...Object.keys(fx.wide || {}), ...Object.keys(fx.echo?.send || {}), ...Object.keys(fx.send || {})]);
+    for (const ch of names) this.groups.set(ch, { l: null, r: null, room: 1, duck: !!fx.duck?.on.includes(ch), sweep: fx.sweep?.[ch] && new Sweep(fx.sweep[ch], spb), drive: fx.drive?.[ch] && new Drive(fx.drive[ch]), echo: fx.echo?.send[ch] === undefined ? 0 : amp(fx.echo.send[ch]), more: amp(fx.send?.[ch] || 0), wide: fx.wide?.[ch] ?? 1 });
+    this.echo = fx.echo && new Echo(fx.echo, spb); this.level = 0; this.tone = [0, 1].map(() => (fx.tone || []).map(f => new Fixed(...f)));
   }
   /** Seconds it takes until nothing of the past is heard any more. */
   get memory() { const e = this.fx.echo; return e ? Math.min(6, (e.beats ?? .75) * this.spb * (1 + Math.ceil(-40 / (20 * Math.log10(e.feedback ?? .38))))) : .4; }
@@ -58,8 +60,9 @@ export class Desk {
     const { fx, echo } = this, n = l.length, into = echo && new Float32Array(n); let curve = null;
     if (fx.duck) { const D = fx.duck.depth ?? 8; curve = new Float32Array(n); for (let a = 0, x = amp(-D * this.down(t0)); a < n; a += STEP) { const y = amp(-D * this.down(t0 + a + STEP)); for (let i = 0; i < STEP && a + i < n; i++) curve[a + i] = x + (y - x) * i / STEP; x = y; } }
     for (const [ch, g] of this.groups) { if (!g.l) { if (!g.sweep && !g.drive) continue; this.group(ch, n); } const { l: x, r: y } = g; g.drive?.run([x, y]); g.sweep?.run(t0, [x, y]);
-      for (let i = 0; i < n; i++) { const d = g.duck ? curve[i] : 1, u = x[i] * d, v = y[i] * d; l[i] += u; r[i] += v; sl[i] += u * g.room * g.more; sr[i] += v * g.room * g.more; if (g.echo) into[i] += (u + v) * .5 * g.echo; } g.l = g.r = null; }
+      for (let i = 0; i < n; i++) { const d = g.duck ? curve[i] : 1, side = (x[i] - y[i]) * (g.wide - 1) / 2, u = (x[i] + side) * d, v = (y[i] - side) * d; l[i] += u; r[i] += v; sl[i] += u * g.room * g.more; sr[i] += v * g.room * g.more; if (g.echo) into[i] += (u + v) * .5 * g.echo; } g.l = g.r = null; }
     if (echo) echo.run(into, l, r, sl, sr, .5);
+    [l, r].forEach((x, c) => { for (const f of this.tone[c]) f.run(x); });
     if (fx.glue) { const top = 10 ** ((fx.glue.above ?? -20) / 10), p = (1 / (fx.glue.ratio ?? 2) - 1) / 2, up = 1 - Math.exp(-1 / (.012 * SR)), fall = 1 - Math.exp(-1 / (.16 * SR)); let e = this.level; for (let i = 0; i < n; i++) { const x = (l[i] * l[i] + r[i] * r[i]) / 2; e += (x - e) * (x > e ? up : fall); const g = e > top ? (e / top) ** p : 1; l[i] *= g; r[i] *= g; sl[i] *= g; sr[i] *= g; } this.level = e; }
   }
 }

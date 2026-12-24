@@ -35,6 +35,8 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
   pop: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .5, veiled: .0012, full: true, bright: .3, sheen: .8, habits: { w: 46, z: .64, lead: .045, scoop: .6, depth: .36, delay: .4, grow: .35, rate: 5.8, drift: .5 } },
   // the pop voice corrected against real singers, see tools/compare_real.py
   natural: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .42, veiled: .0007, bright: 0, crisp: 3, full: true, sheen: .8, ring: .02, life: 2, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 38, z: .66, lead: .055, scoop: .9, depth: .72, delay: .24, grow: .4, rate: 5.15, drift: 3.6, flutter: .4 } },
+  // a studio singer for produced songs: straight notes, vibrato only at the end of long ones, breaths, and phrases that behave like the nine real singers of tools/phrases.py
+  clear: { up: 12, size: 1.27, light: 1.5, breath: .4, engine: 'pulse', husky: .42, veiled: .0008, bright: 0, crisp: 6.5, full: true, sheen: .9, ring: .045, life: 1.2, push: 1.1, gasp: .42, seed: 8, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { live: 1.35, long: .8, w: 33, z: .57, lead: .055, scoop: .7, depth: .42, delay: .42, grow: .5, rate: 5.5, drift: 5.5, flutter: .5, release: .1, steady: .6 } },
   // the same texture from a smaller throat and lighter folds, with steadier and quicker pitch. A smaller throat alone sounds like a big
   // voice pushed high, because it strengthens harmonics 2 to 4. light: 5.5 is about what real singers lose going from full to soft voice
   // (tools/weight.py). shift moves the whole song, band included.

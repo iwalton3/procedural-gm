@@ -62,8 +62,13 @@ a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone
 3. Singer: start from `natural` (Izzie's favourite texture). Straighter tone, later vibrato, audible breaths between lines, small slides into notes, doubles with their own
    timing and pitch, steadier loudness. Compare with VocalSet's straight and belted pop takes (`tools/buzz.py`, `tools/compare_real.py`), and keep the words clear (`tools/hear.py`).
 
-**State (15:30)**: the effects are DONE on branch `sound-lab` (`src/fx.js`, a song's `FX` export, `test/fx.test.js`). A web search found no production notes on this sound: go by general
-trance practice. Next: the new synths and the dance kit.
+**State (2026-12-24, 16:00)**: everything is on branch `sound-lab`, waiting for Izzie's ears. NOT merged into `main`.
+- `src/fx.js`: the effects desk, now also `wide`, `tone` and `out` (dB after the distortion).
+- `src/club.js`: `hyper` (hard lead), `pluck`, `crunch` (electric guitar, needs `FX.drive` with `cab: 1`), `gust` (noise for risers), `acid` and `wire` (one note at a time, play them as phrases with `line`).
+- `src/dance.js`: the `dance` kit, a machine that never varies plus a chopped break (35, 40, 44, 53). 55 is a crash backwards (1.8 s), 57 an impact.
+- Voice `clear`: `habits.live` (phrasing measured on nine real singers with `tools/phrases.py`), `push` (louder is brighter), `gasp` (breaths), `steady`. `DOUBLE` in a song lays more takes beside the lead.
+- `drafts/electric/three-seconds-later.js`: the proof song, 1:36. mp3 in `dist/compare/`. The recogniser (`tools/hear.py`) is confused by breaths: compare voices with `gasp: 0`.
+Next: Izzie's verdict decides. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 

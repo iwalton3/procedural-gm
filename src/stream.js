@@ -1,7 +1,7 @@
 // A whole song as a stream of samples: the page's mixing desk in plain JavaScript, for places without Web Audio, such as a service worker.
 // Everything is computed just before it is heard, so length costs no waiting. The latest sounds are kept, up to KEEP bytes, for repeats and for jumping about.
 // A song: { bpm, beats, notes, trim, wet, band, mix: { instrument: dB } } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
-// fx: effects, see fx.js.
+// fx: effects, see fx.js. double: [{ from, to, gain: dB, seat, seed, of: 'harmony' }], more takes of the same lines (or of the second singer's) laid beside the first, in beats.
 import { SR, TAU, rng, FFT } from './dsp.js';
 import { BANK, VOICES, render, phrase, layerOf } from './index.js';
 import { sing } from './singer.js';
@@ -48,8 +48,8 @@ export class Stream {
     });
     const struck = {}; for (const e of [...this.events].reverse()) if (e.n.ch === 'grand') { const next = struck[e.key]; if (next < e.at + e.hold * SR) e.hold = Math.max(.02, (next - e.at) / SR); struck[e.key] = e.at; }   // a piano string struck again stops sounding its old note
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
-    if (v) for (const [w, g, seed = v.seed ?? 3] of [[song.words, 1], [song.harmony, .45, 11]]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;
-      const part = w.slice(i, j), t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}.${k}`, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map(n => ({ ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7 }).x }); }
+    if (v) for (const [w, g, seed = v.seed ?? 3, tag = '', seat] of [[song.words, 1], [song.harmony, .45, 11], ...(song.double || []).map((d, i) => [(d.of === 'harmony' ? song.harmony : song.words).filter(n => n.t >= d.from && n.t < d.to), 10 ** ((d.gain ?? -9) / 20), d.seed ?? 40 + i, '+' + i, d.seat ?? 0])]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;
+      const part = w.slice(i, j), rest = i ? (w[i].t - w[i - 1].t - w[i - 1].d) * spb : 9, t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}${tag}.${k}`, seat, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map((n, q) => ({ ...(!q && { rest }), ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7, ...(tag && { gasp: 0, habits: { ...v.habits, sloppy: .011 } }) }).x }); }
     this.desk = song.fx && new Desk(song, spb);
     // start a little early so that the room, and the echo, are already ringing at `from`
     this.clock = Math.max(0, Math.floor(this.pos / B) * B - Math.ceil((1.1 + (this.desk?.memory || 0)) * SR / B) * B); this.events.sort((a, b) => a.at - b.at); this.next = 0; this.live = []; this.choked = {}; this.room = new Room(); this.kept = [];
@@ -65,7 +65,7 @@ export class Stream {
     });
   }
   begin(e) {
-    const o = this.make(e), ch = e.n?.ch, kit = ch && isKit(ch), mono = !!e.n?.line, [ll, rl, lr, rr] = spread(e.n?.seat ?? (ch && BANK[ch].seat || 0), mono), s = e.sung ? .8 : kit ? ch === 'drums' ? .45 : .3 : 1, off = o.oneShot ? Infinity : e.at + e.hold * SR, rel = o.release || .1;
+    const o = this.make(e), ch = e.n?.ch, kit = ch && isKit(ch), mono = !!e.n?.line || e.seat !== undefined, [ll, rl, lr, rr] = spread(e.seat ?? e.n?.seat ?? (ch && BANK[ch].seat || 0), mono), s = e.sung ? .8 : kit ? ch === 'drums' ? .45 : .3 : 1, off = o.oneShot ? Infinity : e.at + e.hold * SR, rel = o.release || .1;
     const v = { e, o, ll: ll * e.gain, rl: rl * e.gain, lr: lr * e.gain, rr: rr * e.gain, send: s, off: Math.round(off), k: Math.exp(-6.9 / rel / SR), end: off + rel * 1.4 * SR, fade: 1, sw: e.n?.swell };
     if (o.choke) { const c = this.choked[o.choke]; if (c && c.off > e.at) { c.off = e.at; c.k = Math.exp(-6.9 / .05 / SR); c.end = e.at + .07 * SR; } this.choked[o.choke] = v; } this.live.push(v);
   }

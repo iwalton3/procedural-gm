@@ -36,6 +36,8 @@ Use it on long `strings` and `choir` chords. Constant loudness is the first thin
 | machines | `epiano`, `organ`, `synbass`, `square` (lead), `supersaw` (pad, chords), `piano` (the old, plainer one) |
 | drums, by General MIDI key | `acoustic` (a real kit in a room), `drums` (drum machine). 36 kick, 37 stick, 38 snare, 42 closed hat, 46 open hat, 49 crash, 51 ride, 53 bell, 41 43 45 47 48 50 toms, 39 clap, 54 tambourine, 56 cowbell. `drummer(seed, bpm)` from `src/kit.js` gives human timing |
 
+Strength sets tone and loudness together. To move a whole instrument up or down without changing how hard it is played, export `MIX = { acoustic: 4, harp: -2 }`, in dB.
+
 Fast or articulated string writing: `section`, not `strings`. A phrase may last at most 14 seconds. Do not put the same soloist on two notes at once; use two.
 
 ## Singing

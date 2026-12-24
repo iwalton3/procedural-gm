@@ -1,6 +1,6 @@
 // A whole song as a stream of samples: the page's mixing desk in plain JavaScript, for places without Web Audio, such as a service worker.
 // Everything is computed just before it is heard, so length costs no waiting. The latest sounds are kept, up to KEEP bytes, for repeats and for jumping about.
-// A song: { bpm, beats, notes, trim, wet, band } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
+// A song: { bpm, beats, notes, trim, wet, band, mix: { instrument: dB } } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
 import { SR, TAU, rng, FFT } from './dsp.js';
 import { BANK, VOICES, render, phrase, layerOf } from './index.js';
 import { sing } from './singer.js';
@@ -41,7 +41,7 @@ export class Stream {
     const band = song.band || 1; this.long = new Map(); if (!ids.has(song)) ids.set(song, song.id ?? ++songs); this.tag = ids.get(song);
     this.events = song.notes.map((n, i) => {
       const key = n.key + (isKit(n.ch) ? 0 : shift), at = Math.round(n.t * spb * SR), hold = n.d * spb, hit = n.ch + n.key, take = n.line ? 0 : turn[hit] = ((turn[hit] ?? -1) + 1) % (isKit(n.ch) ? n.key > 48 ? 2 : 4 : BANK[n.ch].takes || 1), vel = layerOf(n.ch, n.vel), id = n.line ? 'line' + i : `${n.ch}.${key}.${vel}.${take}`;
-      return { at, hold, id, n, key, take, vel, gain: (n.vel / 127) ** 2 * band };
+      return { at, hold, id, n, key, take, vel, gain: (n.vel / 127) ** 2 * band * 10 ** ((song.mix?.[n.ch] || 0) / 20) };
     });
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
     if (v) for (const [w, g, seed = v.seed ?? 3] of [[song.words, 1], [song.harmony, .45, 11]]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;

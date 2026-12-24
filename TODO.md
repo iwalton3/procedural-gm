@@ -88,7 +88,11 @@ Percussion: the instruments are good, the arrangements are not. The new chorus s
 Done: `spread` and `hush` (hisses only) in `clear`; `idol` now has the drift (old settings in `dist/listening/round3/idol-old.txt`), so library songs with `idol` sound different and need their loudness measured again at the next build;
 new voice `warm` (the lighter rebuild, no `open`), `natural` untouched; `brass` is one oscillator; percussion as in "dance floor"; `dulcimer` is the sampler version, `dulcimer2` the plain one.
 The dulcimer said "all" because the half-sine hammer formula has a notch at 2.4 kHz (a dark L): now a smooth curve.
-Next: Izzie's answers from round three of the page: `natural` or `warm`, which dulcimer (then drop the other). If the style is right: merge into `main`, update the public page and the demo, write the album with BOTH colours (this one and the first, guitar-heavy one). Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
+
+**Settled (17:35), all merged into `main`.** The style ("That's it"), the dulcimer ("C is perfect!"), the rebuilt warm singer is now `natural` (old one in `dist/listening/round3/natural-old.txt`), and `clear` with `swing` (folds that open slowly:
+no more vocal fry) won round four: "I think we're at the edge of what I can easily pick out". Public page, library and local demo are rebuilt with these voices. The page has no button for `clear` yet (`tools/build.mjs` leaves it out).
+Reference singer for `open`: JSUT-song, children's songs, very soft hisses (-18 dB; the nine trained singers -5 to -15). Izzie may name a recording as the target.
+Next: the album, songs in BOTH colours: this one (dulcimer, pads, dance floor) and the first draft's (guitars, breakbeat, no dulcimer: commit 75e040b). `docs/COMPOSING.md` needs the new sounds, `FX`, `DOUBLE` and `clear` first. A Japanese reader for the lyrics. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 

@@ -48,8 +48,10 @@ See `src/formula.js` (Japanese) and `src/daisy.js` (English) for a compact way t
 
 - **Keys are written an octave lower than they sound**, except for `low`. Write 55 to 72 for most of a song, up to 74 for a climax. `idol` also moves the whole song, band included, up two semitones.
 - `ph` is what is sung, separated by spaces, exactly one vowel (or `Q` after it for a small っ). English: `IY` see, `IH` sit, `EH` bed, `AE` cat, `AA` hot, `AO` law, `AH` cup or a, `UH` book, `UW` too, `ER` her, `EY` day, `AY` my, `OW` go
-  (there is no OY or AW: write `AO IY` or `AA UW` as two short syllables), with W Y R L M N F V DH TH S Z SH HH P T K B D G CH JH ZH. NG is not there: use `N`.
+  (there is no AW or OY: `AA W` works, the glide as last consonant, and `AO Y` should), with W Y R L M N F V DH TH S Z SH HH P T K B D G CH JH ZH. NG is not there: use `N`. `G` before back vowels ("go") is easily heard as another consonant, so do not hang a hook on it.
   Japanese: a i u e o, `DX` for r, `TS` for つ, `SH`, `CH`, `JH`; ん is its own `N` only as a coda, as in `K a N`.
+- One syllable over several notes: give the later notes the same vowel and an empty `text`.
+- `rubato` moves sung words too: pass the list from `lyrics()` through it with the same points as the band.
 - The vowel lands on the beat; consonants come before it by themselves. Give syllables at least a quarter of a second, long notes to open vowels (a, e, o, AA, OW, EY), stressed syllables to strong beats, and few words with three consonants in a row.
 - Leave a rest of half a beat or more at the end of each line: singers breathe. Leave room around the voice: nothing else busy between 1 and 4 kHz while it sings.
 

@@ -48,6 +48,6 @@ def table(sets):
     print(" "*52+"".join(f"{n:>24s}" for n, _ in sets))
     for k, t in KEYS.items(): print(f"{t:52s}"+"".join((lambda a: f"{np.median(a):9.2f} [{np.percentile(a, 25):6.1f} {np.percentile(a, 75):5.1f}]" if len(a) else "        -               ")(sum((r[k] for r in R), [])) for _, R in sets))
 if __name__ == "__main__":
-    real = sorted((ROOT/"refs/vocalset").glob("f*_row_straight.wav"))+sorted((ROOT/"refs/vocalset").glob("f*_dona_straight.wav")); ours = [pathlib.Path(p) for p in sys.argv[1:]]
-    with cf.ProcessPoolExecutor(12) as ex: R = list(ex.map(job, real+ours))
-    table([("real", R[:len(real)])]+[(p.stem[-22:], [r]) for p, r in zip(ours, R[len(real):])])
+    real = sorted((ROOT/"refs/vocalset").glob("f*_row_straight.wav"))+sorted((ROOT/"refs/vocalset").glob("f*_dona_straight.wav")); ours = [pathlib.Path(p) for p in sys.argv[1:]]; ja = sorted((ROOT/"refs/jsut-song").rglob("*.wav"))
+    with cf.ProcessPoolExecutor(12) as ex: R = list(ex.map(job, real+ja+ours))
+    n, m = len(real), len(real)+len(ja); table([("nine singers", R[:n])]+([("Japanese songs", R[n:m])] if ja else [])+[(p.stem[-22:], [r]) for p, r in zip(ours, R[m:])])

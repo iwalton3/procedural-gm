@@ -68,7 +68,15 @@ a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone
 - `src/dance.js`: the `dance` kit, a machine that never varies plus a chopped break (35, 40, 44, 53). 55 is a crash backwards (1.8 s), 57 an impact.
 - Voice `clear`: `habits.live` (phrasing measured on nine real singers with `tools/phrases.py`), `push` (louder is brighter), `gasp` (breaths), `steady`. `DOUBLE` in a song lays more takes beside the lead.
 - `drafts/electric/three-seconds-later.js`: the proof song, 1:36. mp3 in `dist/compare/`. The recogniser (`tools/hear.py`) is confused by breaths: compare voices with `gasp: 0`.
-Next: Izzie's verdict decides. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
+
+**Round 2 (2026-12-24, 16:35).** Izzie on round 1: "there's some vocoder vibes to it"; the composition is interesting but the instrument colours of that era are missing: Korg-like pads, a hammered dulcimer motif
+(confirmed), sparkly percussion, J-pop percussion, a high and natural anime singer. Never use the creators' own voices, not even as a reference.
+- Cause 1, `tools/locked.py`: harmonics in step. Phase wander at 2-4 kHz was .15 rad, real singers .43. Now `stir`. The long `CHEST` body made treble flicker 3 times too fast under vibrato: a throat is not a violin.
+- Cause 2: vowels after M and N started with a pop of up to 9 dB, in ALL pulse voices. Now `hum: true`. `natural`, `idol` and `pop` still have it: change them only when Izzie has chosen.
+- Also `hollow` (the dip near 5 kHz), more breath and less tone in the treble, pitch habits from a Japanese singer (JSUT-song in `refs/jsut-song`: personal use, no redistribution, measured only).
+- `src/station.js`: `dulcimer`, `halo`, `fantasy`, `crystal`, `brass`, and the `hands` kit (tambourine, shaker, congas, timbales, bar chimes 84/85). The song is rearranged with them.
+- Listening page (private): https://claude.ai/artifact/5TDwQMCiz6NN7Ksyh71Z4w. Its sources and `clips.mjs` are in `dist/listening/` of the main folder.
+Next: Izzie's answers from that page decide. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 

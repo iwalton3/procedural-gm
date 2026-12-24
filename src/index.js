@@ -7,6 +7,7 @@ import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
 import { hyper, pluck, acid, wire, crunch, gust, slide, MONOS } from './club.js';
 import { dance } from './dance.js';
+import { dulcimer, fantasy, halo, crystal, brass, hands, HAND_KEYS } from './station.js';
 export { SR, DRUM_KEYS };
 /** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit).
  *  takes: how many different strikes of the same note there are, so a repeated note is not a photocopy. The synths have one on purpose.
@@ -25,9 +26,11 @@ export const BANK = {
   hyper: { program: 81, title: 'Hyper saw', engine: '7 saws far apart', level: -20 }, pluck: { program: 84, title: 'Trance pluck', engine: 'Saws, closing filter', level: -19.5 }, acid: { program: 87, title: 'Acid line', engine: 'One saw, singing filter', level: -20 }, wire: { program: 86, title: 'Wire lead', engine: 'Sliding saws', level: -20.5 },
   crunch: { takes: 3, program: 30, title: 'Electric guitar', engine: 'Steel strings, for distortion', level: -20 }, gust: { program: 122, noise: true, title: 'Noise', engine: 'Noise', level: -24 },
   dance: { program: 24, kit: true, title: 'Dance kit', engine: 'Machine and chopped break', level: 0 },
+  dulcimer: { takes: 3, tail: 2.6, program: 15, title: 'Hammered dulcimer', engine: 'Wooden hammers, triple strings', level: -20 }, fantasy: { tail: 1.5, program: 88, title: 'Bell pad', engine: 'Glass over a warm pad', level: -20 }, halo: { tail: 1.6, program: 94, title: 'Halo pad', engine: 'Voices, strings and air', level: -21 },
+  crystal: { tail: 1.5, program: 98, title: 'Crystal bell', engine: 'Bent partials', level: -20 }, brass: { program: 62, title: 'Synth brass', engine: 'Saws, opening filter', level: -19.5 }, hands: { program: 48, kit: true, keys: HAND_KEYS, title: 'Hand percussion', engine: 'Skins, wood, jingles and small bars', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust, dulcimer, fantasy, halo, crystal, brass };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
@@ -36,7 +39,8 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
   // the pop voice corrected against real singers, see tools/compare_real.py
   natural: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .42, veiled: .0007, bright: 0, crisp: 3, full: true, sheen: .8, ring: .02, life: 2, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 38, z: .66, lead: .055, scoop: .9, depth: .72, delay: .24, grow: .4, rate: 5.15, drift: 3.6, flutter: .4 } },
   // a studio singer for produced songs: straight notes, vibrato only at the end of long ones, breaths, and phrases that behave like the nine real singers of tools/phrases.py
-  clear: { up: 12, size: 1.27, light: 1.5, breath: .4, engine: 'pulse', husky: .42, veiled: .0008, bright: 0, crisp: 6.5, full: true, sheen: .9, ring: .045, life: 1.2, push: 1.1, gasp: .42, seed: 8, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { live: 1.35, long: .8, w: 33, z: .57, lead: .055, scoop: .7, depth: .42, delay: .42, grow: .5, rate: 5.5, drift: 5.5, flutter: .5, release: .1, steady: .6 } },
+  clear: { up: 12, size: 1.27, light: 1.5, breath: .4, engine: 'pulse', husky: .95, veiled: .0015, bright: 0, crisp: 3.5, full: true, sheen: 1.05, ring: .03, hollow: 8, hum: true, life: .6, stir: 1, chest: [[2500, .022, .37], [6000, .019, .85], [16000, .016, 1]], push: 1.6, gasp: .4, seed: 8, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] },
+    habits: { live: 1.35, long: .8, w: 31, z: .46, lead: .06, scoop: 1.1, depth: .42, delay: .42, grow: .5, rate: 5.5, drift: 5, flutter: .8, release: .05, steady: .6 } },
   // the same texture from a smaller throat and lighter folds, with steadier and quicker pitch. A smaller throat alone sounds like a big
   // voice pushed high, because it strengthens harmonics 2 to 4. light: 5.5 is about what real singers lose going from full to soft voice
   // (tools/weight.py). shift moves the whole song, band included.
@@ -53,6 +57,7 @@ export function render(name, key, vel = 100, variant = 0, held = Infinity) {
   if (name === 'drums') return drum(key, vel, variant);
   if (name === 'acoustic') return acoustic(key, vel, variant);
   if (name === 'dance') return dance(key, vel, variant);
+  if (name === 'hands') return hands(key, vel, variant);
   const n = I[name](key, vel, variant, held), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
   for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;

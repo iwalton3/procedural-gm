@@ -108,7 +108,7 @@ export function organ(key, vel) {
 }
 
 /** A section of players or singers. Every wobble completes whole cycles in L samples, which is what makes the loop seamless. */
-function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, soft, attack, width, secs = 4, breath }) {
+export function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, soft, attack, width, secs = 4, breath }) {
   const r = rng(seed), f = hz(key), L = Math.round(secs * SR), A = Math.round(Math.max(.9, attack * 3.2) * SR), n = A + L, l = new Float32Array(n), R = new Float32Array(n);
   for (let k = 0; k < voices; k++) {
     const cyc = Math.round(f * 2 ** (gauss(r) * spread / 1200) * secs), full = wavetable(amps(r, k), r), dull = wavetable(soft(r, k), r), M = 2048;
@@ -131,8 +131,8 @@ function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, soft, at
   }
   return { l, r: R, loop: [A, n] };
 }
-const harmonics = (f, fn, top = 13000) => { const a = [0]; for (let h = 1; h * f < top && h < 220; h++) a[h] = fn(h, h * f); return a; };
-const bump = (f, c, w) => Math.exp(-(((f - c) / w) ** 2));
+export const harmonics = (f, fn, top = 13000) => { const a = [0]; for (let h = 1; h * f < top && h < 220; h++) a[h] = fn(h, h * f); return a; };
+export const bump = (f, c, w) => Math.exp(-(((f - c) / w) ** 2));
 
 export function strings(key, vel) {
   const f = hz(key), v = vel / 127, cut = lerp(2700, 3800, v) * clamp(2 ** ((key - 60) / 17), .33, 2.3);

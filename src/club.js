@@ -4,13 +4,13 @@ import { SR, TAU, hz, clamp, lerp, buf, rng, gauss, ring, noise, biquad, mix } f
 
 const M = 2048, tables = new Map();
 /** One cycle of a saw or square wave with no harmonics above 17 kHz for notes up to f Hz. A few sizes serve all notes, so a slide only ever changes the top of the treble. */
-function cycle(f, odd = false) {
+export function cycle(f, odd = false) {
   const i = Math.ceil(Math.log2(f / 20) * 3), id = i * 2 + odd; let t = tables.get(id); if (t) return t; t = new Float32Array(M + 1); const top = 17000 / (20 * 2 ** (i / 3));
   for (let h = 1; h <= Math.max(1, top) && h < M / 2; h += odd ? 2 : 1) for (let k = 0; k <= M; k++) t[k] += Math.sin(TAU * ((h * k) % M) / M) / h; tables.set(id, t); return t;
 }
-const read = (t, p) => { p = (p - Math.floor(p)) * M; const i = p | 0; return t[i] + (t[i + 1] - t[i]) * (p - i); };
+export const read = (t, p) => { p = (p - Math.floor(p)) * M; const i = p | 0; return t[i] + (t[i + 1] - t[i]) * (p - i); };
 /** A 24 dB lowpass whose cutoff moves: hzAt(seconds). res: 0 to 1, 1 is just short of whistling by itself. */
-function closing(x, hzAt, res = 0) {
+export function closing(x, hzAt, res = 0) {
   const k = [1.85, 2 - 1.9 * res]; for (const kk of k) { let u = 0, v = 0; for (let a = 0; a < x.length; a += 16) { const g = Math.tan(Math.PI * clamp(hzAt(a / SR), 20, 18000) / SR), h = 1 / (1 + g * (g + kk)), z = Math.min(x.length, a + 16); for (let i = a; i < z; i++) { const hi = (x[i] - (g + kk) * u - v) * h, b = g * hi, bp = b + u, l = g * bp, lo = l + v; u = bp + b; v = lo + l; x[i] = lo; } } } return x;
 }
 

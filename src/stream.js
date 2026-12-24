@@ -49,7 +49,7 @@ export class Stream {
     const struck = {}; for (const e of [...this.events].reverse()) if (e.n.ch === 'grand') { const next = struck[e.key]; if (next < e.at + e.hold * SR) e.hold = Math.max(.02, (next - e.at) / SR); struck[e.key] = e.at; }   // a piano string struck again stops sounding its old note
     // a singer takes a breath wherever the words leave room, and each breath is computed on its own
     if (v) for (const [w, g, seed = v.seed ?? 3, tag = '', seat] of [[song.words, 1], [song.harmony, .45, 11], ...(song.double || []).map((d, i) => [(d.of === 'harmony' ? song.harmony : song.words).filter(n => n.t >= d.from && n.t < d.to), 10 ** ((d.gain ?? -9) / 20), d.seed ?? 40 + i, '+' + i, d.seat ?? 0])]) if (w) for (let i = 0, j = 1, k = 0; i < w.length; i = j++, k++) { while (j < w.length && ((w[j].t - w[j - 1].t - w[j - 1].d) * spb < .3 || (w[j].t - w[i].t) * spb < 3)) j++;
-      const part = w.slice(i, j), rest = i ? (w[i].t - w[i - 1].t - w[i - 1].d) * spb : 9, t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}${tag}.${k}`, seat, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map((n, q) => ({ ...(!q && { rest }), ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7, ...(tag && { gasp: 0, habits: { ...v.habits, sloppy: .011 } }) }).x }); }
+      const part = w.slice(i, j), rest = i ? (w[i].t - w[i - 1].t - w[i - 1].d) * spb : 9, t0 = Math.max(0, part[0].t * spb - .6), last = part.at(-1); this.events.push({ at: Math.round(t0 * SR), id: `voice${g}${tag}.${k}`, seat, hold: 1e9, gain: g * (song.vox ?? .85), end: (last.t + last.d) * spb + 1, sung: () => sing(part.map((n, q) => ({ ...(!q && { rest }), ph: n.ph, vel: n.vel, t: n.t * spb - t0, d: n.d * spb, key: n.key + v.up + shift })), { ...v, seed: seed + k * 7, ...(tag && { gasp: 0, size: v.size * (seed % 2 ? 1.014 : .988), habits: { ...v.habits, sloppy: .011 } }) }).x }); }
     this.desk = song.fx && new Desk(song, spb);
     // start a little early so that the room, and the echo, are already ringing at `from`
     this.clock = Math.max(0, Math.floor(this.pos / B) * B - Math.ceil((1.1 + (this.desk?.memory || 0)) * SR / B) * B); this.events.sort((a, b) => a.at - b.at); this.next = 0; this.live = []; this.choked = {}; this.room = new Room(); this.kept = [];
@@ -57,7 +57,7 @@ export class Stream {
     const V = this.vol = LOUD * (song.trim ?? 1); this.send = REVERB * (song.wet || 1) * V;
   }
   /** The sample after which an event is surely silent. Kit pieces and phrases are given their longest. */
-  ends(e) { return e.sung ? e.end * SR : e.at + (e.n.line ? e.hold + 1 : isKit(e.n.ch) ? 4 : e.hold + (e.n.ch === 'harp' || e.n.ch === 'glock' ? 2.4 : .8)) * SR; }
+  ends(e) { return e.sung ? e.end * SR : e.at + (e.n.line ? e.hold + 1 : isKit(e.n.ch) ? 4 : e.hold + (BANK[e.n.ch].tail ?? (e.n.ch === 'harp' || e.n.ch === 'glock' ? 2.4 : .8))) * SR; }
   make(e) {
     const spb = 60 / this.song.bpm, { n } = e, own = e.sung || n.line;
     return shelved(own ? `${this.tag}/${e.id}` : e.id, own ? 0 : Math.ceil(this.long.get(e.id)), () => {

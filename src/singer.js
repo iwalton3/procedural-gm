@@ -1,9 +1,9 @@
 // Singer 1: buzzing vocal folds feeding a chain of moving resonances, the vocal tract.
 // Same family as the Klatt synthesizer behind DECtalk.
-import { SR, TAU, lerp, rng, biquad } from './dsp.js';
+import { SR, TAU, lerp, rng, biquad, body, resound } from './dsp.js';
 import { plan, TUNE } from './plan.js';
 import { paintHiss, consonants, air } from './hiss.js';
-import { pulseVoice } from './pulse-voice.js';
+import { pulseVoice, CHEST } from './pulse-voice.js';
 
 /** See plan() for notes. voice: an entry of VOICES. Returns mono samples from time 0 and the timeline. */
 export function sing(notes, voice = {}) { return (voice.engine === 'pulse' ? pulseVoice : tractVoice)(plan(notes, voice), voice); }
@@ -37,6 +37,7 @@ function tractVoice(P, { size = 1, breath = .3, seed = 3, tune = TUNE } = {}) {
   let e = 0, m = 0; for (const s of segs) if (s.vow) for (let i = s.t0 * SR | 0; i < s.t1 * SR; i += 3) { e += out[i] ** 2; m++; } const norm = .16 / Math.sqrt(e / m);
   // Ten resonances leave no voice above 5 kHz, where a real throat has dozens more to hold it up. Add it back from the folds, 38 dB down as in real singers.
   biquad(biquad(buzz, 'hp', 5000, .54), 'hp', 5000, 1.3); let z2 = 0; for (const s of segs) if (s.vow) for (let i = s.t0 * SR | 0; i < s.t1 * SR; i += 3) z2 += buzz[i] ** 2; const top = .16 * .0126 / Math.sqrt(z2 / m); for (let i = 0; i < n; i++) out[i] = out[i] * norm + buzz[i] * top;
+  resound(body(219, CHEST, 1200, 1), [out]);
   const z = paintHiss(P, seed + 90, [consonants(size), air(size, .0012 + .002 * breath)]); for (let i = 0; i < n; i++) out[i] += z[i] * mod[i];
   return finish(out, segs);
 }

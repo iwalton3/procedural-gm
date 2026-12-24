@@ -71,3 +71,21 @@ export class FFT {
   }
   inverse(re, im) { this.forward(re, im, 1); }
 }
+
+// What a body does to a moving pitch. Wood, a chest or a small room has hundreds of narrow resonances that ring on for a moment, so a note with vibrato sweeps every
+// harmonic across several of them and each one flickers, up to 70 times a second. It also scatters the treble in time. Without that a harmonic is a clean wire of sound:
+// a violin sounds like metal, and a voice buzzes because all its treble snaps together once per cycle.
+const M = 8192;
+/** A body's response, the direct sound included. bands: [Hz where the band ends, seconds to fall 60 dB, strength against the direct sound], from `lo` Hz up. */
+export function body(seed, bands, lo = 150, ears = 2) {
+  const fft = new FFT(2 * M), r = rng(seed); return { fft, ears: Array.from({ length: ears }, () => {
+    const re = new Float64Array(2 * M), im = new Float64Array(2 * M); let from = lo; re[0] = 1;
+    for (const [to, t60, mix] of bands) { const x = Float32Array.from({ length: M }, () => gauss(r)); for (const q of [.54, 1.3]) { biquad(x, 'hp', from, q); if (to < 16000) biquad(x, 'lp', to, q); } let e = 0; for (let i = 0; i < M; i++) { x[i] *= Math.exp(-6.9 * i / SR / t60) * Math.min(1, i / 20) * Math.min(1, (M - i) / 400); e += x[i] * x[i]; } const g = mix * Math.sqrt((Math.min(to, SR / 2) - from) / (SR / 2) / e); for (let i = 0; i < M; i++) re[i] += x[i] * g; from = to; }
+    fft.forward(re, im); return [re, im]; }) };
+}
+/** Play sounds through a body, in place: one channel per ear. Two blocks at a time, one in the real part and one in the imaginary part. */
+export function resound(o, chans) {
+  chans.forEach((x, c) => { const [hr, hi] = o.ears[c], out = new Float32Array(x.length), re = new Float64Array(2 * M), im = new Float64Array(2 * M);
+    for (let a = 0; a < x.length; a += 2 * M) { re.fill(0); im.fill(0); for (let i = 0; i < M; i++) { re[i] = x[a + i] || 0; im[i] = x[a + M + i] || 0; } o.fft.forward(re, im); for (let k = 0; k < 2 * M; k++) { const u = re[k], v = im[k]; re[k] = (u * hr[k] - v * hi[k]) / 2 / M; im[k] = (u * hi[k] + v * hr[k]) / 2 / M; } o.fft.inverse(re, im); for (let i = 0; i < 2 * M; i++) { if (a + i < x.length) out[a + i] += re[i]; if (a + M + i < x.length) out[a + M + i] += im[i]; } }
+    x.set(out); });
+}

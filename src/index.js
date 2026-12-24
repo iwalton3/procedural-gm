@@ -29,11 +29,11 @@ export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).r
 export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, size: 1.17, breath: .5 },
   pop: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .5, veiled: .0012, full: true, bright: .3, sheen: .8, habits: { w: 46, z: .64, lead: .045, scoop: .6, depth: .36, delay: .4, grow: .35, rate: 5.8, drift: .5 } },
   // the pop voice corrected against real singers, see tools/compare_real.py
-  natural: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .3, veiled: .0007, bright: 0, crisp: 3, full: true, sheen: .8, ring: .02, life: 2, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 38, z: .66, lead: .055, scoop: .9, depth: .72, delay: .24, grow: .4, rate: 5.15, drift: 3.6, flutter: .4 } },
+  natural: { up: 12, size: 1.2, breath: .4, engine: 'pulse', husky: .42, veiled: .0007, bright: 0, crisp: 3, full: true, sheen: .8, ring: .02, life: 2, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 38, z: .66, lead: .055, scoop: .9, depth: .72, delay: .24, grow: .4, rate: 5.15, drift: 3.6, flutter: .4 } },
   // the same texture from a smaller throat and lighter folds, with steadier and quicker pitch. A smaller throat alone sounds like a big
   // voice pushed high, because it strengthens harmonics 2 to 4. light: 5.5 is about what real singers lose going from full to soft voice
   // (tools/weight.py). shift moves the whole song, band included.
-  idol: { up: 12, shift: 2, size: 1.42, light: 5.5, breath: .4, engine: 'pulse', husky: .4, veiled: .0007, bright: 0, crisp: 9, full: true, sheen: .8, life: 1.1, seed: 5, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 46, z: .64, lead: .045, scoop: .45, depth: .36, delay: .38, grow: .35, rate: 5.7, drift: 1.2, flutter: .4 } } };
+  idol: { up: 12, shift: 2, size: 1.42, light: 5.5, breath: .4, engine: 'pulse', husky: .52, chest: [[2500, .05, .25], [6000, .04, .4], [16000, .04, 1.1]], veiled: .0007, bright: 0, crisp: 9, full: true, sheen: .8, life: 1.1, seed: 5, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 46, z: .64, lead: .045, scoop: .45, depth: .36, delay: .38, grow: .35, rate: 5.7, drift: 1.2, flutter: .4 } } };
 /** Experiments that are not on the page. */
 export const LAB = {};
 /** A soloist playing a whole phrase, notes [{ t, d, key, vel }] in seconds. Louder notes keep their proportion; play the result at (loudest vel/127)^2. */

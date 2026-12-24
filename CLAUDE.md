@@ -49,6 +49,10 @@ page holds no names or local paths first.
   grainy as too much breath. `tools/compare_real.py` prints it.
 - **Flat means unmoving.** Check how a held note's loudness and each partial's fade move over time, not just the average tone: `tools/solo.sh -v`.
   Acoustic instruments also need several `takes` of a note. The synths and the drum machine are meant to be consistent.
+- **Smooth partials sound like metal, treble in step buzzes.** Izzie heard both (violin "metallic", singer "buzzy") when every average already matched. Real violin
+  partials flicker 2 to 4 dB at 10 to 70 Hz, because vibrato sweeps them across a body's resonances. `body()` in `dsp.js` does that. Check with `tools/flicker.py`,
+  `tools/bow.py` and `tools/buzz.py`. The Iowa strings have no vibrato, so they cannot show it: use `tools/fetch-vsco.sh`.
+- **`VIOLIN`, `CELLO` and `BASS` in `solo.js` also shape the plucked strings.** The bow has its own curves in `BOWED`.
 - **The page and `stream.js` are two mixers.** Songs of the library play only through `stream.js`, which also knows `seat` and `seed` per note, `MIX` per song,
   and that a piano string struck again stops its old note. A change to how things are mixed has to be made in both, or be left out of one on purpose.
 - **`src/` files that end up in a service worker share its global scope.** `tools/library.mjs` wraps them in one function; keep it that way.

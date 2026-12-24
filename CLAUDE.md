@@ -64,9 +64,8 @@ page holds no names or local paths first.
 - Orchestra: solo instruments are within about 1 dB of how far two sampled soundfonts are from each other, in their playable range. Harp and
   pizzicato are further off. Izzie on 2026-12-24, over IEMs: orchestra quality "really good", drums a "considerable" improvement, words intelligible. Less good: noise
   "more grainy than expected" on some instruments and voices, a slight "flatness" in tonal instruments, and occasional clipping. All three were traced
-  and fixed the same day; the fixes await Izzie's ears.
+  and fixed the same day, and Izzie confirmed: "all the issues are gone and the orchestra and piano sound true to life".
 - The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
   a real kit, except the kick and snare, which are brighter on purpose.
 - All five voices now carry real voice up to 14 kHz, with breath 10 to 16 dB under it as in real singers.
-- Next idea from Izzie, once the instruments are settled: a driver for these songs in mrepo-web, and a static GitHub Pages demo of that app with the
-  service worker standing in for the backend.
+- Next: a library of songs and a static demo of mrepo-web that plays them. The plan is in TODO.md.

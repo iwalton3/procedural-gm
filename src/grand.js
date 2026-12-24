@@ -36,12 +36,12 @@ function through(x) {
 }
 
 /** take: 0 is the note as designed. Others are the same string struck again, never quite the same way. */
-export function grand(key, vel, take = 0) {
+export function grand(key, vel, take = 0, held = Infinity) {
   const r = rng(11000 + key), again = rng(11500 + key * 8 + take), stray = a => take ? 1 + gauss(again) * a : 1, v = clamp(vel / 127, .05, 1), f0 = hz(key) * 2 ** (((key - 60) * .13 + ((key - 62) / 24) ** 3 * .9) / 1200);
   const B = 3.1e-4 * 2 ** ((key - 60) * .15) + 7e-5 * 2 ** (-(key - 33) / 9), strings = key < 31 ? 1 : key < 45 ? 2 : 3;
   const len = Math.min(2.1, curve(key, 1.9, .62, .09)), mass = curve(key, .035, .0039, .00047), head = curve(key, .0049, .003, .0022), felt = stray(.1) * Math.max(7, curve(key, 6.1, 14, 64)) * (1 - .6 * Math.exp(-(((key - 78) / 12) ** 2))), p = lerp(2.6, 3.2, clamp((key - 36) / 60, 0, 1)), hit = stray(.012) * (key < 60 ? .12 : lerp(.12, .0625, clamp((key - 60) / 36, 0, 1)));
   const w = [], shape = [], pull = [], f = []; for (let n = 1; n < 120; n++) { const fr = f0 * n * Math.sqrt((1 + B * n * n) / (1 + B)); if (fr > 13500) break; const u = Math.PI * n * .011 / len / 2; f.push(fr); w.push(TAU * fr); shape.push(Math.sin(Math.PI * n * hit) * (Math.sin(u) / u || 1)); pull.push(n); }
-  const M = f.length, over = 4, dt = 1 / SR / over, secs = clamp(11 * 2 ** (-(key - 48) / 26), 1.3, 11), x = new Float32Array(Math.ceil(secs * SR));
+  const M = f.length, over = 4, dt = 1 / SR / over, secs = Math.min(clamp(11 * 2 ** (-(key - 48) / 26), 1.3, 11), Math.max(1.3, held + 1.2)), x = new Float32Array(Math.ceil(secs * SR));
   // 1. The hammer. Felt gets stiffer as it is squeezed, so a hard blow is shorter and brighter. Runs until it lets go of the string.
   const q = new Float64Array(M), d = new Float64Array(M), cs = w.map(o => Math.cos(o * dt)), sn = w.map(o => Math.sin(o * dt)); let z = 0, speed = 6 * v * v * stray(.05), i = 0, away = 0;
   for (; i < .016 * SR * over && away < 40; i++) {

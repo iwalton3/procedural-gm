@@ -39,11 +39,11 @@ export function phrase(name, notes, seed = 1) {
   const n = line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk; return { ...n, oneShot: true };
 }
-/** Render one note at full level. Multiply by (vel/127)^2 when playing it. */
-export function render(name, key, vel = 100, variant = 0) {
+/** Render one note at full level. Multiply by (vel/127)^2 when playing it. held: seconds it will be held, so a note that rings on for longer can be cut short. */
+export function render(name, key, vel = 100, variant = 0, held = Infinity) {
   if (name === 'drums') return drum(key, vel, variant);
   if (name === 'acoustic') return acoustic(key, vel, variant);
-  const n = I[name](key, vel, variant), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
+  const n = I[name](key, vel, variant, held), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
   for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;
   if (!n.loop) for (const b of [n.l, n.r]) { const f = Math.min(b.length >> 2, SR * .3 | 0); for (let i = 0; i < f; i++) b[b.length - 1 - i] *= i / f; }

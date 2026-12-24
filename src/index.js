@@ -5,6 +5,8 @@ import { violin, cello, flute, oboe, clarinet, trumpet, horn, viola, bass, basso
 import { harp, pizz, glock, timpani, upright, vibes } from './struck.js';
 import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
+import { hyper, pluck, acid, wire, crunch, gust, slide, MONOS } from './club.js';
+import { dance } from './dance.js';
 export { SR, DRUM_KEYS };
 /** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit).
  *  takes: how many different strikes of the same note there are, so a repeated note is not a photocopy. The synths have one on purpose.
@@ -20,9 +22,12 @@ export const BANK = {
   viola: { program: 41, seat: 0.2, title: 'Viola', engine: 'Harmonics through a wooden body', level: -20 }, bass: { program: 43, seat: 0.45, title: 'Double bass', engine: 'Harmonics through a wooden body', level: -21.5 }, bassoon: { program: 70, seat: 0.18, title: 'Bassoon', engine: 'Harmonics, two formants', level: -20.5 }, trombone: { program: 57, seat: 0.4, title: 'Trombone', engine: 'Brightness follows breath', level: -20 },
   upright: { takes: 3, program: 32, title: 'Upright bass', engine: 'Plucked modes, wooden body', level: -20 }, vibes: { takes: 2, program: 11, title: 'Vibraphone', engine: 'Bar modes, turning discs', level: -20 },
   acoustic: { program: 0, kit: true, title: 'Acoustic kit', engine: 'Modes, noise and a room', level: 0 },
+  hyper: { program: 81, title: 'Hyper saw', engine: '7 saws far apart', level: -20 }, pluck: { program: 84, title: 'Trance pluck', engine: 'Saws, closing filter', level: -19.5 }, acid: { program: 87, title: 'Acid line', engine: 'One saw, singing filter', level: -20 }, wire: { program: 86, title: 'Wire lead', engine: 'Sliding saws', level: -20.5 },
+  crunch: { takes: 3, program: 30, title: 'Electric guitar', engine: 'Steel strings, for distortion', level: -20 }, gust: { program: 122, noise: true, title: 'Noise', engine: 'Noise', level: -24 },
+  dance: { program: 24, kit: true, title: 'Dance kit', engine: 'Machine and chopped break', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
@@ -38,13 +43,14 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
 export const LAB = {};
 /** A soloist playing a whole phrase, notes [{ t, d, key, vel }] in seconds. Louder notes keep their proportion; play the result at (loudest vel/127)^2. */
 export function phrase(name, notes, seed = 1) {
-  const n = line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
+  const n = MONOS.includes(name) ? slide(name, notes) : line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk; return { ...n, oneShot: true };
 }
 /** Render one note at full level. Multiply by (vel/127)^2 when playing it. held: seconds it will be held, so a note that rings on for longer can be cut short. */
 export function render(name, key, vel = 100, variant = 0, held = Infinity) {
   if (name === 'drums') return drum(key, vel, variant);
   if (name === 'acoustic') return acoustic(key, vel, variant);
+  if (name === 'dance') return dance(key, vel, variant);
   const n = I[name](key, vel, variant, held), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
   for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;

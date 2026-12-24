@@ -2,7 +2,8 @@
 // time with the song, and a gentle compressor over all of it. A song without `fx` never comes here. Times are in beats, levels in dB.
 //   duck:  { by: ['dance.36'], depth: 9, back: .45, on: ['supersaw', 'synbass'] }     how far they duck, and how many beats until they are back
 //   sweep: { supersaw: { lp: [[0, 400], [16, 9000]], res: .3 } }                       lp or hp, [beat, Hz], straight on a log scale between the points
-//   drive: { crunch: { by: 28, cab: 1 }, dance: { by: 5 } }                            distortion of everything that instrument plays at once. cab: through a guitar speaker
+//   drive: { crunch: { by: 28, cab: 1 }, dance: { by: 5 } }                            distortion of everything that instrument plays at once. cab: through a guitar speaker,
+//                                                                                   out: dB after it, since the level before it is what decides how dirty it gets
 //   echo:  { beats: .75, feedback: .4, cut: 3600, send: { lead: -9, voice: -17 } }     from ear to ear
 //   glue:  { above: -20, ratio: 2 }                                                    the compressor, against the level before the song's own volume
 //   send:  { supersaw: -4 }                                                            more or less of the room, voice included
@@ -30,7 +31,7 @@ class Fixed {
 const soft = x => { const a = Math.abs(x); return a + Math.log1p(Math.exp(-2 * a)) - Math.LN2; };   // the integral of tanh
 /** Distortion without the whistling of folded-back harmonics: each sample is the average of the curve between two inputs, not the curve at one. */
 class Drive {
-  constructor({ by = 6, cab = 0, bias = cab ? .15 : 0 }) { this.g = amp(by); this.back = cab ? .32 : 1 / Math.tanh(this.g * .5) * .5; this.bias = bias; this.x = [bias, bias]; this.pre = [0, 1].map(() => cab ? [new Fixed('hp', 110), new Fixed('peak', 750, .7, 5)] : []);
+  constructor({ by = 6, cab = 0, out = 0, bias = cab ? .15 : 0 }) { this.g = amp(by); this.back = (cab ? .32 : 1 / Math.tanh(this.g * .5) * .5) * amp(out); this.bias = bias; this.x = [bias, bias]; this.pre = [0, 1].map(() => cab ? [new Fixed('hp', 110), new Fixed('peak', 750, .7, 5)] : []);
     this.post = [0, 1].map(c => cab ? [new Fixed('hp', 85), new Fixed('peak', 2300 + 260 * c, 1.1, 5), new Fixed('peak', 420, .9, -3), new Fixed('lp', 4700 - 350 * c, .8), new Fixed('lp', 5600, .7)] : [new Fixed('hp', 18)]); }
   run(chans) { chans.forEach((x, c) => { for (const f of this.pre[c]) f.run(x); let a = this.x[c], A = soft(a); const { g, back, bias } = this; for (let i = 0; i < x.length; i++) { const b = x[i] * g + bias, B = soft(b), d = b - a; x[i] = (Math.abs(d) > 1e-4 ? (B - A) / d : Math.tanh((a + b) / 2)) * back; a = b; A = B; } this.x[c] = a; for (const f of this.post[c]) f.run(x); }); }
 }

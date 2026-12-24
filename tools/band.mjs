@@ -1,4 +1,0 @@
-// node tools/band.mjs <song file> <out name> [from=to] [seconds] -> out/<name>.wav, a tune without its singer. from=to swaps one instrument for another, seconds cuts it short
-import { SR } from '../src/index.js'; import { writeWav } from './wav.mjs'; import { play } from './play.mjs';
-const [tune, name, swap = '', cut = 1e9] = process.argv.slice(2), [from, to] = swap.split('='), { song, BPM, BEATS } = await import(`../src/${tune}.js`), secs = Math.min(+cut, BEATS * 60 / BPM + 2), [L, R] = play(song(), BPM, secs, { from, to });
-let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); writeWav(new URL(`../out/${name}.wav`, import.meta.url).pathname, L.map(v => v / pk * .9), R.map(v => v / pk * .9)); console.log(name, (L.length / SR).toFixed(1) + 's');

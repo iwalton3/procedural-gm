@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { sing } from '../src/singer.js'; import { lyrics, song, BPM, BEATS } from '../src/daisy.js'; import * as formula from '../src/formula.js'; import { render, VOICES, BANK, SR } from '../src/index.js'; import { hz } from '../src/dsp.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { sing } from '../src/singer.js'; import { lyrics, song, BPM, BEATS } from '../src/daisy.js'; import * as formula from '../src/formula.js'; import { render, VOICES, BANK, SR } from '../src/index.js'; import { hz, biquad } from '../src/dsp.js';
 const b = 60 / BPM, words = lyrics();
 test('the melody has the right shape', () => { assert.equal(words.length, 51); assert.equal(words[0].t, 12); const end = words.at(-1); assert.equal(end.t, 102); assert.ok(end.t + end.d < BEATS); });
 for (const v in VOICES) test(`${v} voice: clean, in tune, never drops out mid-phrase`, () => {
@@ -24,3 +24,8 @@ test('Song of a Formula: sings cleanly, and its band notes all exist', () => {
   const b = 60 / formula.BPM, { x } = sing(formula.lyrics().map(n => ({ ...n, t: n.t * b, d: n.d * b, key: n.key + 12 })), VOICES.pop); for (const s of x) if (!Number.isFinite(s) || Math.abs(s) > 1) assert.fail('bad sample ' + s);
   const seen = new Set(); for (const n of formula.song()) { assert.ok(n.t >= 0 && n.t < formula.BEATS && n.vel > 0 && n.vel < 128); const id = n.ch + n.key; if (!seen.has(id)) { seen.add(id); render(n.ch, n.key, 95); } }
 });
+test('the top octave is voice, not hiss', () => {                                        // how well each cycle above 7.5 kHz repeats the one before: 1 = all voice, 0 = all hiss
+  for (const [name, v] of Object.entries(VOICES)) { const still = { ...v, habits: { ...v.habits, depth: 0, drift: 0, flutter: 0 } }, x = sing([{ ph: 'a', key: 69, t: .3, d: 1.6 }], still).x.slice(.7 * SR | 0, 1.7 * SR | 0); for (let k = 0; k < 3; k++) biquad(x, 'hp', 7500, .7); let sum = 0, m = 0;
+    for (let a = 0; a + 1300 < x.length; a += 1100) { let best = 0; for (let lag = 94; lag < 107; lag++) { let p = 0, q = 0, s = 0; for (let i = a; i < a + 1100; i++) { p += x[i] * x[i + lag]; q += x[i] ** 2; s += x[i + lag] ** 2; } best = Math.max(best, p / Math.sqrt(q * s + 1e-30)); } sum += best; m++; } assert.ok(sum / m > .4, `${name}: ${(sum / m).toFixed(2)}`); }
+});
+test('no click on each vocal cycle', () => { const x = sing([{ ph: 'a', key: 67, t: .3, d: 1.6 }], { ...VOICES.natural, husky: 0, veiled: 0, sheen: 0 }).x, y = x.slice(); for (let k = 0; k < 4; k++) biquad(y, 'hp', 12000, .7); let e = 0, h = 0; for (let i = .6 * SR | 0; i < 1.7 * SR; i++) { e += x[i] ** 2; h += y[i] ** 2; } assert.ok(10 * Math.log10(h / e) < -72, `${(10 * Math.log10(h / e)).toFixed(0)} dB above 12 kHz`); });

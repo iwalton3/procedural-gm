@@ -47,22 +47,22 @@ export function epiano(key, vel) {
   return { l, r: l.slice(), release: .18 };
 }
 
-export function marimba(key, vel) {
-  const r = rng(seedOf(3, key)), f = hz(key), v = vel / 127, T = clamp(1.6 * 2 ** (-(key - 60) / 14), .25, 4.5);
+export function marimba(key, vel, take = 0) {
+  const r = rng(seedOf(3, key) + take * 977), stray = a => take ? (r() - .5) * 2 * a : 0, f = hz(key), v = vel / 127, T = clamp(1.6 * 2 ** (-(key - 60) / 14), .25, 4.5);
   const secs = clamp(T * 1.1, .5, 4), l = buf(secs), low = 2 ** (-(key - 60) / 12);
   const build = clamp(.006 * low, .001, .02);                                        // the tube under the bar takes a moment to speak
   ring(l, f, 1, T, { rise: build });
-  ring(l, f * 3.98, dB(lerp(-24, -11, v)) * clamp(low, .35, 1.6), T * .4, { phase: .6 });
-  ring(l, f * 9.9, dB(lerp(-29, -13, v)) * clamp(low ** 1.2, .2, 2.2), T * .17, { phase: 1.1 });
+  ring(l, f * 3.98, dB(lerp(-24, -11, v) + stray(3)) * clamp(low, .35, 1.6), T * .4, { phase: .6 });
+  ring(l, f * 9.9, dB(lerp(-29, -13, v) + stray(3.5)) * clamp(low ** 1.2, .2, 2.2), T * .17, { phase: 1.1 });
   ring(l, f * 17.6, dB(-36 + 8 * v) * clamp(low, .1, 2), T * .05);
   const c = noise(r, .06, .022); biquad(c, 'bp', clamp(420 + key * 9, 500, 1500), .8); mix(l, c, .16 * (.4 + v));
   return { l, r: l.slice(), release: .5 };
 }
 
-export function guitar(key, vel) {
+export function guitar(key, vel, take = 0) {
   // Digital waveguide: a pluck shape circulating in a delay line, losing a little treble on every trip.
-  const r = rng(seedOf(4, key)), f0 = hz(key), v = vel / 127, secs = clamp(6.5 * 2 ** (-(key - 40) / 26), 1.6, 6.5), n = Math.ceil(secs * SR), out = new Float32Array(n);
-  const beta = .23 + .03 * r(), fHi = 2600, tLo = clamp(5.6 * 2 ** (-(key - 40) / 38), 1, 6), tHi = .75 * clamp(2 ** (-(key - 60) / 40), .6, 1.4);
+  const r = rng(seedOf(4, key) + take * 977), flesh = take ? .85 + .3 * r() : 1, f0 = hz(key), v = vel / 127, secs = clamp(6.5 * 2 ** (-(key - 40) / 26), 1.6, 6.5), n = Math.ceil(secs * SR), out = new Float32Array(n);
+  const beta = .23 + .03 * r() + (take ? (r() - .5) * .05 : 0), fHi = 2600, tLo = clamp(5.6 * 2 ** (-(key - 40) / 38), 1, 6), tHi = .75 * clamp(2 ** (-(key - 60) / 40), .6, 1.4);
   for (let pol = 0; pol < 2; pol++) {                                                 // the string swings in two planes that decay differently
     const f = f0 * 2 ** ((pol ? .8 : 0) / 1200), T = tLo * (pol ? 1.7 : .75);
     const want = 10 ** (-3 / (f * tHi)) / 10 ** (-3 / (f * T)), mag = (a, w) => (1 - a) / Math.sqrt(1 + a * a - 2 * a * Math.cos(w));
@@ -73,7 +73,7 @@ export function guitar(key, vel) {
     const line = new Float32Array(N), W = Math.max(2, Math.round(beta * N));
     for (let i = 0; i < N; i++) line[i] = (i < W ? 1 - W / N : -W / N) + (r() - .5) * .12;
     // finger flesh rounds the corners; run the smoother twice round so the period stays seamless
-    const sm = 1 - Math.exp(-TAU * lerp(800, 2800, v) * clamp(f0 / 220, .5, 4.5) / SR); for (let k = 0; k < 2; k++) { let s = 0; for (let i = 0; i < 2 * N; i++) { s += (line[i % N] - s) * sm; if (i >= N) line[i - N] = s; } }
+    const sm = 1 - Math.exp(-TAU * flesh * lerp(800, 2800, v) * clamp(f0 / 220, .5, 4.5) / SR); for (let k = 0; k < 2; k++) { let s = 0; for (let i = 0; i < 2 * N; i++) { s += (line[i % N] - s) * sm; if (i >= N) line[i - N] = s; } }
     let p = 0, z = 0, xi = 0, yo = 0; const G = pol ? .38 : 1;
     for (let i = 0; i < n; i++) { const o = line[p]; out[i] += o * G; z = (1 - a) * o * g + a * z; const y = ap * z + xi - ap * yo; xi = z; yo = y; line[p] = y; if (++p === N) p = 0; }
   }

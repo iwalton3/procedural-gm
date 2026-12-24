@@ -35,14 +35,15 @@ function through(x) {
   return { l, r: R };
 }
 
-export function grand(key, vel) {
-  const r = rng(11000 + key), v = clamp(vel / 127, .05, 1), f0 = hz(key) * 2 ** (((key - 60) * .13 + ((key - 62) / 24) ** 3 * .9) / 1200);
+/** take: 0 is the note as designed. Others are the same string struck again, never quite the same way. */
+export function grand(key, vel, take = 0) {
+  const r = rng(11000 + key), again = rng(11500 + key * 8 + take), stray = a => take ? 1 + gauss(again) * a : 1, v = clamp(vel / 127, .05, 1), f0 = hz(key) * 2 ** (((key - 60) * .13 + ((key - 62) / 24) ** 3 * .9) / 1200);
   const B = 3.1e-4 * 2 ** ((key - 60) * .15) + 7e-5 * 2 ** (-(key - 33) / 9), strings = key < 31 ? 1 : key < 45 ? 2 : 3;
-  const len = Math.min(2.1, curve(key, 1.9, .62, .09)), mass = curve(key, .035, .0039, .00047), head = curve(key, .0049, .003, .0022), felt = Math.max(7, curve(key, 6.1, 14, 64)) * (1 - .6 * Math.exp(-(((key - 78) / 12) ** 2))), p = lerp(2.6, 3.2, clamp((key - 36) / 60, 0, 1)), hit = key < 60 ? .12 : lerp(.12, .0625, clamp((key - 60) / 36, 0, 1));
+  const len = Math.min(2.1, curve(key, 1.9, .62, .09)), mass = curve(key, .035, .0039, .00047), head = curve(key, .0049, .003, .0022), felt = stray(.1) * Math.max(7, curve(key, 6.1, 14, 64)) * (1 - .6 * Math.exp(-(((key - 78) / 12) ** 2))), p = lerp(2.6, 3.2, clamp((key - 36) / 60, 0, 1)), hit = stray(.012) * (key < 60 ? .12 : lerp(.12, .0625, clamp((key - 60) / 36, 0, 1)));
   const w = [], shape = [], pull = [], f = []; for (let n = 1; n < 120; n++) { const fr = f0 * n * Math.sqrt((1 + B * n * n) / (1 + B)); if (fr > 13500) break; const u = Math.PI * n * .011 / len / 2; f.push(fr); w.push(TAU * fr); shape.push(Math.sin(Math.PI * n * hit) * (Math.sin(u) / u || 1)); pull.push(n); }
   const M = f.length, over = 4, dt = 1 / SR / over, secs = clamp(11 * 2 ** (-(key - 48) / 26), 1.3, 11), x = new Float32Array(Math.ceil(secs * SR));
   // 1. The hammer. Felt gets stiffer as it is squeezed, so a hard blow is shorter and brighter. Runs until it lets go of the string.
-  const q = new Float64Array(M), d = new Float64Array(M), cs = w.map(o => Math.cos(o * dt)), sn = w.map(o => Math.sin(o * dt)); let z = 0, speed = 6 * v * v, i = 0, away = 0;
+  const q = new Float64Array(M), d = new Float64Array(M), cs = w.map(o => Math.cos(o * dt)), sn = w.map(o => Math.sin(o * dt)); let z = 0, speed = 6 * v * v * stray(.05), i = 0, away = 0;
   for (; i < .016 * SR * over && away < 40; i++) {
     let y = 0; for (let n = 0; n < M; n++) y += q[n] * shape[n]; const gap = z - y, F = gap > 0 ? felt * (gap / 4e-4) ** p : 0; if (i > 20 && !F) away++; else away = 0;
     speed -= F / head * dt; z += speed * dt; let out = 0;
@@ -50,11 +51,11 @@ export function grand(key, vel) {
     if (i % over === 0) x[i / over] = out;
   }
   // 2. The strings. They share a bridge, so together they lose energy fast; as small tuning differences pull them apart, what is left rings on.
-  const { near } = soundboard(), start = Math.ceil(i / over), back = (start * over - i) * dt, H = 256, off = Array.from({ length: strings }, (_, s) => ((s - (strings - 1) / 2) * .5 + gauss(r) * .2) * clamp(1 + (key - 60) / 16, 1, 1.8)), lop = off.map(() => 1 + gauss(r) * .07);
+  const { near } = soundboard(), start = Math.ceil(i / over), back = (start * over - i) * dt, H = 256, off = Array.from({ length: strings }, (_, s) => ((s - (strings - 1) / 2) * .5 + gauss(r) * .2) * clamp(1 + (key - 60) / 16, 1, 1.8)), lop = off.map(() => (1 + gauss(r) * .07) * stray(.06));
   for (let n = 0; n < M; n++) {
     const amp = Math.hypot(q[n], d[n]) * pull[n]; if (amp < 1e-12) continue; let ph = Math.atan2(q[n], d[n]) + w[n] * back; const fr = f[n];
-    const lose = 6.9 * (.025 + fr * 4.5e-5 * (1 + clamp((key - 72) / 24, 0, 1) * .6)), take = 6.9 * .22 * (f0 / 262) ** .15 / (1 + Math.max(0, 40 - key) / 10) * (1 + fr / 1500) / (1 + fr / 6000) * clamp(near(fr), .2, 3.5) ** .6 / strings;
-    const re = lop.slice(), im = lop.map(() => 0), turn = off.map(c => w[n] * (2 ** (c / 1200) - 1)), sideways = .06 + (strings < 3 ? .3 * clamp(fr / 1500, 0, 1) : 0), drift = w[n] * (2 ** (gauss(r) * .9 / 1200) - 1) * H / SR, sub = H / SR / 4, whole = lop.reduce((a, b) => a + b) + sideways * strings; for (let j = 0; j < strings; j++) re[j] *= strings / whole; let g0 = 1, h0 = 0, side = sideways * strings / whole, lean = 0; const c1 = Math.cos(w[n] / SR), s1 = Math.sin(w[n] / SR), top = amp; let c = Math.cos(ph), s = Math.sin(ph);
+    const lose = 6.9 * (.025 + fr * 4.5e-5 * lerp(.55, 1, clamp((key - 36) / 36, 0, 1)) * (1 + clamp((key - 72) / 24, 0, 1) * .6)), take = 6.9 * .22 * (f0 / 262) ** .15 / (1 + Math.max(0, 40 - key) / 10) * (1 + fr / 1500) / (1 + fr / 6000) * clamp(near(fr), .2, 3.5) ** .6 / strings * lerp(.27, 1, clamp((key - 28) / 44, 0, 1));   // heavy strings hardly move the bridge, so they ring far longer
+    const re = lop.slice(), im = lop.map(() => 0), turn = off.map(c => w[n] * (2 ** (c / 1200) - 1)), sideways = .06 + (strings < 3 ? .14 + .22 * clamp(fr / 1500, 0, 1) : 0), drift = (w[n] * (2 ** (gauss(r) * .9 / 1200) - 1) + (strings < 3 ? TAU * .4 * gauss(r) : 0)) * H / SR, sub = H / SR / 4, whole = lop.reduce((a, b) => a + b) + sideways * strings; for (let j = 0; j < strings; j++) re[j] *= strings / whole; let g0 = 1, h0 = 0, side = sideways * strings / whole, lean = 0; const c1 = Math.cos(w[n] / SR), s1 = Math.sin(w[n] / SR), top = amp; let c = Math.cos(ph), s = Math.sin(ph);
     for (let k = start; k < x.length; k += H) {
       for (let u = 0; u < 4; u++) { let sr = 0, si = 0; for (let j = 0; j < strings; j++) { sr += re[j]; si += im[j]; } for (let j = 0; j < strings; j++) { const a = re[j], b = im[j]; re[j] += (-lose * a - take * sr - turn[j] * b) * sub; im[j] += (-lose * b - take * si + turn[j] * a) * sub; } }
       side *= Math.exp(-lose * H / SR * 1.1); lean += drift; let g1 = side * Math.cos(lean), h1 = side * Math.sin(lean); for (let j = 0; j < strings; j++) { g1 += re[j] / strings; h1 += im[j] / strings; }

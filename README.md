@@ -29,8 +29,10 @@
     node tools/build.mjs               build the page (reads the scores in out/, so run all.sh first)
     node tools/build-sf2.mjs           build the SoundFont
     node --test test/singer.test.js     melody, tuning, no dropouts, drum variants
-    node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: both songs, sliders, solo, stop
-    tools/mp3.sh idol formula           a sung tune with its band as an mp3
+    node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: every tune, sliders, solo, stop, clipping
+    tools/peaks.sh                     set how loud each tune plays so that none of them clips (tools/trim.json). Run it after changing a sound
+                                       or a tune, then build again
+    tools/mp3.sh idol formula           a sung tune as an mp3, exactly as the page plays it
     tools/mp3.sh - prelude [from=to] [secs]  the same for a tune without a singer, optionally with one instrument swapped for another
     tools/listen.sh                    render the singer and see what a speech recognizer hears
     python3 tools/tune.py 45 [pop]     search for a better consonant balance (prints it, changes nothing). Only use a result if the

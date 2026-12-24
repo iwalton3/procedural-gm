@@ -7,7 +7,7 @@ const BARS = 'F G Em Am Am F C G/B Am F C/E G F G Em Am F G C E7 F G Em Am F G C
 export function song() {
   const S = sheet(152), { add, solo, chord, roll } = S, at = (from, to, fn) => { for (let i = from; i < to; i++) fn(C[BARS[i]], i * 4, i); };
   const rolling = (vel, wide) => ([b, ...c], t) => { const up = wide ? [b, b + 12, c[0], c[1], c[2], c[1], c[0] + 12, c[1]] : [b, b + 12, c[0], c[1], c[2], c[1], c[0], c[1]]; up.forEach((k, s) => add('grand', t + s * .5, s < 2 ? 3.6 - s * .5 : 1.4, k, vel - (s ? 9 : 0) - (s % 2 ? 4 : 0))); };
-  const hum = (vel, up = 0) => ([b, ...c], t) => { add('strings', t, 4.1, b < 36 ? b + 12 : b, vel - 5); c.forEach(k => add('strings', t, 4.1, k + up, vel)); };
+  const hum = (vel, up = 0) => ([b, ...c], t) => { const lean = t % 8 ? [.6, -3] : [-3, .6]; add('strings', t, 4.1, b < 36 ? b + 12 : b, vel - 5, .016, lean); c.forEach(k => add('strings', t, 4.1, k + up, vel, .016, lean)); };
   at(0, 4, rolling(60)); solo('oboe', 0, 'r:1 C5:1 E5:1 F5:1 D5:3 / B4:1 G5:1.5 F5:.5 E5:1 D5:1 C5:3', 64);                                      // the tune's first bars, before anyone sings
   at(4, 12, rolling(56)); at(8, 12, hum(38)); solo('cello', 32, 'A3:4 / C4:4 / G3:2 C4:2 / B3:3.5', 56);
   at(12, 20, rolling(68, true)); at(12, 20, hum(50)); solo('horn', 48, 'C4:4 B3:4 / G3:4 A3:4 / C4:4 D4:4 / E4:4 D4:4', 52); solo('cello', 48, 'F3:4 G3:4 / E3:4 A3:4 / F3:4 G3:4 / C3:4 E3:4', 58);

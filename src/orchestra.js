@@ -9,7 +9,8 @@ let length = 0;
 function write() {
   const S = sheet(84), { add, solo, roll, chord } = S;
   const each = (list, bar, fn) => list.forEach((names, i) => { const parts = names.split(' '); parts.forEach((n, j) => fn(C[n], (bar + i) * 4 + j * 4 / parts.length, 4 / parts.length, i)); });
-  const strings = (list, bar, vel, up = 0) => each(list, bar, ([bass, ...c], t, d) => { add('strings', t, d + .1, bass + (bass < 38 ? 12 : 0), vel - 4); c.forEach(k => add('strings', t, d + .1, k + up, vel)); });
+  // a section leans into one bar and out of the next
+  const strings = (list, bar, vel, up = 0) => each(list, bar, ([bass, ...c], t, d, i) => { const lean = i % 2 ? [.6, -3] : [-3, .6]; add('strings', t, d + .1, bass + (bass < 38 ? 12 : 0), vel - 4, .016, lean); c.forEach(k => add('strings', t, d + .1, k + up, vel, .016, lean)); });
   const harp = (list, bar, vel) => each(list, bar, ([bass, a, b, c], t, d) => { const up = [bass, a - 12, a, b, c, a + 12, b + 12, c + 12, b + 12, a + 12, c, b, a, b, c, a + 12]; for (let s = 0; s < d * 2; s++) add('harp', t + s * .5, 2.5, up[s], vel - (s % 4 ? 9 : 0) + (s === 0 ? 8 : 0)); });
   const pluck = (list, bar, vel) => each(list, bar, ([bass, ...c], t, d, i) => { add('pizz', t, .5, bass, vel + 6); for (let s = 1; s < d; s++) { add('pizz', t + s, .4, c[(s + i) % 3], vel - 12); if (s === 2) add('pizz', t + s, .5, bass + 12, vel - 6); } });
 

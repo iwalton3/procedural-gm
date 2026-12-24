@@ -19,4 +19,8 @@ for (const name of only) test(name, () => {
   }
   assert.deepEqual(bad, []);
 });
+for (const name of only) if (!BANK[name].kit) test(name + ' repeats', () => {
+  const a = render(name, 60, 90), b = render(name, 60, 90, 1), rms = n => { let e = 0; for (let i = 0; i < SR / 2; i++) e += n.l[i] ** 2; return 10 * Math.log10(e); }; let same = true; for (let i = 0; i < 9000 && same; i++) same = a.l[i] === b.l[i];
+  if (BANK[name].takes) { assert.ok(!same, 'a second strike is a copy of the first'); assert.ok(Math.abs(rms(a) - rms(b)) < 2.5, `strikes differ by ${(rms(a) - rms(b)).toFixed(1)} dB`); } else assert.ok(same, 'this one is meant to be consistent');
+});
 test('renders are repeatable', () => { const a = render('guitar', 60, 90).l, b = render('guitar', 60, 90).l; assert.deepEqual(a, b); });

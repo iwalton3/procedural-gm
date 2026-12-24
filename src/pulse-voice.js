@@ -5,10 +5,14 @@ import { SR, TAU, lerp, clamp, rng, FFT } from './dsp.js';
 import { TUNE_POP, smooth } from './plan.js';
 import { paintHiss, consonants, air } from './hiss.js';
 const N = 1024, HALF = N / 2, F = Array.from({ length: HALF + 1 }, (_, k) => Math.max(20, k * SR / N));
+// A pulse starts a little before its own zero, so the last PRE samples of the transform belong in front of it. Cutting them off leaves a click on
+// every cycle: hiss all the way up that no filter setting removes.
+const PRE = 64, EDGE = Float32Array.from({ length: N }, (_, j) => Math.min(1, j / (PRE / 2), (N - j) / 128));
 const res = (f, c, b) => { const x = f / c; return 1 / Math.sqrt((1 - x * x) ** 2 + (x * b / c) ** 2); };
 
-/** size: how small the throat is. light: dB lost per octave above the note, 0 = full voice, 6 = very light. crisp: treble. husky: breath. life: waver. */
-export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0 } = {}) {
+/** size: how small the throat is. light: dB lost per octave above the note, 0 = full voice, 6 = very light. crisp: treble. husky: breath. life: waver.
+ *  sheen: 0 to 1, how far the voice above 5.5 kHz is lifted to where real singers have it. The breath is not lifted, or the top octave turns grainy. */
+export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0 } = {}) {
   const { n, at, segs } = P, r = rng(seed), out = new Float32Array(n), phase = new Float32Array(n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N);
   const upper = [[3300, 190], [3850, 260], [4900, 480], [5900, 640], [7000, 850], [8300, 1050], [9900, 1300]].map(([c, b]) => [c * size, b / tune.upper]); if (full) for (let c = upper.at(-1)[0] + 1150 * size; c < 90000; c += 1150 * size) upper.push([c, c * .13]);
   // How the folds sound before the mouth shapes them, and the part of the mouth that never moves.
@@ -16,6 +20,9 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
   // everything over 6 kHz collapses, by 100 dB at the top. `full` puts them back. crisp: extra dB per octave above 4 kHz.
   const source = F.map(f => 1 / Math.sqrt(1 + (f / 270) ** 2) / Math.sqrt(1 + (f / (9000 * tune.tilt)) ** 2) * Math.max(1, f / 1000) ** -.3 * (1 + bright * 5.5 * (f / 7200) ** 4 / (1 + (f / 7200) ** 4)) * 10 ** (crisp / 20 * clamp(Math.log2(f / 4000), 0, 1.6))), mouth = F.map(f => upper.reduce((m, [c, b]) => m * res(f, c, b), 1) / Math.sqrt(1 + (f / 15000) ** 10) * (f < 90 ? .1 : 1));
   const husk = F.map(f => clamp((Math.log2(f) - Math.log2(1800)) / 2.6, 0, 1) ** 1.3 * lerp(.35, .95, breath) * husky), tidy = husk.map(a => Math.sqrt(1 - a * a));   // share of the voice that is breath, rising with frequency
+  // real singers lose only about 1.4 dB per kHz up there; this throat, measured on a neutral vowel, loses 10
+  const plain = F.map((f, k) => Math.log(source[k] * mouth[k] * res(f, 500 * size, 100) * res(f, 1500 * size, 120) * res(f, 2500 * size, 180) + 1e-12)), even = k => { let s = 0, m = 0; for (let j = Math.floor(k / 1.2); j <= Math.min(HALF - 8, k * 1.2); j++) { s += plain[j]; m++; } return s / m; }, K0 = Math.round(5500 * N / SR), base = even(K0);
+  const lift = F.map((f, k) => k <= K0 || !sheen ? 1 : Math.exp(sheen * Math.max(0, base - .161 * (f - 5500) / 1000 - even(Math.min(k, HALF - 60)))));
   const smear = []; { let p = 0; F.forEach((f, k) => { const d = .00022 * clamp((f - 1200) / 5000, 0, 1); p -= TAU * d * SR / N; smear[k] = p; }); }                       // treble a touch later than bass, so the pulse is less of a click. Keep it smooth: ripples here sound like a phaser
 
   // Resonances and level follow the note, not the vibrato. Harmonics then slide across the resonances and shimmer, as they do in a real voice.
@@ -25,7 +32,7 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
   const cache = new Map(); function shape(i) {
     const f0 = 440 * 2 ** ((at(P.pitch, i) - 69) / 12), fn = 440 * 2 ** ((at(calm, i) - 69) / 12), nn = Math.round(at(P.nasal, i) * 16) / 16, q = (x, s) => Math.round(x / s) * s, f1 = q(Math.max(at(P.F[0], i) * size, fn * 1.03), 10), f2 = q(at(P.F[1], i) * size, 15), f3 = q(at(P.F[2], i) * size * .985, 25), zf = q(lerp(270, at(P.zero, i), nn) * size, 20), fl = light ? 2 ** (Math.round(Math.log2(fn) * 24) / 24) : 0, id = f1 + '|' + f2 + '|' + f3 + '|' + nn + '|' + zf + '|' + fl;
     let s = cache.get(id); if (!s) {
-      const mag = new Float64Array(HALF + 1), tube = new Float64Array(HALF + 1); for (let k = 0; k <= HALF; k++) { const f = F[k]; tube[k] = res(f, f1, lerp(85, 150, nn)) * res(f, f2, lerp(115, 190, nn)) * res(f, f3, lerp(160, 230, nn)) * mouth[k] * res(f, 270 * size, 110) / res(f, zf, lerp(110, 280, nn)); mag[k] = tube[k] * source[k]; }
+      const mag = new Float64Array(HALF + 1), tube = new Float64Array(HALF + 1); for (let k = 0; k <= HALF; k++) { const f = F[k]; tube[k] = res(f, f1, lerp(85, 150, nn)) * res(f, f2, lerp(115, 190, nn)) * res(f, f3, lerp(160, 230, nn)) * mouth[k] * res(f, 270 * size, 110) / res(f, zf, lerp(110, 280, nn)); mag[k] = tube[k] * source[k] * lift[k]; }
       if (light) for (let k = 0; k <= HALF; k++) mag[k] *= 10 ** (-light * clamp(Math.log2(F[k] / fl), 0, 2.3) / 20);   // light folds: the 2nd, 3rd and 4th harmonics fall away from the fundamental
       if (ring) { let top = 0; for (const x of mag) top = Math.max(top, x); for (let k = 0; k <= HALF; k++) mag[k] = Math.hypot(mag[k], top * ring * Math.exp(-(((F[k] - 2800 * size) / (520 * size)) ** 2))); }   // the ring near 3 kHz that trained voices keep on every vowel
       re.fill(0); im.fill(0); for (let k = 0; k <= HALF; k++) re[k] = re[(N - k) % N] = Math.log(mag[k] + 1e-9); fft.inverse(re, im); for (let k = 0; k < N; k++) { re[k] *= (k === 0 || k === HALF ? 1 : k < HALF ? 2 : 0) / N; im[k] = 0; } fft.forward(re, im);
@@ -46,13 +53,13 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
     if (a * N > 1e-6) {
       const fr = t - i, c1 = Math.cos(TAU * fr / N), s1 = -Math.sin(TAU * fr / N); let c = 1, d = 0; re[0] = im[0] = re[HALF] = im[HALF] = 0;                 // the pulse starts between samples: turn that fraction into phase
       for (let k = 1; k < HALF; k++) { const x = c * c1 - d * s1; d = c * s1 + d * c1; c = x; const w = T ? T[k] : 1, u = (s.a[k] * c - s.b[k] * d) * w, v = (s.a[k] * d + s.b[k] * c) * w; re[k] = re[N - k] = u; im[k] = v; im[N - k] = -v; }
-      fft.inverse(re, im); const m = Math.min(N, n - i); for (let j = 0; j < m; j++) out[i + j] += re[j] * a * (j > N - 128 ? (N - j) / 128 : 1);
+      fft.inverse(re, im); for (let j = Math.max(-PRE, -i); j < N - PRE && i + j < n; j++) out[i + j] += re[j & N - 1] * a * EDGE[j + PRE];
     }
     t += per;
   }
   const veil = (_, i, A) => {                                                            // breath inside the vowels, and H and the puff after P, T, K: the same mouth, driven by noise
     const v = at(P.voiced, i), h = at(P.puff, i); if (v < 1e-3 && h < 1e-3) return false; const { s, lev, f0 } = shape(Math.min(n - 1, i)), vg = v * lev * Math.sqrt(SR / (4 * f0)), hg = h * .045 * s.hush;
-    for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.mag[2 * k] * husk[2 * k] * vg, s.tube[2 * k] * hg); return true;
+    for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.mag[2 * k] / lift[2 * k] * husk[2 * k] * vg, s.tube[2 * k] * hg); return true;
   };
   const z = paintHiss(P, seed + 7, [consonants(size), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + .45 * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x)); if (pk > .95) for (let i = 0; i < n; i++) out[i] *= .95 / pk;

@@ -12,10 +12,11 @@ function phrases(text) {
 /** A sheet to write on. seed makes the small human errors repeatable. */
 export function sheet(seed) {
   const N = [], r = rng(seed), wob = a => (r() - .5) * a;
-  const add = (ch, t, d, k, vel, loose = .016) => N.push({ ch, t: Math.max(0, t + wob(loose)), d, key: k, vel: Math.round(clamp(vel + wob(6), 18, 126)) });
+  /** swell: [dB at the start, dB at the end] of a held note */
+  const add = (ch, t, d, k, vel, loose = .016, swell) => N.push({ ch, t: Math.max(0, t + wob(loose)), d, key: k, vel: Math.round(clamp(vel + wob(6), 18, 126)), ...(swell && { swell }) });
   /** One soloist. Louder towards the middle of each phrase and on high notes, and a last note that lets go a little early. up = semitones. */
   const solo = (ch, t, text, vel, { up = 0, late = .02, to = vel } = {}) => { const all = phrases(text), end = Math.max(...all.flat().map(n => n[0] + n[1])); for (const p of all) { const t0 = p[0][0], len = p.at(-1)[0] + p.at(-1)[1] - t0, mid = p.reduce((s, n) => s + n[2], 0) / p.length;
-    const line = p.map(([q, d, k], i) => [+(q - t0 + (i ? wob(.024) : 0)).toFixed(3), i === p.length - 1 ? d * .93 : d, k + up, Math.round(clamp((vel + (to - vel) * q / end) * (.92 + .13 * Math.sin(Math.PI * clamp((q - t0 + d / 2) / len, 0, 1))) + (k - mid) * .7 + wob(4), 18, 126))]);
+    const line = p.map(([q, d, k], i) => [+(q - t0 + (i ? wob(.024) : 0)).toFixed(3), i === p.length - 1 ? d * .93 : d, k + up, Math.round(clamp((vel + (to - vel) * q / end) * (.89 + .19 * Math.sin(Math.PI * clamp((q - t0 + d / 2) / len, 0, 1))) + (k - mid) * .7 + wob(4), 18, 126))]);
     for (let i = 0; i < line.length - 1; i++) line[i][1] = +(line[i + 1][0] - line[i][0]).toFixed(3); N.push({ ch, t: Math.max(0, t + t0 + late + wob(.02)), d: len, key: line[0][2], vel: Math.max(...line.map(n => n[3])), line }); } };
   /** A drum or timpani roll that grows. */
   const roll = (ch, t, d, k, from, to, rate = 6) => { const n = Math.round(d * rate); for (let i = 0; i < n; i++) add(ch, t + i / rate, 1 / rate + .3, k, from + (to - from) * (i / n) ** 1.4 + (i % 2 ? -3 : 0), .012); };

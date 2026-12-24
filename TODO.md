@@ -21,18 +21,20 @@ that everything runs in the browser and people can demo the application off a st
 - [x] `src/stream.js`: any song from any position in small pieces, in plain JavaScript. Matches the page within about half a dB. In a real service worker
       the orchestra piece started in 1.0 s and the ballad in 0.6 s with no gaps. Jumping into a part not heard yet takes 1 to 3 s.
 - [x] `songs/<album>/` with `album.json`, `tools/library.mjs` (builds `dist/library`), `tools/song-check.mjs`, `docs/COMPOSING.md`, `test/library.test.js`
-- [ ] Albums, one subagent each, started 2026-12-24. They do not commit: read, check and commit what they leave in `songs/`.
-      In and committed: small-hours-machine, third-set, felt-and-wire. Still being written: imaginary-singer, orchestra-of-nobody, borrowed-orchestra,
-      borrowed-piano, arithmetic, pocket-arcade, midwinter, parts-list (whose author also refines viola, bass, bassoon, trombone, upright, vibes in `src/`)
-- [ ] Daisy Bell (`src/daisy.js`, voice low, VOX .75, BAND 1) has no album yet; `songs/songs-machines-sang` is an empty folder made for it
-- [ ] Then: `node tools/library.mjs`, compare loudness across albums, send Izzie a few mp3s (`tools/song-mp3.sh`)
-- [ ] The demo of mrepo-web: worktree `/working/mrepo-web-demo`, branch `static-demo`, nothing pushed without asking. `/working/mrepo-web` and the other
-      worktrees belong to Izzie and other sessions: hands off.
-  - [x] `demo/worker.js` streams songs and passes API calls on; `tools/build-demo.mjs` builds the static site, with a note for visitors and credits.html.
-        In headless Chromium under /mrepo-web/: songs start in about 0.5 s, jumps take 0.7 to 1.5 s, byte ranges are exact, no POST reaches the server
-  - [ ] `demo/backend.js` with a differential test against the real backend: a subagent is on it
-  - [ ] Then: an end-to-end test (browse, play, next, seek, search, radio, playlists, reload, offline download), README link, a GitHub Pages workflow,
-        and ask Izzie before pushing. The library is built from this project, so decide with Izzie whether its built files go into mrepo-web
+- [x] Eleven albums, 93 songs, 4.5 hours (2026-12-24), written by nine subagents, all committed. Nobody has heard them: they wait for Izzie's ears, and
+      so do the six new instruments, the trombone first. 24 borrowed pieces checked against the licence on their Mutopia pages.
+- [x] Computing: 12% of real time on average, 27% at worst (`tools/effort.mjs`). On a machine 4 times slower, 90% need under 4 s of head start; March of
+      the Priests and the New World Largo need 25 to 30 s
+- [x] The demo of mrepo-web, on branch `static-demo` in the worktree `/working/mrepo-web-demo`, NOT pushed. `demo/README.md` there explains it. Its tests:
+      `tests/demo/site.js` (needs NODE_PATH=/working/mrepo-web/tests/node_modules) and `tests/demo-backend.test.js`. A copy to open by hand:
+      `python3 -m http.server 8766 -d /working/mrepo-web-demo/demo-dist`
+- [ ] Izzie decides: publish it? The plan is to push the built site to a `gh-pages` branch, so that `main` gets only the source, and to merge `static-demo`
+      (its README links to https://iwalton3.github.io/mrepo-web/, which does not exist until then)
+- [ ] Try it on a phone once it is online (service workers need https or localhost)
+- [ ] Izzie's word on the faults found in mrepo-web's radio while porting it (told on 2026-12-24): one song in the queue makes radio fail; an old rolling
+      seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path
+- [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
+- Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
 ## Updating the artifact
 `publish_files` with slug 4a939b44-24fc-46d3-b3c6-bdc05dc62570, `shared_live: "public"`, `artifact_title: "Procedural sound module"`.

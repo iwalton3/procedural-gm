@@ -83,7 +83,12 @@ Percussion: the instruments are good, the arrangements are not. The new chorus s
 - `open` and `hush`: hisses from 400 Hz to 16 kHz, breaths with a body, by `tools/noise.py` (Japanese singer). Hisses were 11 dB too loud.
 - Trials in `station.js`: `dulcimer2`-`4`, `brass2`, `brass3`. Remove the losers from `BANK` after the choice.
 - The listening page now holds round two; sources in `dist/listening/round2/`.
-Next: Izzie's answers. Then rename the winning dulcimer and brass, update `idol`, rebuild the percussion of the song, and only then an album. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
+
+**Round 4 (17:25).** Answers: the singer WITHOUT `open` is "close to ideal", only "sh" and "sa" slightly off. `open` measures closer to a real singer and still lost in all three voices ("airflow through a small aperture", "buzzy hiss"): ears over numbers.
+Done: `spread` and `hush` (hisses only) in `clear`; `idol` now has the drift (old settings in `dist/listening/round3/idol-old.txt`), so library songs with `idol` sound different and need their loudness measured again at the next build;
+new voice `warm` (the lighter rebuild, no `open`), `natural` untouched; `brass` is one oscillator; percussion as in "dance floor"; `dulcimer` is the sampler version, `dulcimer2` the plain one.
+The dulcimer said "all" because the half-sine hammer formula has a notch at 2.4 kHz (a dark L): now a smooth curve.
+Next: Izzie's answers from round three of the page: `natural` or `warm`, which dulcimer (then drop the other). If the style is right: merge into `main`, update the public page and the demo, write the album with BOTH colours (this one and the first, guitar-heavy one). Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 

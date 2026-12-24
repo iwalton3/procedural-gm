@@ -32,8 +32,9 @@ function stirred(seed, secs, amount) {
  *  stir: how freely the parts of the sound drift against each other, 1 = like real singers.
  *  hollow: dB swallowed near 5 kHz by the two small pockets beside the voice box (piriform sinuses), which a plain tube does not have.
  *  hum: true leaves M and N as soft as they are. The older voices even them out, and the vowel after them starts with a pop of up to 9 dB.
- *  open: 0 to 1, noise from an open throat: its resonances are wide and faint, because the folds stand apart, and hisses fill the whole range. hush: loudness of S, SH and the like. */
-export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, push = 0, gasp = 0, stir = 0, hollow = 0, hum = false, open = 0, hush = 1, chest = CHEST } = {}) {
+ *  open: 0 to 1, noise from an open throat: its resonances are wide and faint, because the folds stand apart, and hisses fill the whole range. hush: loudness of S, SH and the like.
+ *  spread: the same widening for the hisses alone. By ear the vowels are better without `open`, although it measures closer to a real singer. */
+export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0, sheen = 0, push = 0, gasp = 0, stir = 0, hollow = 0, hum = false, open = 0, hush = 1, spread = open, chest = CHEST } = {}) {
   const { n, at, segs } = P, r = rng(seed), out = new Float32Array(n), phase = new Float32Array(n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N);
   const upper = [[3300, 190], [3850, 260], [4900, 480], [5900, 640], [7000, 850], [8300, 1050], [9900, 1300]].map(([c, b]) => [c * size, b / tune.upper]); if (full) for (let c = upper.at(-1)[0] + 1150 * size; c < 90000; c += 1150 * size) upper.push([c, c * .13]);
   // How the folds sound before the mouth shapes them, and the part of the mouth that never moves.
@@ -87,7 +88,7 @@ export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, t
     const v = at(P.voiced, i), h = at(P.puff, i); if (v < 1e-3 && h < 1e-3) return false; const { s, lev, f0 } = shape(Math.min(n - 1, i)), vg = v * lev * Math.sqrt(SR / (4 * f0)), hg = h * .045 * s.hush;
     for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.airy[2 * k] / lift[2 * k] * husk[2 * k] * vg, s.breathy[2 * k] * hg); return true;
   };
-  const z = paintHiss(P, seed + 7, [consonants(size, .072 * hush, open), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + (.45 + .2 * open) * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
+  const z = paintHiss(P, seed + 7, [consonants(size, .072 * hush, spread), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + (.45 + .2 * open) * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
   if (gasp) { const g = paintHiss(P, seed + 19, [inhale(size, .03 * gasp, seed + 23, open)]); for (let i = 0; i < n; i++) out[i] += g[i]; }
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x)); if (pk > .95) for (let i = 0; i < n; i++) out[i] *= .95 / pk;
   return { x: out, segs };

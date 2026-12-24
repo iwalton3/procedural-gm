@@ -49,6 +49,9 @@ page holds no names or local paths first.
   grainy as too much breath. `tools/compare_real.py` prints it.
 - **Flat means unmoving.** Check how a held note's loudness and each partial's fade move over time, not just the average tone: `tools/solo.sh -v`.
   Acoustic instruments also need several `takes` of a note. The synths and the drum machine are meant to be consistent.
+- **The page and `stream.js` are two mixers.** Songs of the library play only through `stream.js`, which also knows `seat` and `seed` per note, `MIX` per song,
+  and that a piano string struck again stops its old note. A change to how things are mixed has to be made in both, or be left out of one on purpose.
+- **`src/` files that end up in a service worker share its global scope.** `tools/library.mjs` wraps them in one function; keep it that way.
 - **Don't normalise level against vibrato.** It freezes the harmonics, and frozen harmonics sound synthetic.
 - **Hold something back when tuning automatically.** `tune.py` reports a verse it never trains on. If that gets worse, throw the
   result away. Never let a search make hiss louder.
@@ -65,6 +68,8 @@ page holds no names or local paths first.
   pizzicato are further off. Izzie on 2026-12-24, over IEMs: orchestra quality "really good", drums a "considerable" improvement, words intelligible. Less good: noise
   "more grainy than expected" on some instruments and voices, a slight "flatness" in tonal instruments, and occasional clipping. All three were traced
   and fixed the same day, and Izzie confirmed: "all the issues are gone and the orchestra and piano sound true to life".
+- viola, bass, bassoon, trombone, upright and vibes came later (2026-12-24) and Izzie has not judged them. Closer to the Iowa recordings than the approved
+  violin and cello are, except that the upright's knock is weak and the vibes ring as long as Iowa's do with the motor off.
 - The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
   a real kit, except the kick and snare, which are brighter on purpose.
 - All five voices now carry real voice up to 14 kHz, with breath 10 to 16 dB under it as in real singers.

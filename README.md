@@ -1,6 +1,6 @@
 # Procedural GM
 
-24 General MIDI sounds (two pianos, electric piano, marimba, organ, nylon guitar, strings, choir, synth bass, square lead, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizzicato, timpani, glockenspiel, two drum kits) and two singing engines, computed by plain JavaScript. No samples, no dependencies.
+30 General MIDI sounds (two pianos, electric piano, marimba, organ, nylon guitar, strings, choir, synth bass, square lead, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizzicato, timpani, glockenspiel, viola, double bass, bassoon, trombone, upright bass, vibraphone, two drum kits) and two singing engines, computed by plain JavaScript. No samples, no dependencies.
 
 - `dist/index.html` playable page, one file, just open it
 - `dist/procedural-gm.sf2` the same sounds baked into a SoundFont (velocity layers and loops included)
@@ -10,8 +10,8 @@
 |---|---|
 | `src/instruments.js`, `src/drums.js` | the sounds. `(key, vel) -> samples`. `drums.js` is the drum machine |
 | `src/grand.js` | the acoustic piano: a simulated hammer, strings that share a bridge, and one soundboard for every note |
-| `src/solo.js` | violin, cello, flute, oboe, clarinet, trumpet, horn: every harmonic drawn separately. `note()` for keyboards, `line()` for a whole phrase in one breath |
-| `src/struck.js` | harp, pizzicato, glockenspiel, timpani |
+| `src/solo.js` | violin, viola, cello, double bass, flute, oboe, clarinet, bassoon, trumpet, horn, trombone: every harmonic drawn separately. `note()` for keyboards, `line()` for a whole phrase in one breath |
+| `src/struck.js` | harp, pizzicato, glockenspiel, timpani, upright bass, vibraphone |
 | `src/kit.js` | the acoustic kit, its room, and `drummer()` for human timing |
 | `src/plan.js` | shared by both singers: phonemes to timing, tongue positions and pitch |
 | `src/singer.js` | `sing([{ ph: 'D EY', key, t, d }], voice)`, times in seconds. Engine 1: a buzz through resonances (low, high) |
@@ -23,6 +23,8 @@
 | `src/index.js` | bank table (program numbers, levels) and `render(name, key, vel)`, `phrase(name, notes)` |
 | `src/sf2.js` | SoundFont writer |
 | `src/page.html`, `src/song.js` | the page and demo tune |
+| `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
+| `songs/<album>/` | the library: `album.json` and one module per song. How to write one is in `docs/COMPOSING.md` |
 
     tools/all.sh [name...]             render and score against the references (spectrograms land in out/)
     node --test test/bank.test.js      tuning, clipping, loops, on keys across the keyboard. INST=piano for one
@@ -30,6 +32,10 @@
     node tools/build-sf2.mjs           build the SoundFont
     node --test test/singer.test.js     melody, tuning, no dropouts, drum variants
     node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: every tune, sliders, solo, stop, clipping
+    node tools/library.mjs             build the library for a player: dist/library with index.json, engine.js and one file per song
+    node tools/song-check.mjs songs/<album>/<song>.js [--score 0-32]  what ears would tell a composer: clashes, balance, shape, tone
+    tools/song-mp3.sh songs/<album>/<song>.js  a song of the library as an mp3
+    node --test test/library.test.js test/stream.test.js   the rules every song obeys (ALBUM=name for one album); streaming and jumping
     tools/peaks.sh                     set how loud each tune plays so that none of them clips (tools/trim.json). Run it after changing a sound
                                        or a tune, then build again
     tools/mp3.sh idol formula           a sung tune as an mp3, exactly as the page plays it
@@ -47,7 +53,7 @@
                                        the acoustic kit against a real one (tools/fetch-drums.sh gets the recordings).
                                        tools/realdrums.py [velocity|bleed|bloom] shows how the real one behaves
     tools/pno.sh grand [piano]         a piano against the Iowa recordings at three strengths: tone, two-stage decay, beating, knock
-    tools/solo.sh [name...]            the solo instruments against the Iowa recordings, real > ours
+    tools/solo.sh [name...]            the solo instruments against the Iowa recordings, real > ours. tools/realstruck.py: plucked and struck ones
     node tools/levels.mjs orchestra 0,8,40,72  how loud each part is between those beats, to check a balance without hearing it
     node --test test/solo.test.js      phrases: right notes, no gaps in a slur, repeats separated.  test/tunes.test.js: nobody is given a note they don't have
     node --test test/kit.test.js       what makes the kit acoustic: attack, swell, rattle, timing

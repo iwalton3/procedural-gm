@@ -31,6 +31,10 @@ page holds no names or local paths first.
 - **New file in `src/`?** Add it to `MODS` in `tools/build.mjs`, after whatever it imports. The bundler reads one-line
   `import { a, b } from './x.js';` only: no renames, defaults or line breaks.
 - **Score strings** (`daisy.js`, `formula.js`): phonemes contain spaces, so split entries on "digit, then space". This broke twice.
+- **A soloist's part is phrases, not notes.** A tune event with a `line` is played by `phrase()` in one breath. Re-attacking note by note is
+  what makes a melody sound like a keyboard.
+- **Loops in `solo.js`:** every slow movement must repeat within the loop, and the attack must have fully settled before it, or it clicks.
+- **References outside an instrument's range are stretched samples.** `compare.py` only scores the keys in `RANGE`.
 - **Volume curves in `plan.js`:** syllable onsets are easy to chop, because consonants start before the note does. Chopped onsets
   sound harsh and cost intelligibility.
 - **A throat needs its inaudible resonances** (`full: true` in the pulse voice). Without them everything above 6 kHz collapses and
@@ -48,6 +52,8 @@ page holds no names or local paths first.
   numbers from Izzie's "Copy settings".
 - `piano` is the old additive one and stays as it is. `grand` is the acoustic one: modelled, not fitted, and about as far from the Iowa
   recordings as sampled pianos are from each other (4.4 dB). Change its physics (hammer, losses, board tone), not single notes.
+- Orchestra: solo instruments are within about 1 dB of how far two sampled soundfonts are from each other, in their playable range. Harp and
+  pizzicato are further off. Izzie has not heard any of it yet, nor the acoustic kit, the acoustic piano or the new tunes (2026-12-24).
 - The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
   a real kit, except the kick and snare, which are brighter on purpose.
 - `natural` is still about 10 dB short above 6 kHz compared with real singers.

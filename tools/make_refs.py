@@ -2,7 +2,8 @@
 import struct, subprocess, sys, pathlib, concurrent.futures as cf
 OUT = pathlib.Path(__file__).resolve().parent.parent / "refs/sf2"
 FONTS = {"fluid": "/usr/share/sounds/sf2/FluidR3_GM.sf2", "sgm": str(pathlib.Path.home() / "Documents/SGM-V2.01.sf2")}
-INST = {"piano": 0, "epiano": 4, "marimba": 12, "organ": 16, "guitar": 24, "strings": 48, "choir": 52}
+INST = {"piano": 0, "epiano": 4, "marimba": 12, "organ": 16, "guitar": 24, "strings": 48, "choir": 52,
+        "violin": 40, "cello": 42, "flute": 73, "oboe": 68, "clarinet": 71, "trumpet": 56, "horn": 60, "harp": 46, "timpani": 47, "pizz": 45, "glock": 9}
 KEYS = [36, 48, 60, 72, 84]; VELS = [50, 100]
 DRUMS = [35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59]
 ON, SLOT = 3.0, 5.0          # seconds held, seconds per note

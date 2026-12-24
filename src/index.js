@@ -1,21 +1,27 @@
 import { loudness, dB, SR } from './dsp.js';
 import { piano, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw } from './instruments.js';
 import { grand } from './grand.js';
+import { violin, cello, flute, oboe, clarinet, trumpet, horn, line } from './solo.js';
+import { harp, pizz, glock, timpani } from './struck.js';
 import { drum, DRUM_KEYS } from './drums.js';
 import { acoustic } from './kit.js';
 export { SR, DRUM_KEYS };
-/** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit) */
+/** program = General MIDI number, counted from 0. kit: a drum kit, whose program is a number on the drum channel (25 = the analog kit).
+ *  seat: where a player of the orchestra sits in a tune, -1 left to 1 right */
 export const BANK = {
-  piano: { program: 0, title: 'Grand piano', engine: 'Additive', level: -23 }, grand: { program: 1, title: 'Acoustic piano', engine: 'Hammer, strings and soundboard', level: -23 }, epiano: { program: 4, title: 'Electric piano', engine: 'Tine and pickup model', level: -19 },
+  piano: { program: 0, title: 'Grand piano', engine: 'Additive', level: -23 }, grand: { program: 1, title: 'Acoustic piano', engine: 'Hammer, strings and soundboard', level: -23, layers: [25, 38, 50, 62, 74, 86, 100, 118] }, epiano: { program: 4, title: 'Electric piano', engine: 'Tine and pickup model', level: -19 },
   marimba: { program: 12, title: 'Marimba', engine: 'Modal', level: -18.5 }, organ: { program: 16, title: 'Drawbar organ', engine: 'Additive, rotating speaker', level: -22 },
   guitar: { program: 24, title: 'Nylon guitar', engine: 'Waveguide', level: -19 }, strings: { program: 48, title: 'String section', engine: '11 detuned players', level: -20 },
   choir: { program: 52, title: 'Choir', engine: '12 singers, vowel formants', level: -19.5 }, synbass: { program: 38, title: 'Synth bass', engine: 'Decaying harmonics', level: -19 }, square: { program: 80, title: 'Square lead', engine: 'Odd harmonics', level: -21 }, supersaw: { program: 90, title: 'Supersaw', engine: '7 detuned saws', level: -21 },
+  violin: { program: 40, seat: -0.4, title: 'Violin', engine: 'Harmonics through a wooden body', level: -20 }, cello: { program: 42, seat: 0.35, title: 'Cello', engine: 'Harmonics through a wooden body', level: -20 }, flute: { program: 73, seat: -0.12, title: 'Flute', engine: 'Harmonics and breath', level: -20 }, oboe: { program: 68, seat: 0.1, title: 'Oboe', engine: 'Harmonics, two formants', level: -21 },
+  clarinet: { program: 71, seat: -0.22, title: 'Clarinet', engine: 'Odd harmonics', level: -20 }, trumpet: { program: 56, seat: 0.3, title: 'Trumpet', engine: 'Brightness follows breath', level: -20 }, horn: { program: 60, seat: -0.35, title: 'French horn', engine: 'Brightness follows breath', level: -20 },
+  harp: { program: 46, seat: -0.5, title: 'Harp', engine: 'Plucked modes, free strings', level: -20 }, pizz: { program: 45, seat: 0.12, title: 'Pizzicato strings', engine: '5 players, wooden body', level: -19 }, timpani: { program: 47, seat: 0.2, title: 'Timpani', engine: 'Skin over a kettle', level: -18 }, glock: { program: 9, seat: -0.3, title: 'Glockenspiel', engine: 'Steel bar modes', level: -21 },
   acoustic: { program: 0, kit: true, title: 'Acoustic kit', engine: 'Modes, noise and a room', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw };
-/** Strengths worth rendering separately; players pick the nearest. The acoustic piano's tone depends on strength so much that coarse steps are heard. */
-export const layerOf = (name, vel) => (name === 'grand' ? [25, 38, 50, 62, 74, 86, 100, 118] : [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock };
+/** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
+export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
 export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, size: 1.17, breath: .5 },
   pop: { up: 12, size: 1.2, breath: .4, engine: 'pulse', habits: { w: 46, z: .64, lead: .045, scoop: .6, depth: .36, delay: .4, grow: .35, rate: 5.8, drift: .5 } },
@@ -27,6 +33,11 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
   idol: { up: 12, shift: 2, size: 1.42, light: 5.5, breath: .4, engine: 'pulse', husky: .4, veiled: .0007, bright: 0, crisp: 9, full: true, life: 1.1, seed: 5, vowels: { i: [[320, 2060, 2560]], o: [[500, 850, 2400]] }, habits: { w: 46, z: .64, lead: .045, scoop: .45, depth: .36, delay: .38, grow: .35, rate: 5.7, drift: 1.2, flutter: .4 } } };
 /** Experiments that are not on the page. */
 export const LAB = {};
+/** A soloist playing a whole phrase, notes [{ t, d, key, vel }] in seconds. Louder notes keep their proportion; play the result at (loudest vel/127)^2. */
+export function phrase(name, notes, seed = 1) {
+  const n = line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
+  if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk; return { ...n, oneShot: true };
+}
 /** Render one note at full level. Multiply by (vel/127)^2 when playing it. */
 export function render(name, key, vel = 100, variant = 0) {
   if (name === 'drums') return drum(key, vel, variant);

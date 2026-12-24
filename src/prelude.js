@@ -1,6 +1,6 @@
 // Bach, Prelude in C major (BWV 846, 1722), for the acoustic piano alone. Open arpeggios with the pedal down hide nothing.
 import { rng, clamp } from './dsp.js';
-export const BPM = 66;
+export const WET = 1.3, BPM = 66;
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, key = s => STEP[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0) + 12 * (+s.at(-1) + 1);
 // One chord per bar, played as two rising waves: two notes for the left hand, three for the right.
 const BARS = `C4 E4 G4 C5 E5|C4 D4 A4 D5 F5|B3 D4 G4 D5 F5|C4 E4 G4 C5 E5|C4 E4 A4 E5 A5|C4 D4 F#4 A4 D5|B3 D4 G4 D5 G5|B3 C4 E4 G4 C5|A3 C4 E4 G4 C5|D3 A3 D4 F#4 C5|G3 B3 D4 G4 B4|G3 Bb3 E4 G4 C#5

@@ -19,6 +19,7 @@ def dist(a, b):
     ea, eb = (10*np.log10(np.sum(10**(z/10), axis=1)) for z in (a, b)); u = (ea > -40) | (eb > -40); env = np.abs(np.maximum(ea, -45)-np.maximum(eb, -45))[u].mean()
     return np.array([shape, tone, env])
 DR = [35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59]
+RANGE = {"violin": (55, 96), "cello": (36, 76), "flute": (59, 96), "oboe": (58, 91), "clarinet": (50, 91), "trumpet": (52, 84), "horn": (36, 77)}   # notes the instrument can play; soundfonts just stretch a sample outside that
 LIKE = {"grand": "piano"}   # judged against another instrument's references
 def main(name):
     W = {s: load(ROOT/("out" if s == "ours" else "refs/sf2")/(f"{name}.wav" if s == "ours" else f"{s}_{LIKE.get(name, name)}.wav")) for s in ("ours", "fluid", "sgm")}
@@ -28,7 +29,7 @@ def main(name):
     for i, (k, d) in enumerate(zip(labels, X)):
         a, b, c = dist(d['ours'], d['fluid']), dist(d['ours'], d['sgm']), dist(d['fluid'], d['sgm']); rows.append([a, b, c]); f = lambda v: "/".join(f"{x:4.1f}" for x in v)
         lab = f"{k}" if dr else f"{k}v{50 if i<5 else 100}"; print(f"{'':8s} {lab:>8s} | {f(a)}  {f(b)} | {f(c)}")
-    r = np.array(rows); best = r[:, :2].mean(axis=(0, 1)); ref = r[:, 2].mean(axis=0)
+    ok = [i for i, k in enumerate(labels) if RANGE.get(name, (0, 127))[0] <= k <= RANGE.get(name, (0, 127))[1]]; r = np.array(rows)[ok]; best = r[:, :2].mean(axis=(0, 1)); ref = r[:, 2].mean(axis=0)
     print(f"SUMMARY {name:8s} ours vs refs {best[0]:.1f}/{best[1]:.1f}/{best[2]:.1f}   refs apart {ref[0]:.1f}/{ref[1]:.1f}/{ref[2]:.1f}")
     IOWA = {"piano": [("Piano.mf.C%d.aiff" % o, 24+12*(o-1)+0) for o in (2,3,4,5,6)], "marimba": [(f"Marimba.yarn.mf.{a}.aif", k) for a, k in (("C3B3",48),("C4B4",60),("C5B5",72))], "guitar": [("Guitar.mf.sulD.C4Ab4.aif", 60)]}.get(LIKE.get(name, name))
     if IOWA:

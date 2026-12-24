@@ -1,0 +1,8 @@
+# recordings we measure but never ship, and everything that can be rendered again
+refs/
+out/
+__pycache__/
+# the built page is kept so any version can be opened; the 165 MB soundfont and the mp3s are not
+dist/*
+!dist/index.html
+!dist/demo.mid

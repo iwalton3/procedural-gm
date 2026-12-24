@@ -1,0 +1,60 @@
+// Singer 2: the pop voice. It works the way Vocaloid-style singers do, on the spectrum instead of with filters: every cycle of the
+// voice is one pulse stamped out with an exact spectral shape, and the breath in the voice is noise with that same shape.
+// Vocaloid takes its shapes from recordings of a singer. These are drawn from formulas.
+import { SR, TAU, lerp, clamp, rng, FFT } from './dsp.js';
+import { TUNE_POP, smooth } from './plan.js';
+import { paintHiss, consonants, air } from './hiss.js';
+const N = 1024, HALF = N / 2, F = Array.from({ length: HALF + 1 }, (_, k) => Math.max(20, k * SR / N));
+const res = (f, c, b) => { const x = f / c; return 1 / Math.sqrt((1 - x * x) ** 2 + (x * b / c) ** 2); };
+
+/** size: how small the throat is. light: dB lost per octave above the note, 0 = full voice, 6 = very light. crisp: treble. husky: breath. life: waver. */
+export function pulseVoice(P, { size = 1.2, breath = .4, bright = 1, seed = 3, tune = TUNE_POP, husky = 1, veiled = .006, ring = 0, life = 0, crisp = 0, full = false, light = 0 } = {}) {
+  const { n, at, segs } = P, r = rng(seed), out = new Float32Array(n), phase = new Float32Array(n), fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N);
+  const upper = [[3300, 190], [3850, 260], [4900, 480], [5900, 640], [7000, 850], [8300, 1050], [9900, 1300]].map(([c, b]) => [c * size, b / tune.upper]); if (full) for (let c = upper.at(-1)[0] + 1150 * size; c < 90000; c += 1150 * size) upper.push([c, c * .13]);
+  // How the folds sound before the mouth shapes them, and the part of the mouth that never moves.
+  // A throat has endlessly many resonances and each one props up the treble below it. Leave out those above the audible range and
+  // everything over 6 kHz collapses, by 100 dB at the top. `full` puts them back. crisp: extra dB per octave above 4 kHz.
+  const source = F.map(f => 1 / Math.sqrt(1 + (f / 270) ** 2) / Math.sqrt(1 + (f / (9000 * tune.tilt)) ** 2) * Math.max(1, f / 1000) ** -.3 * (1 + bright * 5.5 * (f / 7200) ** 4 / (1 + (f / 7200) ** 4)) * 10 ** (crisp / 20 * clamp(Math.log2(f / 4000), 0, 1.6))), mouth = F.map(f => upper.reduce((m, [c, b]) => m * res(f, c, b), 1) / Math.sqrt(1 + (f / 15000) ** 10) * (f < 90 ? .1 : 1));
+  const husk = F.map(f => clamp((Math.log2(f) - Math.log2(1800)) / 2.6, 0, 1) ** 1.3 * lerp(.35, .95, breath) * husky), tidy = husk.map(a => Math.sqrt(1 - a * a));   // share of the voice that is breath, rising with frequency
+  const smear = []; { let p = 0; F.forEach((f, k) => { const d = .00022 * clamp((f - 1200) / 5000, 0, 1); p -= TAU * d * SR / N; smear[k] = p; }); }                       // treble a touch later than bass, so the pulse is less of a click. Keep it smooth: ripples here sound like a phaser
+
+  // Resonances and level follow the note, not the vibrato. Harmonics then slide across the resonances and shimmer, as they do in a real voice.
+  const calm = smooth(P.pitch, 420); let level = 0;
+
+  /** The mouth at sample i: magnitude, and the matching phase of a real resonating tube (via the cepstrum). Steady vowels hit the cache. */
+  const cache = new Map(); function shape(i) {
+    const f0 = 440 * 2 ** ((at(P.pitch, i) - 69) / 12), fn = 440 * 2 ** ((at(calm, i) - 69) / 12), nn = Math.round(at(P.nasal, i) * 16) / 16, q = (x, s) => Math.round(x / s) * s, f1 = q(Math.max(at(P.F[0], i) * size, fn * 1.03), 10), f2 = q(at(P.F[1], i) * size, 15), f3 = q(at(P.F[2], i) * size * .985, 25), zf = q(lerp(270, at(P.zero, i), nn) * size, 20), fl = light ? 2 ** (Math.round(Math.log2(fn) * 24) / 24) : 0, id = f1 + '|' + f2 + '|' + f3 + '|' + nn + '|' + zf + '|' + fl;
+    let s = cache.get(id); if (!s) {
+      const mag = new Float64Array(HALF + 1), tube = new Float64Array(HALF + 1); for (let k = 0; k <= HALF; k++) { const f = F[k]; tube[k] = res(f, f1, lerp(85, 150, nn)) * res(f, f2, lerp(115, 190, nn)) * res(f, f3, lerp(160, 230, nn)) * mouth[k] * res(f, 270 * size, 110) / res(f, zf, lerp(110, 280, nn)); mag[k] = tube[k] * source[k]; }
+      if (light) for (let k = 0; k <= HALF; k++) mag[k] *= 10 ** (-light * clamp(Math.log2(F[k] / fl), 0, 2.3) / 20);   // light folds: the 2nd, 3rd and 4th harmonics fall away from the fundamental
+      if (ring) { let top = 0; for (const x of mag) top = Math.max(top, x); for (let k = 0; k <= HALF; k++) mag[k] = Math.hypot(mag[k], top * ring * Math.exp(-(((F[k] - 2800 * size) / (520 * size)) ** 2))); }   // the ring near 3 kHz that trained voices keep on every vowel
+      re.fill(0); im.fill(0); for (let k = 0; k <= HALF; k++) re[k] = re[(N - k) % N] = Math.log(mag[k] + 1e-9); fft.inverse(re, im); for (let k = 0; k < N; k++) { re[k] *= (k === 0 || k === HALF ? 1 : k < HALF ? 2 : 0) / N; im[k] = 0; } fft.forward(re, im);
+      const a = new Float64Array(HALF + 1), b = new Float64Array(HALF + 1); for (let k = 1; k < HALF; k++) { const p = im[k] + smear[k]; a[k] = mag[k] * tidy[k] * Math.cos(p); b[k] = mag[k] * tidy[k] * Math.sin(p); } let e = 0; for (const x of tube) e += x * x;
+      s = { mag, tube, a, b, hush: 1 / Math.sqrt(e / HALF), lev: new Map() }; if (cache.size > 600) cache.clear(); cache.set(id, s);
+    }
+    const fq = Math.round(fn / 6) * 6; let lev = s.lev.get(fq); if (!lev) { let e = 0; for (let h = 1; h * fq < 6000; h++) { const x = h * fq * N / SR, k = x | 0; e += lerp(s.mag[k], s.mag[k + 1], x - k) ** 2 / 2; } lev = .16 * e ** -.5 * (e / .5) ** .15; s.lev.set(fq, lev); }
+    level += (lev - level) * (level ? .08 : 1); return { s, lev: level, f0 };
+  }
+
+  // Living voices never hold still. Three slow random walks: overall effort, how bright it is, and where the resonances sit.
+  const walk = (s, fast) => { const q = rng(seed + s), m = Math.ceil(n / SR * 1000) + 2, o = new Float32Array(m); let a = 0, b = 0; for (let i = 0; i < m; i++) { a += (q() - .5) * .22 - a * .012; b += (q() - .5) * .5 - b * .06; o[i] = a * .9 + b * fast; } return smooth(o, 24); };
+  const effort = life && walk(31, .5), glow = life && walk(37, .8), STEPS = 48, TILTS = life ? Array.from({ length: 2 * STEPS + 1 }, (_, j) => Float64Array.from(F, f => 10 ** ((j - STEPS) / STEPS * 12 * clamp(Math.log2(f / 500) / 3, -.15, 1.3) / 20))) : null;
+
+  let t = 1; while (t < n - 1) {                                                         // one turn per vocal pulse
+    const i = t | 0, { s, lev, f0 } = shape(i), per = SR / f0 * (1 + (r() - .5) * .002), a = at(P.voiced, i) * at(P.gain, i) * lev * (1 + (r() - .5) * .03) * per / 2 / N * (life ? 10 ** (1.5 * life * at(effort, i) / 20) : 1), T = life && TILTS[clamp(Math.round(STEPS + (at(effort, i) * .35 + at(glow, i) * .75) * life * STEPS / 3.2), 0, 2 * STEPS)];
+    for (let j = i; j < Math.min(n, t + per); j++) phase[j] = (j - t) / per;
+    if (a * N > 1e-6) {
+      const fr = t - i, c1 = Math.cos(TAU * fr / N), s1 = -Math.sin(TAU * fr / N); let c = 1, d = 0; re[0] = im[0] = re[HALF] = im[HALF] = 0;                 // the pulse starts between samples: turn that fraction into phase
+      for (let k = 1; k < HALF; k++) { const x = c * c1 - d * s1; d = c * s1 + d * c1; c = x; const w = T ? T[k] : 1, u = (s.a[k] * c - s.b[k] * d) * w, v = (s.a[k] * d + s.b[k] * c) * w; re[k] = re[N - k] = u; im[k] = v; im[N - k] = -v; }
+      fft.inverse(re, im); const m = Math.min(N, n - i); for (let j = 0; j < m; j++) out[i + j] += re[j] * a * (j > N - 128 ? (N - j) / 128 : 1);
+    }
+    t += per;
+  }
+  const veil = (_, i, A) => {                                                            // breath inside the vowels, and H and the puff after P, T, K: the same mouth, driven by noise
+    const v = at(P.voiced, i), h = at(P.puff, i); if (v < 1e-3 && h < 1e-3) return false; const { s, lev, f0 } = shape(Math.min(n - 1, i)), vg = v * lev * Math.sqrt(SR / (4 * f0)), hg = h * .045 * s.hush;
+    for (let k = 0; k <= N / 4; k++) A[k] = Math.hypot(A[k], s.mag[2 * k] * husk[2 * k] * vg, s.tube[2 * k] * hg); return true;
+  };
+  const z = paintHiss(P, seed + 7, [consonants(size), veil, air(size, veiled)]); for (let i = 0; i < n; i++) out[i] += z[i] * at(P.gain, i) * (1 + .45 * at(P.voiced, i) * Math.cos(TAU * phase[i]));   // breath pulses with the folds
+  let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x)); if (pk > .95) for (let i = 0; i < n; i++) out[i] *= .95 / pk;
+  return { x: out, segs };
+}

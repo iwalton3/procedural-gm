@@ -1,0 +1,51 @@
+# Procedural GM
+
+An experiment in how far sound can get with code alone: a General MIDI bank and singing voices, in plain JavaScript.
+README.md has the file map and every command. This file is what those don't tell you.
+
+## Ground rules
+
+- **No samples and no dependencies**, in `src/` or on the page. Recordings may be measured, never shipped, and never copied in as
+  tables. A handful of fitted numbers in a formula is fine; a per-note lookup from a recording is not.
+- **Izzie's ears decide.** You can't hear. Scores say how close something is to a reference, not whether it sounds good. By the
+  scores the drums and piano matched the real sample sets, and Izzie still picked them out as the least convincing.
+- So every sound change ends with something to listen to: an mp3 (`tools/mp3.sh`, or before and after in one file) or a control on
+  the page, plus one or two specific things to listen for.
+- Take Izzie's descriptions as leads and measure them. "Harmonic weighting", "harsh noise" and "a low singer going higher" each
+  pointed straight at a real fault.
+- When a score and Izzie disagree, Izzie wins. Say what it cost, such as recognizer errors going up.
+
+## Loop
+
+1. Change `src/`, render, and compare with a reference using the same yardstick on both.
+2. Run the tests in parallel: `test/bank.test.js` once per `INST=...`, and `test/singer.test.js`.
+3. `node tools/build.mjs`, then `node tools/page-check.mjs` at 1280 and at 390 wide.
+4. Update the artifact, and send audio. Rebuild the `.sf2` if a bank sound changed.
+
+The artifact is https://claude.ai/artifact/AD8CEu8rfc6UZHXME4McAB (slug `4a939b44-24fc-46d3-b3c6-bdc05dc62570`). It is **public** and
+shared with a friend. Izzie has said to update it with whatever changes we make, so don't ask each time. Do check that the built
+page holds no names or local paths first.
+
+## Traps
+
+- **New file in `src/`?** Add it to `MODS` in `tools/build.mjs`, after whatever it imports. The bundler reads one-line
+  `import { a, b } from './x.js';` only: no renames, defaults or line breaks.
+- **Score strings** (`daisy.js`, `formula.js`): phonemes contain spaces, so split entries on "digit, then space". This broke twice.
+- **Volume curves in `plan.js`:** syllable onsets are easy to chop, because consonants start before the note does. Chopped onsets
+  sound harsh and cost intelligibility.
+- **A throat needs its inaudible resonances** (`full: true` in the pulse voice). Without them everything above 6 kHz collapses and
+  breath noise fills the hole. `low` and `high` still have this flaw, hidden under `air()`.
+- **A smaller throat alone makes a voice heavier**, since it lifts harmonics 2 to 4. Pair `size` with `light`.
+- **Don't normalise level against vibrato.** It freezes the harmonics, and frozen harmonics sound synthetic.
+- **Hold something back when tuning automatically.** `tune.py` reports a verse it never trains on. If that gets worse, throw the
+  result away. Never let a search make hiss louder.
+- **Deep vibrato fools "strongest frequency" pitch checks.** Average a pitch track instead.
+- **Fetch gently.** Zenodo rate limits; `tools/vocalset.py` takes one file at a time on purpose.
+
+## Where it stands
+
+- Singing: `natural` has the best texture. `idol` is that with a smaller throat and lighter folds, and its settings are waiting on
+  numbers from Izzie's "Copy settings".
+- Weakest sounds: drums and grand piano. Drums vary per hit but hardly change with velocity, don't bleed into each other, and share
+  no room. Piano notes don't set each other's strings ringing, and the hammer is just filtered noise.
+- `natural` is still about 10 dB short above 6 kHz compared with real singers.

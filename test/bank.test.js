@@ -1,0 +1,22 @@
+// node --test : every instrument across the keyboard. One file per process, so subtests are cheap enough to run them all.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { render, BANK, DRUM_KEYS, SR } from '../src/index.js'; import { hz } from '../src/dsp.js';
+const only = process.env.INST ? process.env.INST.split(',') : Object.keys(BANK);
+/** Strongest frequency within a semitone of f, in cents from f. */
+function cents(x, f, from) {
+  const n = Math.min(SR, x.length - from); let best = 0, at = 0;
+  for (let c = -100; c <= 100; c += 2) { const w = 2 * Math.PI * f * 2 ** (c / 1200) / SR, k = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < n; i++) { const h = .5 - .5 * Math.cos(2 * Math.PI * i / n), y = x[from + i] * h + k * a - b; b = a; a = y; } const p = a * a + b * b - k * a * b; if (p > best) { best = p; at = c; } }
+  return at;
+}
+for (const name of only) test(name, () => {
+  const keys = name === 'drums' ? DRUM_KEYS : Array.from({ length: 27 }, (_, i) => 24 + i * 3), bad = [];
+  for (const k of keys) for (const v of name === 'drums' ? [30, 110] : [100]) {
+    const n = render(name, k, v); let pk = 0, dc = 0; for (const b of [n.l, n.r]) for (const x of b) { if (!Number.isFinite(x)) assert.fail(`${name} ${k} not finite`); pk = Math.max(pk, Math.abs(x)); dc += x; }
+    if (pk > 1 || pk < .05) bad.push(`${k}: peak ${pk.toFixed(2)}`); if (Math.abs(dc / n.l.length / 2) > .01) bad.push(`${k}: DC ${(dc / n.l.length / 2).toFixed(3)}`);
+    if (n.loop) { const [a, b] = n.loop; for (const c of [n.l, n.r]) if (Math.abs(c[b - 1] - c[a - 1]) > 1e-4) bad.push(`${k}: loop seam`); assert.equal(b, n.l.length); }
+    else if (Math.abs(n.l.at(-1)) > 1e-3) bad.push(`${k}: ends abruptly`);
+    if (name !== 'drums') { const h = k < 50 && name !== 'marimba' ? 2 : 1,   // low strings and reeds barely sound their fundamental; marimbas have no 2nd harmonic
+         c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw'].includes(name) ? 30 : name === 'piano' ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
+  }
+  assert.deepEqual(bad, []);
+});
+test('renders are repeatable', () => { const a = render('guitar', 60, 90).l, b = render('guitar', 60, 90).l; assert.deepEqual(a, b); });

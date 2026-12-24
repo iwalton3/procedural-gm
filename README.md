@@ -1,0 +1,51 @@
+# Procedural GM
+
+Eleven General MIDI sounds (piano, electric piano, marimba, organ, nylon guitar, strings, choir, synth bass, square lead, supersaw, drum kit) and two singing engines, computed by plain JavaScript. No samples, no dependencies.
+
+- `dist/index.html` playable page, one file, just open it
+- `dist/procedural-gm.sf2` the same sounds baked into a SoundFont (velocity layers and loops included)
+- `dist/compare/` the demo tune through this bank, FluidR3 and SGM, and the two sung tunes
+
+| File | What it holds |
+|---|---|
+| `src/instruments.js`, `src/drums.js` | the sounds. `(key, vel) -> samples` |
+| `src/plan.js` | shared by both singers: phonemes to timing, tongue positions and pitch |
+| `src/singer.js` | `sing([{ ph: 'D EY', key, t, d }], voice)`, times in seconds. Engine 1: a buzz through resonances (low, high) |
+| `src/pulse-voice.js` | engine 2: pulses with a drawn spectrum, Vocaloid-style (pop, natural, idol) |
+| `src/hiss.js` | consonant and breath noise for both |
+| `src/daisy.js`, `src/formula.js` | the sung tunes: words, melody and band part. Song of a Formula is an original, in Japanese |
+| `src/index.js` | bank table (program numbers, levels) and `render(name, key, vel)` |
+| `src/sf2.js` | SoundFont writer |
+| `src/page.html`, `src/song.js` | the page and demo tune |
+
+    tools/all.sh [name...]             render and score against the references (spectrograms land in out/)
+    node --test test/bank.test.js      tuning, clipping, loops, on keys across the keyboard. INST=piano for one
+    node tools/build.mjs               build the page (reads the scores in out/, so run all.sh first)
+    node tools/build-sf2.mjs           build the SoundFont
+    node --test test/singer.test.js     melody, tuning, no dropouts, drum variants
+    node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: both songs, sliders, solo, stop
+    tools/mp3.sh idol formula           a sung tune with its band as an mp3
+    tools/listen.sh                    render the singer and see what a speech recognizer hears
+    python3 tools/tune.py 45 [pop]     search for a better consonant balance (prints it, changes nothing). Only use a result if the
+                                       held-out verse improves too: the last two runs fitted the chorus and made the verse worse
+    python3 tools/harmonics.py pop high  harmonic balance and shimmer of one voice against another
+    python3 tools/realsing.py; python3 tools/compare_real.py pop natural
+                                       our voices against real singers (needs refs/vocalset, see tools/vocalset.py, and out/vow_*.wav
+                                       from tools/vowels.mjs). tools/figure.py draws the spectrograms
+    python3 tools/weight.py            what changes between soft and full voice in real singers (the `light` setting)
+    python3 tools/ess.py W.wav W.json  how loud and how sudden the hissy consonants are
+    python3 tools/balance.py           loudness of each part next to other soundfonts
+
+References are not included. `tools/make_refs.py` renders them from FluidR3 and SGM with FluidSynth. The real-instrument
+recordings in `refs/iowa` come from the University of Iowa Musical Instrument Samples. They are measured, never shipped.
+The sounds were tuned against these references, so the scores show fit, not proof on unseen data.
+
+`tools/hear.py` uses the wav2vec2 model already in the local Hugging Face cache, offline. `tools/build.mjs` reads its last
+result from `out/hear.txt`, so after changing the singer run
+`python3 tools/hear.py out/voice_low.wav out/voice_high.wav out/voice_pop.wav out/voice_natural.wav out/voice_idol.wav out/espeak_spoken.wav > out/hear.txt`.
+The build stops if one of those is missing from the file.
+The SoundFont has one variant per drum and no singer; both exist only in the JavaScript.
+
+`VOICES` in `src/index.js` lists the voices; `LAB` is for experiments that are not on the page. `natural` is the pop voice corrected
+against real singers and `idol` is the same texture from a smaller throat. The recordings are VocalSet
+(Wilkins, Seetharaman, Wahl & Pardo, 2018, CC BY 4.0, doi 10.5281/zenodo.1203819), which is measured here and never shipped.

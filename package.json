@@ -1,0 +1,1 @@
+{ "name": "procedural-gm", "private": true, "type": "module", "description": "General MIDI sounds from code alone. No samples, no dependencies." }

@@ -31,8 +31,16 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] Izzie decides: publish it? The plan is to push the built site to a `gh-pages` branch, so that `main` gets only the source, and to merge `static-demo`
       (its README links to https://iwalton3.github.io/mrepo-web/, which does not exist until then)
 - [ ] Try it on a phone once it is online (service workers need https or localhost)
-- [ ] Izzie's word on the faults found in mrepo-web's radio while porting it (told on 2026-12-24): one song in the queue makes radio fail; an old rolling
+- [ ] Faults found in mrepo-web while porting it, reported on 2026-12-24 to the session in /working/vdx-web, which puts them to Izzie. After a reload the
+      seek bar is dead until play (`player-store.js:499`, `:589` restore a song without its length). In the radio and the search: one song in the queue makes radio fail; an old rolling
       seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path
+- [ ] When mrepo-web's branch `signed-streams` is merged, the demo has to follow (as of 5c62bea, it may still change; see
+      `git diff main signed-streams -- backend frontend/profile.js frontend/api`):
+      - `demo/backend.js` needs `songs_link`, `playlists_unshare`, `songs_get_by_link`, `playlists_song_address`
+      - `playlists_get_songs_by_token`: each song gets `sig`, loses `file`, and an untitled one takes its file's name
+      - Stream addresses may end in `?s=...`; `demo/worker.js` already ignores that
+      - Never answer 'NotAuthenticated' unless the visitor is meant to look signed out
+      - Record the server's answers again (`tests/harness/record-demo-api.js`) and run both demo tests
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 

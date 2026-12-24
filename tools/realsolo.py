@@ -5,9 +5,12 @@ import sys, os, re, warnings; os.environ.setdefault("OMP_NUM_THREADS", "1"); war
 from common import *; from concurrent.futures import ProcessPoolExecutor
 hz = lambda k: 440*2**((k-69)/12); N2 = {n: i for i, n in enumerate("C Db D Eb E F Gb G Ab A Bb B".split())}; HOP = 220
 def key(n): m = re.match(r"([A-G]b?)(\d)", n); return N2[m[1]]+12*(int(m[2])+1)
-PRE = {"violin": "Violin.arco.ff", "cello": "Cello.arco.ff", "flute": "Flute.vib.ff", "oboe": "Oboe.ff", "clarinet": "BbClarinet.ff", "trumpet": "Trumpet.vib.ff", "horn": "Horn.ff"}
+PRE = {"violin": "Violin.arco.ff", "cello": "Cello.arco.ff", "flute": "Flute.vib.ff", "oboe": "Oboe.ff", "clarinet": "BbClarinet.ff", "trumpet": "Trumpet.vib.ff", "horn": "Horn.ff",
+       "viola": "Viola.arco.ff", "bass": "Bass.arco.ff", "bassoon": "Bassoon.ff", "trombone": "TenorTrombone.ff"}
 SOFT = {"violin": [("Violin.arco.pp.sulA.C5A5", 72), ("Violin.arco.mf.sulA.C5C6", 72)], "cello": [("Cello.arco.pp.sulD.D3B3", 50), ("Cello.arco.mf.sulD.D3B3", 50)], "flute": [("Flute.vib.pp.C5B5", 72), ("Flute.vib.mf.C5B5", 72)], "oboe": [("Oboe.pp.C5B5", 72), ("Oboe.mf.C5B5", 72)],
-        "clarinet": [("BbClar.pp.C4B4", 60), ("BbClar.mf.C4B4", 60)], "trumpet": [("Trumpet.vib.pp.C4B4", 60), ("Trumpet.vib.mf.C4B4", 60)], "horn": [("Horn.pp.C4B4", 60), ("Horn.mf.C4B4", 60)]}
+        "clarinet": [("BbClar.pp.C4B4", 60), ("BbClar.mf.C4B4", 60)], "trumpet": [("Trumpet.vib.pp.C4B4", 60), ("Trumpet.vib.mf.C4B4", 60)], "horn": [("Horn.pp.C4B4", 60), ("Horn.mf.C4B4", 60)],
+        "viola": [("Viola.arco.sulD.pp.D4B4", 62), ("Viola.arco.sulD.mf.D4B4", 62), ("Viola.arco.sulC.pp.C3B3", 48), ("Viola.arco.sulC.mf.C3B3", 48)], "bass": [("Bass.arco.pp.sulA.C2B2", 36), ("Bass.arco.mf.sulA.C2B2", 36), ("Bass.arco.pp.sulG.C3B3", 48), ("Bass.arco.mf.sulG.C3B3", 48)],
+        "bassoon": [("Bassoon.pp.C3B3", 48), ("Bassoon.mf.C3B3", 48), ("Bassoon.pp.C4B4", 60), ("Bassoon.mf.C4B4", 60)], "trombone": [("TenorTrombone.pp.C3B3", 48), ("TenorTrombone.mf.C3B3", 48), ("TenorTrombone.pp.C4B4", 60), ("TenorTrombone.mf.C4B4", 60)]}
 def track(x, k):
     """phase-vocoder pitch near the expected key, every 5 ms: demodulate the strongest of the first harmonics and read its phase"""
     f0 = hz(k); t = np.arange(len(x))/SR; W = int(min(.035, max(.012, 5/f0))*SR)|1; w = np.hanning(W); w /= w.sum(); best = None
@@ -36,7 +39,7 @@ def jobs(want, ours):
     for i in want:
         fs = sorted((ROOT/"refs/iowa/orch").glob(PRE[i]+".*stereo.aif"), key=lambda p: key(p.name.split(".")[-3]))
         for p in fs: yield i, "ff", key(p.name.split(".")[-3]), "real", (p, key(p.name.split(".")[-3]), None)
-        for (n, k), d in zip(SOFT[i], ("pp", "mf")): yield i, d, k, "real", (ROOT/f"refs/iowa/orch/{n}.aiff", k, 0)
+        for n, k in SOFT[i]: yield i, "pp" if ".pp." in n else "mf", k, "real", (ROOT/f"refs/iowa/orch/{n}.aiff", k, 0)
         if ours:
             for p in sorted((ROOT/"out").glob(f"pno_{i}_*.wav")): _, _, k, v = p.stem.split("_"); yield i, {"118": "ff", "70": "mf", "35": "pp"}.get(v, v), int(k), "ours", (p, int(k), None)
 if __name__ == "__main__":

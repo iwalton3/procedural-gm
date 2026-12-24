@@ -19,7 +19,7 @@ def dist(a, b):
     ea, eb = (10*np.log10(np.sum(10**(z/10), axis=1)) for z in (a, b)); u = (ea > -40) | (eb > -40); env = np.abs(np.maximum(ea, -45)-np.maximum(eb, -45))[u].mean()
     return np.array([shape, tone, env])
 DR = [35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59]
-RANGE = {"violin": (55, 96), "cello": (36, 76), "flute": (59, 96), "oboe": (58, 91), "clarinet": (50, 91), "trumpet": (52, 84), "horn": (36, 77)}   # notes the instrument can play; soundfonts just stretch a sample outside that
+RANGE = {"violin": (55, 96), "cello": (36, 76), "flute": (59, 96), "oboe": (58, 91), "clarinet": (50, 91), "trumpet": (52, 84), "horn": (36, 77), "viola": (48, 86), "bass": (28, 52), "bassoon": (34, 74), "trombone": (40, 72), "upright": (28, 60), "vibes": (53, 89)}   # notes the instrument can play; soundfonts just stretch a sample outside that
 LIKE = {"grand": "piano"}   # judged against another instrument's references
 def main(name):
     W = {s: load(ROOT/("out" if s == "ours" else "refs/sf2")/(f"{name}.wav" if s == "ours" else f"{s}_{LIKE.get(name, name)}.wav")) for s in ("ours", "fluid", "sgm")}
@@ -31,11 +31,12 @@ def main(name):
         lab = f"{k}" if dr else f"{k}v{50 if i<5 else 100}"; print(f"{'':8s} {lab:>8s} | {f(a)}  {f(b)} | {f(c)}")
     ok = [i for i, k in enumerate(labels) if RANGE.get(name, (0, 127))[0] <= k <= RANGE.get(name, (0, 127))[1]]; r = np.array(rows)[ok]; best = r[:, :2].mean(axis=(0, 1)); ref = r[:, 2].mean(axis=0)
     print(f"SUMMARY {name:8s} ours vs refs {best[0]:.1f}/{best[1]:.1f}/{best[2]:.1f}   refs apart {ref[0]:.1f}/{ref[1]:.1f}/{ref[2]:.1f}")
-    IOWA = {"piano": [("Piano.mf.C%d.aiff" % o, 24+12*(o-1)+0) for o in (2,3,4,5,6)], "marimba": [(f"Marimba.yarn.mf.{a}.aif", k) for a, k in (("C3B3",48),("C4B4",60),("C5B5",72))], "guitar": [("Guitar.mf.sulD.C4Ab4.aif", 60)]}.get(LIKE.get(name, name))
+    IOWA = {"piano": [("Piano.mf.C%d.aiff" % o, 24+12*(o-1)+0) for o in (2,3,4,5,6)], "marimba": [(f"Marimba.yarn.mf.{a}.aif", k) for a, k in (("C3B3",48),("C4B4",60),("C5B5",72))], "guitar": [("Guitar.mf.sulD.C4Ab4.aif", 60)],
+            "upright": [("orch/Bass.pizz.mf.sulA.C2B2.aiff", 36), ("orch/Bass.pizz.mf.sulG.C3B3.aiff", 48)], "vibes": [(f"orch/Vibraphone.sustain.ff.C{o}.stereo.aif", 12+12*o) for o in (4, 5, 6)]}.get(LIKE.get(name, name))
     if IOWA:
         q = []
         for f, k in IOWA:
-            x = load(ROOT/"refs/iowa"/f); x = x if LIKE.get(name, name) == "piano" else split_scale(x)[0]; m = mel(x, 2.0); i = [36,48,60,72,84].index(k)+5
+            x = load(ROOT/"refs/iowa"/f); x = x if LIKE.get(name, name) == "piano" or ".stereo." in f else split_scale(x)[0]; m = mel(x, 2.0); i = [36,48,60,72,84].index(k)+5
             q.append([dist(m, mel(sf_note(W[s], i), 2.0)) for s in ("ours", "fluid", "sgm")])
         q = np.array(q).mean(axis=0); print(f"REAL    {name:8s} distance to the Iowa recordings: " + "  ".join(f"{s} "+"/".join(f"{z:.1f}" for z in v) for s, v in zip(("ours","fluid","sgm"), q)))
     show = [labels.index(k) for k in (36, 38, 42, 45, 46, 49, 51)] if dr else [5, 6, 7, 8, 9]

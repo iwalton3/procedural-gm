@@ -57,7 +57,8 @@ See `src/formula.js` (Japanese) and `src/daisy.js` (English) for a compact way t
 
 ## Produced songs: synths, a studio singer and effects
 
-For music that is made in a studio, not played on a stage. `drafts/electric/three-seconds-later.js` was approved by the listener ("That's it"): read it first, it uses everything below.
+For music that is made in a studio, not played on a stage. `songs/three-seconds-per-kilometre/three-seconds-later.js` was approved by the listener ("That's it"): read it first, it uses everything below. `studio.mjs` beside it has the players
+(pads, guitars, bass patterns, drums from letters, risers), a `chart()` that voices chord names, and `desk()` with the approved effects.
 
 | sound | what it is for |
 |---|---|
@@ -105,6 +106,8 @@ read the melody against the bass, look for parallel octaves between outer voices
 - A tune should be 6 dB or more above each accompanying part, and the singer 8 to 14 dB above the band as a whole. `src/ballad.js` and `src/orchestra.js` are good to compare with.
 - `tone`: orchestra.js has -4 -5 -7 -12 -29. If "under 120 Hz" is close to 0, the bass is drowning the piece; if "to 4k" is above -6 it will be harsh.
 - The timings of a check depend on how busy the computer is. Run one at a time.
+- `node tools/tune-check.mjs <song>` for sung songs that export `CHART`: long or stressed notes that are not in the chord, and the singer's range.
+- `node tools/effort.mjs <song>`: stay under about 25% of real time, so that a phone can keep up.
 - `ALBUM=<album> node --test test/library.test.js` when your album is complete.
 
 Work only in your own album's folder unless your brief says otherwise. Do not commit, do not run `tools/library.mjs`, and do not install anything.

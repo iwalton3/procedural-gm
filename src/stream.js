@@ -32,6 +32,8 @@ function shelved(id, held, make) {
   let o = shelf.get(id); if (o && o.held < held) { shelf.delete(id); kept -= o.size; o = null; } if (o) shelf.delete(id); else { o = make(); o.held = held; o.size = o.l.byteLength * (o.r === o.l ? 1 : 2); kept += o.size; }
   shelf.set(id, o); for (const [k, x] of shelf) { if (kept <= KEEP || x === o) break; shelf.delete(k); kept -= x.size; } return o;
 }
+/** Only as much of a note as will be heard if nobody holds it longer than `held` seconds. A pad is mostly loop, and songs with many short chords would push each other off the shelf. */
+function trimmed(o, held) { const n = Math.ceil((held + (o.release || .1) * 1.4) * SR) + 2; if (o.oneShot || n >= o.l.length) return o; const l = o.l.slice(0, n); return { ...o, l, r: o.r === o.l ? l : o.r.slice(0, n), loop: o.loop && n > o.loop[1] ? o.loop : undefined }; }
 /** How a StereoPanner spreads a two-channel or a mono sound, as [left to left, right to left, left to right, right to right]. */
 const spread = (x, mono) => { if (mono) return [Math.cos((x + 1) * Math.PI / 4), 0, Math.sin((x + 1) * Math.PI / 4), 0]; const near = Math.sin(Math.abs(x) * Math.PI / 2), far = Math.cos(Math.abs(x) * Math.PI / 2); return x > 0 ? [far, 0, near, 1] : [1, near, 0, far]; };
 const isKit = ch => BANK[ch].kit;
@@ -60,8 +62,9 @@ export class Stream {
   ends(e) { return e.sung ? e.end * SR : e.at + (e.n.line ? e.hold + 1 : isKit(e.n.ch) ? 4 : e.hold + (BANK[e.n.ch].tail ?? (e.n.ch === 'harp' || e.n.ch === 'glock' ? 2.4 : .8))) * SR; }
   make(e) {
     const spb = 60 / this.song.bpm, { n } = e, own = e.sung || n.line;
-    return shelved(own ? `${this.tag}/${e.id}` : e.id, own ? 0 : Math.ceil(this.long.get(e.id)), () => {
-      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), e.seed); return render(n.ch, e.key, e.vel, e.take, Math.ceil(this.long.get(e.id)));
+    const held = own ? 0 : Math.ceil(this.long.get(e.id) * 4) / 4;
+    return shelved(own ? `${this.tag}/${e.id}` : e.id, held, () => {
+      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), e.seed); return trimmed(render(n.ch, e.key, e.vel, e.take, Math.ceil(held)), held);
     });
   }
   begin(e) {

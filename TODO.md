@@ -67,7 +67,7 @@ a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone
 - `src/club.js`: `hyper` (hard lead), `pluck`, `crunch` (electric guitar, needs `FX.drive` with `cab: 1`), `gust` (noise for risers), `acid` and `wire` (one note at a time, play them as phrases with `line`).
 - `src/dance.js`: the `dance` kit, a machine that never varies plus a chopped break (35, 40, 44, 53). 55 is a crash backwards (1.8 s), 57 an impact.
 - Voice `clear`: `habits.live` (phrasing measured on nine real singers with `tools/phrases.py`), `push` (louder is brighter), `gasp` (breaths), `steady`. `DOUBLE` in a song lays more takes beside the lead.
-- `drafts/electric/three-seconds-later.js`: the proof song, 1:36. mp3 in `dist/compare/`. The recogniser (`tools/hear.py`) is confused by breaths: compare voices with `gasp: 0`.
+- `songs/three-seconds-per-kilometre/three-seconds-later.js`: the proof song, 1:36. mp3 in `dist/compare/`. The recogniser (`tools/hear.py`) is confused by breaths: compare voices with `gasp: 0`.
 
 **Round 2 (2026-12-24, 16:35).** Izzie on round 1: "there's some vocoder vibes to it"; the composition is interesting but the instrument colours of that era are missing: Korg-like pads, a hammered dulcimer motif
 (confirmed), sparkly percussion, J-pop percussion, a high and natural anime singer. Never use the creators' own voices, not even as a reference.
@@ -94,12 +94,14 @@ no more vocal fry) won round four: "I think we're at the edge of what I can easi
 Reference singer for `open`: JSUT-song, children's songs, very soft hisses (-18 dB; the nine trained singers -5 to -15). Izzie may name a recording as the target.
 Next: the album, songs in BOTH colours: this one (dulcimer, pads, dance floor) and the first draft's (guitars, breakbeat, no dulcimer: commit 75e040b). `docs/COMPOSING.md` needs the new sounds, `FX`, `DOUBLE` and `clear` first. A Japanese reader for the lyrics. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
-**The album (go-ahead 2026-12-24, 17:50: "I think we're good to make the album now!").** About eight songs, 2 to 4 minutes, genre "Dance Pop", artist Claude, new folder in `songs/` with `album.json` (`order: 13`). First move the shared helpers of the draft
-(put, beat, percuss, slide, guitars, pads, hammers, sparkle, bars, under) into a helper `.mjs` of the album, then the draft becomes track 1 there. Common thread: signals that arrive late, and distances measured by waiting. Ideas, all free to change:
-1. 三秒後の雷鳴 (Thunder, Three Seconds Later): done, 140 bpm. 2. 圏外 (No Service): guitars and breakbeat, 146, a message written in a tunnel. 3. A bright one in major, 128, sparkle and brass, about a ticket gate. 4. A slow one, 92, dulcimer and halo, snow on a radio.
-5. 第二理科室 (Science Room Two): 150, visual novel colours, an oscilloscope. 6. An instrumental trance piece, 138, hyper, acid, long build. 7. Guitar-heavy half time, 134, a map held upside down. 8. The finale, 142, the crossing after the last train, key change, long ending.
-Colours: half like the approved mix (dulcimer, pads, dance floor), half like the first draft (guitars, breakbeat, no dulcimer: `git show 75e040b:drafts/electric/three-seconds-later.js`). Every song needs its own hook, key, form and drum idea.
-Then: song-check on each, proofread the score, album test, library, local demo, two or three mp3s to Izzie. Izzie knows the lyrics have not been read by a Japanese reader.
+**The album is written (2026-12-24): *Three Seconds per Kilometre*, `songs/three-seconds-per-kilometre/`, 8 songs, about 26 minutes, genre "Dance Pop". Izzie has judged only the first song.**
+Thread: signals that arrive late, distances measured by waiting. Every song is built on one idea that can be heard:
+1. Thunder, Three Seconds Later (140, approved, unchanged). 2. No Service (146, guitars and breakbeat): the hook is four rising notes, the bars of an antenna, which go out one by one in the verse behind a closed filter.
+3. Platform Ticket (128, major, piano, brass): an invented station jingle over a bass that falls by half steps. 4. A Station You Only Get at Night (92, six quavers a bar, dulcimer, no guitars), static and whistles from the dial.
+5. Science Room Two (150, square lead, strings, piano): a second voice 3 beats late, then 2, in the solo 1 and a half, then together. 6. Six Beats to the Moon and Back (138, instrumental): a canon at six beats, the time a radio signal needs.
+7. A Map Held Upside Down (134, half time, heavy guitars): the riff is mirrored note by note. 8. The Crossing After the Last Train (142, 4:11): the chorus bass walks up the scale, the crossing bell keeps the beat.
+The players are in `studio.mjs`. The guitars of 7 are 2.5 dB louder than the approved setting (`drive.crunch.out`), the only departure from the approved mix.
+Pads are computed with rotating pointers instead of sines and notes are kept only as long as they are held: the heaviest song went from 48% to 22% of real time, output within -135 dB of before.
 Izzie on why the children's songs were the wrong model: "j-pop style music is faster and has less mouth openness in the singing process". Possible trial for a blind test, never unheard: a lower first resonance on short syllables. The approved voice stays as it is.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.

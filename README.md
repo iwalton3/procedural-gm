@@ -34,6 +34,7 @@
     node tools/page-check.mjs [w] [h] [dark]  plays the built page in headless Chromium: every tune, sliders, solo, stop, clipping
     node tools/library.mjs             build the library for a player: dist/library with index.json, engine.js and one file per song
     node tools/song-check.mjs songs/<album>/<song>.js [--score 0-32]  what ears would tell a composer: clashes, balance, shape, tone
+    node tools/tune-check.mjs songs/<album>/<song>.js  sung notes that are not in the chord, and the singer's range
     tools/song-mp3.sh songs/<album>/<song>.js  a song of the library as an mp3
     node --test test/library.test.js test/stream.test.js   the rules every song obeys (ALBUM=name for one album); streaming and jumping
     tools/peaks.sh                     set how loud each tune plays so that none of them clips (tools/trim.json). Run it after changing a sound

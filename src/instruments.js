@@ -116,12 +116,13 @@ export function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, s
     const vr = lerp(vibHz[0], vibHz[1], r()), vd = vib * (.6 + .8 * r()); add(vr, vd * .75); add(vr + .5, vd * .35); add(vr - .5, vd * .35); add(.5, drift); add(1.25, drift * .7); add(2.5, drift * .4);
     const am = [TAU * Math.round(lerp(1, 4, r())) / L, TAU * Math.round(lerp(5, 11, r())) / L, r() * TAU, r() * TAU];
     const pan = clamp(.5 + ((k + .5) / voices - .5) * width, .04, .96), gl = Math.sqrt(1 - pan), gr = Math.sqrt(pan), t0 = r() * .05, at = attack * (.7 + .6 * r()), p0 = r();
-    const N = wob.length;
-    for (let i = 0; i < n; i++) {
-      const t = i / SR - t0; if (t <= 0) continue; const e = i >= A ? 1 : 1 - Math.exp(-4 * (t / at) ** 1.5), b = e * e;
-      let p = p0 + cyc * i / L; for (let j = 0; j < N; j++) { const w = wob[j]; p += w[1] * Math.sin(w[0] * i + w[2]); }
-      p = (p - Math.floor(p)) * M; const q = p | 0, u = p - q, s = (full[q] + (full[q + 1] - full[q]) * u) * b + (dull[q] + (dull[q + 1] - dull[q]) * u) * (1 - b);
-      const y = s * e * (1 + .13 * Math.sin(am[0] * i + am[2]) + .09 * Math.sin(am[1] * i + am[3])); l[i] += y * gl; R[i] += y * gr;
+    // eight slow sines, as pointers that turn a little with every sample: computing the sines themselves took most of the time of a whole song
+    const N = 8, all = [...wob, [am[0], .13, am[2]], [am[1], .09, am[3]]], first = Math.floor(t0 * SR) + 1, si = new Float64Array(N), co = new Float64Array(N), sw = new Float64Array(N), cw = new Float64Array(N), deep = new Float64Array(N); all.forEach(([w, a, q], j) => { si[j] = Math.sin(w * first + q); co[j] = Math.cos(w * first + q); sw[j] = Math.sin(w); cw[j] = Math.cos(w); deep[j] = a; });
+    for (let i = first; i < n; i++) {
+      let e = 1; if (i < A) { const t = (i / SR - t0) / at; e = 1 - Math.exp(-4 * t * Math.sqrt(t)); } const b = e * e;
+      let p = p0 + cyc * i / L; for (let j = 0; j < 6; j++) { const x = si[j], y = co[j]; p += deep[j] * x; si[j] = x * cw[j] + y * sw[j]; co[j] = y * cw[j] - x * sw[j]; } const x6 = si[6], x7 = si[7], m = 1 + deep[6] * x6 + deep[7] * x7; si[6] = x6 * cw[6] + co[6] * sw[6]; co[6] = co[6] * cw[6] - x6 * sw[6]; si[7] = x7 * cw[7] + co[7] * sw[7]; co[7] = co[7] * cw[7] - x7 * sw[7];
+      p = (p - Math.floor(p)) * M; const q = p | 0, u = p - q; let s = full[q] + (full[q + 1] - full[q]) * u; if (b < 1) s = s * b + (dull[q] + (dull[q + 1] - dull[q]) * u) * (1 - b);
+      const y = s * e * m; l[i] += y * gl; R[i] += y * gr;
     }
   }
   if (breath) for (const o of [l, R]) {                                                // looped noise: filter two copies and keep the second, so its ends meet

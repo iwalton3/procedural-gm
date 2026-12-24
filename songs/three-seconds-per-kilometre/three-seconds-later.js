@@ -1,5 +1,6 @@
-import { sheet, key, keys } from '../../src/score.js';
-import { verse, sung } from '../../songs/imaginary-singer/sung.mjs';
+import { keys } from '../../src/score.js';
+import { verse, sung } from '../imaginary-singer/sung.mjs';
+import { studio, parse, below, during } from './studio.mjs';
 export const TITLE = '三秒後の雷鳴 (Thunder, Three Seconds Later)', LANG = 'ja', VOICE = 'clear', BPM = 140, BAR = 4, BEATS = 224, WET = 1.1, VOX = 1.25, BAND = .5;
 export const ABOUT = 'Count the seconds between the lightning and the thunder, and you know how far away somebody is.';
 
@@ -37,11 +38,9 @@ const bars = (at, text, up = 0) => text.trim().split(/\s+/).flatMap((w, i) => w.
 const RIFF = 'Bm G D A', CHORUS = 'G A F#m7 Bm Em7 F#m7 G+A Bm', C = {
   riff: [...bars(S0.intro, RIFF), ...bars(S0.riff, RIFF)], verse: bars(S0.verse, 'Bm9 Bm9 Gx Gx+A Em9 F#m7 Gx F#s+F#'), build: bars(S0.build, 'Em7 F#m7 G+A F#'), first: bars(S0.first, CHORUS), solo: bars(S0.solo, RIFF), quiet: bars(S0.quiet, 'G A F#m7 G#s+G#'),
   last: bars(S0.last, CHORUS, UP), second: bars(S0.second, 'G A F#m7 Bm Em7 F#m7 G+A Gx', UP), tag: bars(S0.tag, 'Em7', UP), end: bars(S0.end, 'Bm9', UP) };
-const all = Object.values(C).flat(), at = b => all.findLast(c => c.t <= b + 1e-6);
+const all = Object.values(C).flat(), at = b => during(all, b);
 
-/** The second singer: a third or so under the tune, on a note of the chord whenever the note is long enough to notice. */
-const SCALE = [2, 4, 6, 7, 9, 11, 1];
-const under = (words, up) => words.map(w => { const c = at(w.t), k = w.key + 12 - LOW, deg = d => SCALE.includes(((k - d - up) % 12 + 12) % 12), fits = [3, 4, 5, 7, 8].filter(d => c.tones.some(x => ((x - (k - d)) % 12 + 12) % 12 === 0));return { ...w, key: w.key - (w.d >= .75 && fits.length ? fits[0] : [3, 4].find(deg) ?? 5), vel: w.vel * .95 }; });
+const under = (words, up) => below(words, all, { low: LOW, up, scale: [2, 4, 6, 7, 9, 11, 1] });
 const part = (a, b) => lyrics().filter(w => w.t >= a && w.t < b);
 export const harmony = () => [...under(part(S0.first + 16, S0.solo), 0), ...under(part(S0.last, S0.tag), UP)];
 export const DOUBLE = [{ from: S0.first, to: S0.solo, gain: -13, seat: -.85, seed: 41 }, { from: S0.first, to: S0.solo, gain: -13, seat: .85, seed: 57 }, { from: S0.last, to: S0.tag, gain: -12, seat: -.9, seed: 42 }, { from: S0.last, to: S0.tag, gain: -12, seat: .9, seed: 58 }, { of: 'harmony', from: S0.last, to: S0.tag, gain: -9.5, seat: -.6, seed: 71 }, { of: 'harmony', from: S0.last, to: S0.tag, gain: -9.5, seat: .6, seed: 83 }];
@@ -56,31 +55,12 @@ export const FX = {
 
 const HOOK = ['F#5:3 D5:3 B4:2 F#5:3 E5:3 D5:2', 'E5:3 D5:3 A4:2 D5:6 C#5:2', 'F#5:3 D5:3 A4:2 A5:3 G5:3 F#5:2', 'E5:3 F#5:3 C#5:2 E5:6 r:2'], TURN = 'E5:3 F#5:3 A5:2 C#6:3 B5:3 A5:2';
 const SOLO = 'F#5:3 B5:3 A5:2 F#5:2 E5:2 D5:2 E5:2 D5:2 B4:2 D5:2 G5:4 F#5:2 E5:1 D5:1 B4:2 r:1 A4:1 D5:2 F#5:2 A5:6 B5:2 A5:2 C#6:3 B5:3 A5:2 E5:2 F#5:1 E5:1 C#5:4', OVER = 'r:2 C#5:2 F#5:4 E5:8 r:2 A4:2 C#5:2 E5:4 F#5:6';
-const HIT = { 35: 104, 36: 118, 38: 112, 40: 108, 39: 100, 42: 98, 44: 100, 46: 112, 49: 114, 51: 96, 53: 92, 54: 88, 55: 92, 57: 120, 37: 88, 47: 100, 45: 104, 41: 110, 52: 90 }, HOW = { X: 1.05, x: .92, o: .68, '-': .48 };
 
 export function song() {
-  const S = sheet(3), put = (ch, t, d, k, vel, o) => S.N.push({ ch, t, d, key: ch === 'dance' || ch === 'gust' || ch === 'hands' ? k : k + LOW, vel: Math.round(Math.min(127, vel)), ...o, ...(o?.line && { line: o.line.map(([a, b, q, v]) => [a, b, q + LOW, v]) }) });
-  const parse = (text, unit) => { let t = 0; return text.trim().split(/\s+/).flatMap(w => { const [p, d] = w.split(':'), n = { t, d: d * unit, key: p === 'r' ? null : key(p) }; t += d * unit; return p === 'r' ? [] : [n]; }); };
-  /** A pattern for each drum, a letter for each sixteenth. */
-  const beat = (from, times, kit, vel = 1) => { for (const [k, text] of Object.entries(kit)) { const p = text.replace(/[ |]/g, ''); for (let n = 0; n < times; n++) [...p].forEach((c, i) => c !== '.' && put('dance', from + (n * p.length + i) / 4, .1, +k, HIT[k] * HOW[c] * vel)); } };
-  /** Notes of a sliding synth, as one phrase per call. joined: which notes slide into the next. */
-  const slide = (ch, from, notes, vel, joined = () => true) => { const N = notes.filter(n => n.key !== null); let run = []; const flush = () => { if (run.length) { const a = run[0].t; put(ch, from + a, run.at(-1).t + run.at(-1).d - a, run[0].key, vel, { line: run.map((n, i) => [+(n.t - a).toFixed(4), i < run.length - 1 && joined(n, i) ? +(run[i + 1].t - n.t).toFixed(4) : n.d * .8, n.key, Math.round(n.vel ?? vel)]) }); run = []; } }; for (const n of N) { if (run.length && n.t - run[0].t > 7.9) flush(); run.push(n); } flush(); };
+  const { S, put, beat, percuss, slide, pads, hammers, sparkle, keysOf, stab, guitars, rolling, arps, rise, fall, back, land } = studio({ seed: 3, bpm: BPM, low: LOW });
 
   const hook = (from, up, vel, turn, high = true) => HOOK.forEach((h, i) => parse(turn && i === 3 ? TURN : h, .25).forEach(n => { put('hyper', from + i * 4 + n.t, n.d * .9, n.key + up, vel); if (high) put('hyper', from + i * 4 + n.t, n.d * .85, n.key + up - 12, vel - 12); }));
-  const pads = (list, vel, ch = 'halo') => list.forEach(c => c.tones.forEach((k, i) => { put('supersaw', c.t, c.d + .02, k, vel); put(ch, c.t, c.d + .02, k + (i === 1 ? 12 : 0), vel + 6); }));
-  /** Two hammers going round the chord, the motif of the song: high, low, and always coming back to one note. */
-  const hammers = (list, vel, up = 12, every = 1) => list.forEach(c => { const T = [...c.tones, ...c.tones.map(k => k + 12)], O = [4, 2, 3, 2, 5, 2, 3, 4]; for (let i = 0; i < c.d * 4; i++) { const n = Math.round(c.t * 4 + i); if (n % every) continue; let k = T[O[n % 8]] + up; while (k > 88) k -= 12; put('dulcimer', c.t + i / 4 + (n % 2 ? .008 : 0), .25, k, vel * (n % 4 === 0 ? 1.1 : n % 2 ? .78 : .92)); } });
-  const sparkle = (list, vel, at = [.5, 1.75, 3]) => list.forEach((c, j) => at.filter(a => a < c.d).forEach((a, i) => put('crystal', c.t + a, .5, c.tones[(i + j) % 4] + 24, vel - i * 8)));
-  const percuss = (from, times, kit, vel = 1) => { const V = { 54: 92, 60: 96, 61: 98, 62: 96, 63: 104, 64: 106, 65: 104, 66: 104, 70: 90, 75: 90, 81: 84, 82: 90 }; for (const [k, text] of Object.entries(kit)) { const p = text.replace(/[ |]/g, ''); for (let n = 0; n < times; n++) [...p].forEach((c, i) => c !== '.' && put('hands', from + (n * p.length + i) / 4, .1, +k, V[k] * HOW[c] * vel)); } };
-  const keysOf = (list, vel, hits = [0, .75, 1.5, 2.5, 3.25]) => list.forEach(c => hits.filter(h => h < c.d).forEach((h, i) => [c.bass + 24, ...c.tones.map(k => k + 12)].forEach(k => put('piano', c.t + h, .55, k, vel - (i % 2 ? 10 : 0)))));
-  const stab = (t, c, vel = 108) => c.tones.forEach(k => put('brass', t, .4, k + 12, vel));
-  /** Power chords from both sides, played twice, as in a studio. */
-  const guitars = (list, how, vel = 112) => list.forEach(c => [-.85, .85].forEach((seat, s) => { let r = c.bass + 12; while (r > 47) r -= 12; while (r < 38) r += 12; const late = s ? .022 : .004, both = (t, d, v, tones) => tones.forEach((q, i) => put('crunch', c.t + t + late + i * .006, d, r + q, v, { seat }));
-    if (how === 'long') both(0, c.d * .97, vel, [0, 7, 12]); else for (let t = 0; t < c.d; t += .5) { const hit = how.includes(t % 4); both(t, hit ? .7 : .34, hit ? vel : 62, hit ? [0, 7, 12] : [0, 7]); } }));
-  const rolling = (list, vel) => list.forEach(c => { for (let t = 0; t < c.d; t += .25) { const i = Math.round(t * 4) % 4; if (i) put('synbass', c.t + t, .2, c.bass + (c.bass < 31 ? 12 : 0) + (i === 3 ? 12 : 0), vel - (i === 1 ? 14 : 0)); } });
-  const ORDER = [0, 2, 1, 3, 2, 4, 3, 5], arps = (list, vel, up = 12) => list.forEach(c => { const T = [...c.tones, ...c.tones.map(k => k + 12)]; for (let i = 0; i < c.d * 4; i++) { const n = Math.round(c.t * 4 + i); put('pluck', c.t + i / 4, .22, T[ORDER[n % 8]] + up, vel * (n % 4 === 0 ? 1.08 : n % 2 ? .82 : .95)); } });
   const FLOOR = { 36: 'X...X...X...X...', 38: '....X.......X...', 39: '....x.......x...', 46: '..x...x...x...x.', 42: 'x-.-x-.-x-.-x-.-' }, HANDS = { 54: '--x---x---x---x-'.repeat(4), 63: '................'.repeat(3) + '........x.x.....', 64: '................'.repeat(3) + '............xx.x' };
-  const rise = (from, d, vel) => put('gust', from, d, 60, vel, { swell: [-24, 0] }), fall = (from, d, vel) => put('gust', from, d, 60, vel, { swell: [0, -30] }), back = b => put('dance', b - 1.8 * BPM / 60, .1, 55, 100), land = b => { put('dance', b, .1, 57, 122); put('dance', b, .1, 49, 108); };
 
   // the hook behind a closed filter, opening
   hook(S0.intro, 0, 96, false, false); HOOK.slice(0, 4).forEach((h, i) => parse(h, .25).forEach(n => put('dulcimer', S0.intro + i * 4 + n.t, n.d, n.key + 12, 76 + i * 7))); C.riff.slice(0, 4).forEach(c => c.tones.forEach(k => put('fantasy', c.t, c.d + .02, k + 12, 62))); arps(C.riff.slice(2, 4), 70); put('hands', S0.riff - 3.8, .1, 85, 70); beat(S0.intro + 8, 1, { 36: 'x...x...x...x...|x...x...x.......', 42: '................|x.x.x.x.x.x.xxxx' }, .8); rise(S0.intro, 15.5, 100); back(S0.riff);
@@ -105,10 +85,10 @@ export function song() {
   // last chorus, a tone higher
   chorus(S0.last, C.last, true); chorus(S0.second, C.second, true); for (const b of [S0.last, S0.second]) slide('wire', b, parse(OVER, .5).map(n => ({ ...n, key: n.key + UP + 12 })), 84);
   // end: the count with nobody else in the room, then the thunder
-  hookEnd(put, parse); guitars(C.tag, [0, 1.5, 3]); rolling(C.tag, 112); pads(C.tag, 86); beat(S0.tag, 1, FLOOR); beat(S0.count, 1, { 37: 'x...x...x.......' });
+  hookEnd(put); guitars(C.tag, [0, 1.5, 3]); rolling(C.tag, 112); pads(C.tag, 86); beat(S0.tag, 1, FLOOR); beat(S0.count, 1, { 37: 'x...x...x.......' });
   land(S0.end); put('hands', S0.end + 1, .1, 84, 72); C.end.forEach(c => { [0, 1, 2, 3, 4, 5].forEach(i => put('dulcimer', c.t + i * .5, 3, [...c.tones, ...c.tones.map(k => k + 12)][i] + 12, 108 - i * 9));  c.tones.forEach(k => put('supersaw', c.t, 8, k, 92, { swell: [0, -30] })); [-.85, .85].forEach((seat, s) => [0, 7, 12].forEach(q => put('crunch', c.t + s * .02, 9, 37 + q, 118, { seat, swell: [0, -26] }))); put('synbass', c.t, 2, c.bass, 116); put('hyper', c.t, 7, c.tones[0] + 24, 100, { swell: [0, -34] }); put('hyper', c.t, 7, c.tones[3] + 12, 100, { swell: [0, -34] }); });
   return S.done();
 }
 /** The nearest note of the chord, unless it is the bass note already. */
 function near(k, tones, keep) { if (keep) return k; return [0, 1, -1, 2, -2, 3, -3].map(d => k + d).find(x => tones.some(y => (y - x) % 12 === 0)) ?? k; }
-function hookEnd(put, parse) { parse(HOOK[0], .25).forEach(n => { put('hyper', S0.tag + n.t, n.d * .9, n.key + UP, 114); put('hyper', S0.tag + n.t, n.d * .85, n.key + UP - 12, 102); }); }
+function hookEnd(put) { parse(HOOK[0], .25).forEach(n => { put('hyper', S0.tag + n.t, n.d * .9, n.key + UP, 114); put('hyper', S0.tag + n.t, n.d * .85, n.key + UP - 12, 102); }); }

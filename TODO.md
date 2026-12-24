@@ -23,7 +23,7 @@ that everything runs in the browser and people can demo the application off a st
 - [x] `songs/<album>/` with `album.json`, `tools/library.mjs` (builds `dist/library`), `tools/song-check.mjs`, `docs/COMPOSING.md`, `test/library.test.js`
 - [x] Eleven albums, 93 songs, 4.5 hours (2026-12-24), written by nine subagents, all committed. Nobody has heard them: they wait for Izzie's ears, and
       so do the six new instruments, the trombone first. 24 borrowed pieces checked against the licence on their Mutopia pages.
-- [x] Computing: 12% of real time on average, 27% at worst (`tools/effort.mjs`). On a machine 4 times slower, 90% need under 4 s of head start; March of
+- [x] Computing: 12% of real time on average, 27% at worst (`tools/effort.mjs`), measured before the pads were made 2.7 times faster. On a machine 4 times slower, 90% need under 4 s of head start; March of
       the Priests and the New World Largo need 25 to 30 s
 - [x] The demo of mrepo-web, on branch `static-demo` in the worktree `/working/mrepo-web-demo`, NOT pushed. `demo/README.md` there explains it. Its tests:
       `tests/demo/site.js` (needs NODE_PATH=/working/mrepo-web/tests/node_modules) and `tests/demo-backend.test.js`. A copy to open by hand:
@@ -39,6 +39,8 @@ that everything runs in the browser and people can demo the application off a st
 - [x] Izzie on a speaker system, 2026-12-24: piano "so good", percussion, flutes, harps and mallets liked; violins too metallic and voices too buzzy. Both fixed,
       heard and approved ("The violin is so much better now!", voices "more like vocaloid"). In the artifact and in the local demo build
 - [x] The easy listening album asked for the same day: `songs/soft-furnishings/`, 8 songs, in the library (12 albums, 101 songs) and the local demo build. Izzie has not judged it yet
+- [x] The dance-pop album is in the library (13 albums, 109 songs, 322 minutes) and in the local demo build; site test 12 of 12, backend 37 of 37
+- [x] Asked 2026-12-24: the song that waits for a late next one is silent, and goes round at 5% only on a phone or tablet in the background. `static-demo` 892e9b7, not pushed
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 

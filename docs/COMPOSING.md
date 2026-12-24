@@ -31,7 +31,7 @@ Use it on long `strings` and `choir` chords. Constant loudness is the first thin
 
 | kind | names |
 |---|---|
-| soloists, only through `solo` or `section` | `violin` 55-100, `viola` 48-88, `cello` 36-81, `bass` (double bass) 24-67, `flute` 59-96, `oboe` 58-91, `clarinet` 50-94, `bassoon` 34-74, `trumpet` 52-86, `horn` 34-77, `trombone` 40-74 |
+| soloists, only through `solo` or `section` | `violin` 55-100, `viola` 48-88, `cello` 36-81, `bass` (double bass) 24-67, `flute` 59-96, `oboe` 58-91, `clarinet` 49-94, `bassoon` 34-74, `trumpet` 52-86, `horn` 34-77, `trombone` 40-74 |
 | played note by note, acoustic | `grand` (tone follows strength: use the whole range 25-120), `guitar` (nylon), `harp`, `pizz` (plucked section), `marimba`, `vibes`, `glock` 72-108, `timpani` 36-60, `upright` (jazz bass) 26-60, `strings` and `choir` (soft-edged pads: slow chords only) |
 | machines | `epiano`, `organ`, `synbass`, `square` (lead), `supersaw` (pad, chords), `piano` (the old, plainer one) |
 | drums, by General MIDI key | `acoustic` (a real kit in a room), `drums` (drum machine). 36 kick, 37 stick, 38 snare, 42 closed hat, 46 open hat, 49 crash, 51 ride, 53 bell, 41 43 45 47 48 50 toms, 39 clap, 54 tambourine, 56 cowbell. `drummer(seed, bpm)` from `src/kit.js` gives human timing |

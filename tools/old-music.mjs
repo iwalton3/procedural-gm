@@ -31,7 +31,7 @@ export function curve(text) {
 }
 /** '1 5 9-33/8' -> [1, 5, 9, 17, 25, 33] */
 export const bars = text => typeof text !== 'string' ? text : text.trim().split(/\s+/).flatMap(w => { const m = w.match(/^([\d.]+)-([\d.]+)\/([\d.]+)$/); if (!m) return [+w]; const out = []; for (let b = +m[1]; b <= +m[2] + 1e-6; b += +m[3]) out.push(b); return out; });
-/** The same marks some bars later, for a repeat. by: bars to add. scale: strength added to every number that is a loudness or a tempo. */
+/** The same marks `by` bars later, for a repeat. more: added to every value, so that the second time is louder or softer. */
 export const later = (text, by, more = 0) => ' ' + text.trim().split(/\s+/).map((w, i) => i % 2 ? isNaN(w) ? more && MARK[w] ? MARK[w] + more : w : +w + more : +(+w + by).toFixed(4)).join(' ') + ' ';
 /** Where bars begin, in quarter notes. meters: [[bar, quarters per bar], ...] when it changes. */
 export function ruler({ bar = 4, pickup = 0, meters } = {}) {
@@ -63,7 +63,7 @@ export const played = [];
 // ---- a pianist
 /** P: { midi, right, left: track numbers, fix(notes, R) corrects the file, form puts its beats in playing order, bar, pickup, meters, bpm, seed, tempo, phrases, rubato, holds, breaths, level, arc,
  *  part(n) -> name in parts: { up: dB, lead: seconds early, ring: 'pedal' | 'legato' | 'key' }, pedal(bar, notes) -> beats in the bar where it changes (none: it stays down), or null for no pedal, or 'file' to follow the marks in it,
- *  touch(n) -> share of the written length, or nothing, ring(n) -> another way to let go for this note, rolls: bars whose chord is spread, spread: seconds between its notes }
+ *  touch(n) -> share of the written length, or nothing, beat(n) and accent(n) -> strength added, lead: seconds of silence first, hang: seconds the last chord is held longer, ring(n) -> another way to let go for this note, rolls: bars whose chord is spread, spread: seconds between its notes }
  *  A note knows its hand (0 right, 1 left), top and low (nothing in that hand sounds above or below it), mates (struck with it), bar, pos (quarters into the bar), and secs. */
 export function pianist(P) {
   const M = readMidi(P.midi), r = rng(P.seed || 1), wob = a => (r() + r() - 1) * a, R = ruler(P); let N = [[P.right, 0], [P.left, 1]].flatMap(([list, hand]) => [list].flat().flatMap((i, voice) => M.tracks[i].notes.map(n => ({ ...n, hand, voice })))); N.sort((a, b) => a.t - b.t || a.key - b.key); P.fix?.(N, R); N = arrange(N, P.form);
@@ -108,7 +108,8 @@ export function players(notes, max = 2) {
  *  A part: { track (one or several), ch, desks (1 is a soloist), seat, wide, db (louder or softer than the level, a number or a curve), up (semitones), only(n) -> keep this note, lines (players on the staff),
  *  touch(n) -> share of the written length, nothing for joined, accent(n) -> strength added, breaths: more bars where it breathes }. Notes know bar, pos, secs, next and prev. */
 export function orchestra(P) {
-  const M = readMidi(P.midi), r = rng(P.seed || 1), wob = a => (r() + r() - 1) * a, R = ruler(P), T = M.tracks.map(t => t.notes.sort((a, b) => a.t - b.t || a.key - b.key)); P.fix?.(T, R); const tracks = T.map(N => arrange(N, P.form)), end = P.end ? R.beat(P.end) : Math.max(...tracks.flat().map(n => n.t + n.d));
+  const M = readMidi(P.midi), r = rng(P.seed || 1), wob = a => (r() + r() - 1) * a, R = ruler(P), T = M.tracks.map(t => t.notes.sort((a, b) => a.t - b.t || a.key - b.key)); if (P.marked) for (const N of T) { const known = N.filter(n => n.vel !== 90); if (known.length) for (const n of N) if (n.vel === 90) n.vel = known.reduce((a, b) => Math.abs(b.t - n.t) + (b.t > n.t ? .5 : 0) < Math.abs(a.t - n.t) + (a.t > n.t ? .5 : 0) ? b : a).vel; }   // 90 means that LilyPond lost track of the marks
+  P.fix?.(T, R); const tracks = T.map(N => arrange(N, P.form)), end = P.end ? R.beat(P.end) : Math.max(...tracks.flat().map(n => n.t + n.d));
   const phrases = bars(P.phrases || [1]), PB = phrases.map(R.beat), w = clock({ R, end, tempo: P.tempo, phrases, rubato: P.rubato ?? .02, holds: P.holds, breaths: P.breaths }), level = curve(P.level), out = [], raw = [], t0 = P.lead ?? .4, k = P.bpm / 60, f = x => +(x * k).toFixed(3);
   for (const [pi, part] of P.parts.entries()) {
     const db = typeof part.db === 'string' ? curve(part.db) : () => part.db || 0, name = part.name || part.ch, own = [...PB, ...bars(part.breaths || []).map(R.beat)].sort((a, b) => a - b), N = [part.track].flat().flatMap(i => tracks[i]).map(n => ({ ...n, key: n.key + (part.up || 0), bar: Math.floor(R.bar(n.t) + 1e-4) })); for (const n of N) { n.pos = n.t - R.beat(n.bar); n.secs = w(n.t + n.d, true) - w(n.t); }
@@ -120,7 +121,7 @@ export function orchestra(P) {
       // rests and phrase marks divide a line first; whatever is still too long for one bow or breath is cut again below, by every player somewhere else
       const runs = []; for (const n of L) { const p = n.prev, mark = p && phraseAt(own, n.t) !== phraseAt(own, p.t); if (!p || mark || w(n.t) - w(p.t + p.d, true) > .45) runs.push([]); runs.at(-1).push(n); n.fresh = mark; }
       for (let d = 0; d < desks; d++) {
-        const seat = +clamp((part.seat || 0) + (desks > 1 ? (d / (desks - 1) - .5) * (part.wide ?? .32) : li * .08), -1, 1).toFixed(2), late = .008 + r() * (desks > 1 ? .03 : .008), limit = desks > 1 ? 8 + r() * 4 : 11.5;
+        const seat = +clamp((part.seat || 0) + (desks > 1 ? (d / (desks - 1) - .5) * (part.wide ?? .32) : li * .08), -1, 1).toFixed(2), late = .008 + r() * (desks > 1 ? .03 : .008), limit = desks > 1 ? 5 + r() * 3.5 : 11.5;
         const cut = q => { const a = w(q[0].t), z = w(q.at(-1).t + q.at(-1).d, true); if (z - a <= limit || q.length < 2) return [q]; let best = 1, top = -1e9; for (let i = 1; i < q.length; i++) { const at = w(q[i].t), gap = at - w(q[i - 1].t + q[i - 1].d, true), side = Math.min(at - a, z - at); const score = Math.min(3, q[i - 1].secs) + gap * 4 + Math.min(side, 4) * .9 + (q[i].pos < .02 ? .8 : 0) + r() * (desks > 1 ? 1.5 : 0); if (score > top) { top = score; best = i; } } return [...cut(q.slice(0, best)), ...cut(q.slice(best))]; };
         for (const run of runs) for (const q of cut(run)) {
           const s0 = w(q[0].t), notes = q.map((n, i) => { const nx = q[i + 1], share = part.touch?.(n), s = w(n.t) + (i ? wob(Math.min(.012, n.secs * .08)) : 0), stop = w(n.t + n.d, true), e = share === undefined ? nx ? Math.min(stop, w(nx.t)) : n.next && w(n.next.t) - stop < .1 ? stop - Math.min(.14, n.secs * .1) : stop - Math.min(.05, n.secs * .06) : s + (stop - s) * share; return [s, e, n.key, Math.round(clamp((strength(n) + (n.key - mid) * .3 + wob(3)) * 10 ** ((each - (d ? .4 : 0) - (li ? .6 : 0)) / 40), 20, 126)), share === undefined && nx && w(nx.t) - stop < .03]; });

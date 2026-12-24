@@ -41,9 +41,12 @@ that everything runs in the browser and people can demo the application off a st
       - Stream addresses may end in `?s=...`; `demo/worker.js` already ignores that
       - Never answer 'NotAuthenticated' unless the visitor is meant to look signed out
       - Record the server's answers again (`tests/harness/record-demo-api.js`) and run both demo tests
+- [x] Izzie on a speaker system, 2026-12-24: piano "so good", percussion, flutes, harps and mallets liked; violins too metallic and voices too buzzy. Both fixed,
+      heard and approved ("The violin is so much better now!", voices "more like vocaloid"). In the artifact and in the local demo build
+- [ ] An easy listening album, asked for the same day: `songs/soft-furnishings/`, being written. Then build the library and the demo again
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
 ## Updating the artifact
 `publish_files` with slug 4a939b44-24fc-46d3-b3c6-bdc05dc62570, `shared_live: "public"`, `artifact_title: "Procedural sound module"`.
-Run `get_artifact` first; if the live version differs from the last one we saved (1798130914-0a2a), read it before replacing.
+Run `get_artifact` first; if the live version differs from the last one we saved (1798141951-1830), read it before replacing.

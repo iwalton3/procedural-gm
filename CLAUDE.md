@@ -74,6 +74,7 @@ page holds no names or local paths first.
   and fixed the same day, and Izzie confirmed: "all the issues are gone and the orchestra and piano sound true to life".
 - viola, bass, bassoon, trombone, upright and vibes came later (2026-12-24) and Izzie has not judged them. Closer to the Iowa recordings than the approved
   violin and cello are, except that the upright's knock is weak and the vibes ring as long as Iowa's do with the motor off.
+- Bowed strings and voices got a ringing body on 2026-12-24 (`body()` in `dsp.js`), approved by Izzie the same day.
 - The drum machine is meant to sound like one: leave it alone. The acoustic kit is within 1 to 4 dB of
   a real kit, except the kick and snare, which are brighter on purpose.
 - All five voices now carry real voice up to 14 kHz, with breath 10 to 16 dB under it as in real singers.

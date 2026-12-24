@@ -76,7 +76,14 @@ a synth solo, a last chorus in a higher key. Voice: clear, bright, straight tone
 - Also `hollow` (the dip near 5 kHz), more breath and less tone in the treble, pitch habits from a Japanese singer (JSUT-song in `refs/jsut-song`: personal use, no redistribution, measured only).
 - `src/station.js`: `dulcimer`, `halo`, `fantasy`, `crystal`, `brass`, and the `hands` kit (tambourine, shaker, congas, timbales, bar chimes 84/85). The song is rearranged with them.
 - Listening page (private): https://claude.ai/artifact/5TDwQMCiz6NN7Ksyh71Z4w. Its sources and `clips.mjs` are in `dist/listening/` of the main folder.
-Next: Izzie's answers from that page decide. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
+
+**Round 3 (17:05).** Answers: the smaller, lighter singer is "by far the best" (now `clear`); noise was "band limited/buzzy", "air leaking out of a small tube". `idol` with the drift wins: adopt `stir`, `hum`, the short `chest`, `life: .7`
+(waits for the air question below). `natural`: still a vocoder in both versions. Halo pad, bell pad, sparkle, hyper and the scene: approved. Dulcimer needs more harp pluck and less synth. Brass is too flanged.
+Percussion: the instruments are good, the arrangements are not. The new chorus sound is the stereotypical one, but the first version also fits some tracks: keep both colours for an album.
+- `open` and `hush`: hisses from 400 Hz to 16 kHz, breaths with a body, by `tools/noise.py` (Japanese singer). Hisses were 11 dB too loud.
+- Trials in `station.js`: `dulcimer2`-`4`, `brass2`, `brass3`. Remove the losers from `BANK` after the choice.
+- The listening page now holds round two; sources in `dist/listening/round2/`.
+Next: Izzie's answers. Then rename the winning dulcimer and brass, update `idol`, rebuild the percussion of the song, and only then an album. Then an album, `docs/COMPOSING.md` for the new sounds, merge, a button for `clear` on the page.
 
 **Order**: effects in `stream.js` with tests -> new synths -> the voice -> one 90-second song as proof -> mp3 to Izzie -> only then an album.
 

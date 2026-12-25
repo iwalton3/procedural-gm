@@ -24,6 +24,7 @@
 | `src/sf2.js` | SoundFont writer |
 | `src/page.html`, `src/song.js` | the page and demo tune |
 | `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
+| `listening/` | the blind listening rounds that settled the singer and the studio sounds, and how to make another |
 | `songs/<album>/` | the library: `album.json` and one module per song. How to write one is in `docs/COMPOSING.md` |
 
     tools/all.sh [name...]             render and score against the references (spectrograms land in out/)
@@ -59,6 +60,14 @@
     node --test test/solo.test.js      phrases: right notes, no gaps in a slur, repeats separated.  test/tunes.test.js: nobody is given a note they don't have
     node --test test/kit.test.js       what makes the kit acoustic: attack, swell, rattle, timing
     python3 tools/balance.py           loudness of each part next to other soundfonts
+    node tools/compare-engine.mjs <older version> <song.js ...>  a change that must not be heard: largest difference and time of whole songs
+    node tools/ab.mjs <older version> <song.js> <from> <secs>    a change that should be heard: before and after in one mp3, equally loud
+    node tools/profile.mjs <song.js>   where the computing time of a song goes. tools/effort.mjs says how much it is
+    node tools/lyrics.mjs <song.js>    the words with their translation, to proofread
+    node tools/credits.mjs             the licences of the borrowed pieces against their source pages
+    node tools/voice-only.mjs <song.js> <out.wav> [voice] [settings]  the singer alone, to feed these:
+                                       tools/phrases.py (phrasing), locked.py (vocoder), noise.py (hiss), fry.py (creak), breaths.py, brighter.py
+    node tools/pop.mjs                 vowels that burst after M and N. node tools/colour.mjs <instrument>: a dip that makes notes say a vowel
 
 References are not included. `tools/make_refs.py` renders them from FluidR3 and SGM with FluidSynth. The real-instrument
 recordings in `refs/iowa` come from the University of Iowa Musical Instrument Samples. They are measured, never shipped.

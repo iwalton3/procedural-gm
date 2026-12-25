@@ -1,0 +1,6 @@
+// node tools/compare-engine.mjs <folder with the older src/> <song.js ...> [--secs 40]   the same songs through two versions of src/: the largest difference, and the time each takes.
+// For changes that must not be heard. An older version: git worktree add /some/folder <commit>, or cp -r src /some/folder/src before you start. -120 dB and less is rounding.
+import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { load } from './songdata.mjs'; import * as now from '../src/stream.js';
+const args = process.argv.slice(2), at = args.indexOf('--secs'), secs = at > 0 ? +args.splice(at, 2)[1] : 40, old = await import(pathToFileURL(path.resolve(args.shift(), 'src/stream.js')));
+for (const f of args) { const run = async M => { const s = new M.Stream(await load(path.resolve(f))), t = performance.now(), o = s.read(secs * 44100); return [o, (performance.now() - t) / 1000]; }, [a, t1] = await run(old), [b, t2] = await run(now); let d = 0, p = 0;
+  for (const c of [0, 1]) for (let i = 0; i < a[c].length; i++) { d = Math.max(d, Math.abs(a[c][i] - b[c][i])); p = Math.max(p, Math.abs(a[c][i])); } console.log(`${path.basename(f)}: ${d ? (20 * Math.log10(d / p)).toFixed(0) + ' dB' : 'identical'}, ${t1.toFixed(1)} s -> ${t2.toFixed(1)} s`); }

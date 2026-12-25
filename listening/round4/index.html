@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Singer and sound test</title>
+<meta name="claude:search" content="A blind listening test for a synthetic singer , computed from formulas. The listener switches between three versions of the same lines while they play, picks a favourite and copies the answers. It looks like the front panel of a silver music workstation with a blue display. Also: A/B test, audio comparison.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#cbc8c1,#1f2224);--panel:light-dark(#dedcd6,#2b2f32);--ink:light-dark(#17191a,#eceae5);--soft:light-dark(#4b4d4d,#b3b3ae);--line:light-dark(#a5a29a,#454a4d);--key:light-dark(#f3f1ec,#3a3f43);--led:light-dark(#c8320c,#ff6a3d);--lcd:#b9e4ee;--lcdink:#0b2c4d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,"Segoe UI",sans-serif;overflow-x:clip}
+main,header{max-width:1080px;margin:auto;padding:0 max(16px,4vw)}
+header{padding-top:clamp(24px,4vw,48px)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:600}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,3vw,28px);margin:20px 0;box-shadow:inset 0 1px 0 light-dark(#fff,#4a5054),0 2px 0 var(--line)}
+.lcd{position:relative;background:var(--lcd);color:var(--lcdink);border-radius:5px;border:3px solid #15181a;margin:14px 0;overflow:hidden}
+.lcd canvas{display:block;width:100%;height:clamp(110px,18vw,170px);cursor:pointer}
+.lcd b{position:absolute;left:12px;top:8px;font-size:20px;font-weight:600}
+.lcd span{position:absolute;right:12px;top:11px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+button{font:600 16px/1.2 Saira,"Segoe UI",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;min-height:46px;padding:8px 16px;cursor:pointer}
+button:active{border-bottom-width:1px;translate:0 2px}
+button:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:inset 0 4px 0 var(--led)}
+.ver button{min-width:64px;font-size:20px}
+.play{min-width:92px}
+label{display:block;font-weight:500;margin-top:14px}
+textarea{width:100%;font:16px/1.45 Saira,"Segoe UI",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:4px;resize:vertical}
+.key{color:var(--soft);font-size:15px}
+.snd{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.snd div:nth-child(2){line-height:1.35}.snd strong{display:block;font-weight:600}
+.snd .row{margin:0;gap:6px}.snd .row button{padding:6px 12px;font-size:15px}
+#out{white-space:pre-wrap;user-select:all;font-size:15px}
+footer{max-width:1080px;margin:auto;padding:0 max(16px,4vw) 48px;color:var(--soft);font-size:15px}
+@media(max-width:640px){.snd{grid-template-columns:92px minmax(0,1fr)}.snd .row{grid-column:1/-1}.ver .play{flex:1 0 100%}}
+</style></head><body>
+<header><h1>Singer and sound test, round four</h1><p>Press play, then switch letters while it runs: the versions stay in step, so you compare the same syllable. All clips in a group are equally loud. The letters are shuffled, so go by ear and look afterwards. On a keyboard, the number keys switch and the space bar pauses.</p></header>
+<main id="m"></main>
+<main><section><h2>Send the answers back</h2><p>This collects your picks and notes as text. Paste it into our chat.</p><div class="row"><button id="copy">Copy my answers</button><span id="said" role="status"></span></div><div id="out"></div></section></main>
+<footer>Every sound here is computed from formulas. There are no recordings and no real singer in it.</footer>
+<script>
+{
+const G=[
+{id:'fry',t:'The singer without the creak',p:'Two lines of the verse, then the quiet part. Each cycle of the old voice was one sharp spike, which low notes turn into vocal fry. In two of these the vocal folds open slowly before they snap shut, as real ones do.',v:[['fry-half','folds open a little, new breath, softer sh'],['fry-before','as you heard it last time'],['fry-after','folds open as in real singers, new breath, softer sh']],ask:'Any creak left, and how are the breaths and the she now?'}];
+const S=[];
+const R=[['yes',"That's it"],['near','Close'],['no','No']],L='ABCD',$=i=>document.getElementById(i),KEY='sound-test-4';
+let A={pick:{},rate:{},note:{},open:{}};try{A=Object.assign(A,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}self.claude?.hot?.snapshot?.(()=>A)};
+$('m').innerHTML=G.map(g=>`<section id="${g.id}"><h2>${g.t}</h2><p>${g.p}</p><div class="lcd"><b id="${g.id}-n">Program A</b><span id="${g.id}-s">Loading</span><canvas id="${g.id}-c" tabindex="-1" aria-label="Waveform, click to jump"></canvas></div><div class="row ver"><button class="play" id="${g.id}-play" data-play="${g.id}">Play</button>${g.v.map((v,i)=>`<button id="${g.id}-${i}" data-v="${g.id}:${i}" aria-pressed="${!i}">${L[i]}</button>`).join('')}</div>
+<div class="row"><span>My favourite:</span>${g.v.map((v,i)=>`<button id="${g.id}-p${i}" data-pick="${g.id}:${L[i]}">${L[i]}</button>`).join('')}<button id="${g.id}-px" data-pick="${g.id}:same">Can't tell</button></div>
+<label for="${g.id}-note">${g.ask}</label><textarea id="${g.id}-note" data-note="${g.id}" rows="2"></textarea>${g.shown?`<p class="key" style="margin-top:12px">${g.v.map((v,i)=>L[i]+': '+v[1]).join('. ')}.</p>`:`<div class="row"><button id="${g.id}-o" data-open="${g.id}">Show which is which</button></div><p class="key" id="${g.id}-k" hidden>${g.v.map((v,i)=>L[i]+': '+v[1]).join('. ')}.</p>`}</section>`).join('')+
+`<section id="sounds"><h2>Anything else?</h2><label for="sounds-note" style="margin-top:0">For example, which recording you would like the singer to aim for</label><textarea id="sounds-note" data-note="sounds" rows="3"></textarea></section>`;
+const off=new OfflineAudioContext(2,1,44100),B={},wait={};let ctx,now=null;
+const get=n=>wait[n]??=fetch(`audio/${n}.mp3`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>off.decodeAudioData(b)).then(b=>B[n]=b);
+const at=()=>now?(now.from+ctx.currentTime-now.t0)%now.len:0;
+const halt=()=>{if(!now)return;const w=now;now=null;for(const x of w.src){x.g.gain.setTargetAtTime(0,ctx.currentTime,.01);x.s.stop(ctx.currentTime+.08)}show()};
+function start(id,names,v,from=0,loop=true){halt();ctx??=new AudioContext();ctx.resume();const t0=ctx.currentTime+.04,len=Math.min(...names.map(n=>B[n].duration));
+const src=names.map((n,i)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=B[n];s.loop=loop;s.loopEnd=len;g.gain.value=i===v?1:0;s.connect(g).connect(ctx.destination);s.start(t0,from);return{s,g}});now={id,v,t0,from,len,src};if(!loop){const w=now;src[0].s.onended=()=>{if(now===w){now=null;show()}}}show()}
+const cur={};G.forEach(g=>cur[g.id]=0);
+function pickV(id,v){cur[id]=v;if(now?.id===id){now.v=v;now.src.forEach((x,i)=>x.g.gain.setTargetAtTime(i===v?1:0,ctx.currentTime,.006))}show()}
+async function play(id,from){const g=G.find(g=>g.id===id),n=g.v.map(v=>v[0]);if(now?.id===id&&from===undefined)return halt();await Promise.all(n.map(get));start(id,n,cur[id],from??0)}
+async function snd(n){if(now?.id==='s-'+n)return halt();await get(n);start('s-'+n,[n],0,0,false)}
+const press=(i,on)=>$(i)?.setAttribute('aria-pressed',on);
+function show(){for(const g of G){$(g.id+'-play').textContent=now?.id===g.id?'Pause':'Play';$(g.id+'-n').textContent='Program '+L[cur[g.id]];g.v.forEach((v,i)=>{press(`${g.id}-${i}`,cur[g.id]===i);press(`${g.id}-p${i}`,A.pick[g.id]===L[i])});press(g.id+'-px',A.pick[g.id]==='same');const k=$(g.id+'-k');if(k)k.hidden=!A.open[g.id]}
+for(const s of S){$('s-'+s[0]).textContent=now?.id==='s-'+s[0]?'Stop':'Play';for(const r of R)press(`r-${s[0]}-${r[0]}`,A.rate[s[0]]===r[0])}draw()}
+const peaks={};function draw(){for(const g of G){const c=$(g.id+'-c'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1,n=g.v[cur[g.id]][0],b=B[n];if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);if(!b)continue;const N=Math.floor(w/4),id=n+N;let p=peaks[id];if(!p){const a=b.getChannelData(0),k=a.length/N;p=peaks[id]=Array.from({length:N},(_,i)=>{let e=0,m=0;for(let j=i*k|0;j<(i+1)*k;j+=7){e+=a[j]**2;m++}return Math.sqrt(e/m)})}
+const top=Math.max(...p),u=now?.id===g.id?at()/now.len:0;p.forEach((v,i)=>{const y=Math.max(2,v/top*(h-54));x.fillStyle=i/N<u?'#0b2c4d':'#5d9fb8';x.fillRect(i*4,h-10-y,3,y)});$(g.id+'-s').textContent=(now?.id===g.id?at().toFixed(1)+' of ':'')+b.duration.toFixed(1)+' s'}}
+const tick=()=>{if(now&&!document.hidden)draw();requestAnimationFrame(tick)};
+const text=()=>['Singer and sound test, round 4',...G.map(g=>{const p=A.pick[g.id],v=g.v[L.indexOf(p)];return`${g.t} ${p==='same'?"can't tell":v?`${p} (${v[0]})`:'no pick'}${A.note[g.id]?' | '+A.note[g.id].trim():''}`}),A.note.sounds?'Also: '+A.note.sounds.trim():''].filter(Boolean).join('\n');
+document.addEventListener('click',async e=>{const b=e.target.closest('button'),c=e.target.closest('canvas');try{if(c){const g=c.id.slice(0,-2);await Promise.all(G.find(x=>x.id===g).v.map(v=>get(v[0])));return play(g,(e.offsetX/c.clientWidth)*B[G.find(x=>x.id===g).v[0][0]].duration)}if(!b)return;const d=b.dataset;
+if(d.play)await play(d.play);if(d.snd)await snd(d.snd);if(d.v){const[g,v]=d.v.split(':');last=g;pickV(g,+v)}if(d.pick){const[g,v]=d.pick.split(':');A.pick[g]=A.pick[g]===v?undefined:v}if(d.rate){const[s,v]=d.rate.split(':');A.rate[s]=A.rate[s]===v?undefined:v}if(d.open)A.open[d.open]=!A.open[d.open];if(d.play)last=d.play;
+if(b.id==='copy'){try{await navigator.clipboard.writeText(text());$('said').textContent='Copied'}catch{$('said').textContent='Copying is blocked here, so select the text below';$('out').textContent=text()}}keep();show()}catch(x){const g=c?.id.slice(0,-2)||b?.dataset.play;if(g)$(g+'-s').textContent='This clip did not load, try again';for(const n in wait)if(!B[n])delete wait[n]}});
+let last=G[0].id;document.addEventListener('keydown',e=>{if(e.target.matches('textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const i='1234'.indexOf(e.key),g=G.find(g=>g.id===(now&&G.some(g=>g.id===now.id)?now.id:last));if(i>=0&&g.v[i])pickV(g.id,i);if(e.key===' '&&!e.target.matches('button')){e.preventDefault();play(g.id).catch(()=>{})}});
+document.addEventListener('input',e=>{const n=e.target.dataset?.note;if(n){A.note[n]=e.target.value;keep()}});
+const fill=()=>{document.querySelectorAll('[data-note]').forEach(t=>t.value=A.note[t.dataset.note]??'');show()};
+const hot=self.claude?.hot;hot?.snapshot?.(()=>A);if(hot?.ready)hot.ready(d=>{if(d&&d.pick)A=Object.assign(A,d);fill()});else fill();
+(async()=>{for(const g of G){try{await Promise.all(g.v.map(v=>get(v[0])))}catch{$(g.id+'-s').textContent='Press play to load'}draw()}})();
+const ro=new ResizeObserver(draw);ro.observe($('m'));requestAnimationFrame(tick);
+}
+</script></body></html>

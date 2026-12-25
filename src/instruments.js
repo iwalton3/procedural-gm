@@ -1,6 +1,7 @@
 // Each instrument: (key, vel) -> { l, r, loop?: [start, end], release }.
 // `vel` changes the TIMBRE only. The caller applies loudness, as a SoundFont player does.
-import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, biquad, noise, mix, wavetable } from './dsp.js';
+import { fast } from './fast.js';
+import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, together, biquad, noise, mix, wavetable } from './dsp.js';
 
 const seedOf = (id, key) => id * 1000 + key;
 
@@ -13,7 +14,7 @@ export function piano(key, vel) {
   const secs = clamp(T2 * .7, 1.2, 9), l = buf(secs), R = buf(secs);
   const slope = lerp(21, 6.2, v ** .8), strings = key < 32 ? 1 : key < 44 ? 2 : 3, tail = dB(-13 - clamp((60 - key) * .1, -4, 4));
   const rise = clamp(.0035 * 2 ** (-(key - 48) / 24), .0008, .006);
-  for (let n = 1; n < 90; n++) {
+  together([l, R], () => { for (let n = 1; n < 90; n++) {
     const f = f0 * n * Math.sqrt((1 + B * n * n) / (1 + B)); if (f > 14000) break;
     const comb = .13 + .87 * Math.abs(Math.sin(Math.PI * n / 8.3));                  // hammer strikes ~1/8 along the string
     const board = 1 / Math.sqrt(1 + (120 / f) ** 4);                                // the soundboard barely moves at very low f
@@ -25,7 +26,7 @@ export function piano(key, vel) {
       const g = a * (main ? 1 : tail * (.7 + .6 * r())), d = main ? t : t * T2 / T1, p = ph + (main ? 0 : (r() - .5) * 1.2);
       ring(l, f * det, g * Math.sqrt(1 - pan), d, { phase: p, rise }); ring(R, f * det, g * Math.sqrt(pan), d, { phase: p + (r() - .5) * .7, rise });
     }
-  }
+  } });
   // the knock: hammer, key bed and soundboard, much more obvious in the treble
   const k = noise(r, .25, .11, { rise: .001 }); biquad(k, 'lp', 700 + 1500 * v, .6); biquad(k, 'hp', 90, .7); biquad(k, 'peak', 135, 1.4, 9);
   const kg = .13 * (.5 + v) * clamp(2 ** ((key - 60) / 18), .5, 3); mix(l, k, kg); mix(R, k, kg * .92);
@@ -110,6 +111,7 @@ export function organ(key, vel) {
 /** A section of players or singers. Every wobble completes whole cycles in L samples, which is what makes the loop seamless. */
 export function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, soft, attack, width, secs = 4, breath }) {
   const r = rng(seed), f = hz(key), L = Math.round(secs * SR), A = Math.round(Math.max(.9, attack * 3.2) * SR), n = A + L, l = new Float32Array(n), R = new Float32Array(n);
+  const room = fast.fits(n * 8 + A * 4 + 20000) && fast.enter(), F = room && { l: fast.f32(n).fill(0), r: fast.f32(n).fill(0), full: fast.f32(2049), dull: fast.f32(2049), rot: fast.f64(40), env: fast.f32(A + 2) };
   for (let k = 0; k < voices; k++) {
     const cyc = Math.round(f * 2 ** (gauss(r) * spread / 1200) * secs), full = wavetable(amps(r, k), r), dull = wavetable(soft(r, k), r), M = 2048;
     const wob = []; const add = (rate, cents) => { const m = Math.max(1, Math.round(rate * secs)); wob.push([TAU * m / L, f * secs * (2 ** (cents / 1200) - 1) / (TAU * m), r() * TAU]); };
@@ -118,6 +120,8 @@ export function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, s
     const pan = clamp(.5 + ((k + .5) / voices - .5) * width, .04, .96), gl = Math.sqrt(1 - pan), gr = Math.sqrt(pan), t0 = r() * .05, at = attack * (.7 + .6 * r()), p0 = r();
     // eight slow sines, as pointers that turn a little with every sample: computing the sines themselves took most of the time of a whole song
     const N = 8, all = [...wob, [am[0], .13, am[2]], [am[1], .09, am[3]]], first = Math.floor(t0 * SR) + 1, si = new Float64Array(N), co = new Float64Array(N), sw = new Float64Array(N), cw = new Float64Array(N), deep = new Float64Array(N); all.forEach(([w, a, q], j) => { si[j] = Math.sin(w * first + q); co[j] = Math.cos(w * first + q); sw[j] = Math.sin(w); cw[j] = Math.cos(w); deep[j] = a; });
+    if (F) { F.full.set(full); F.dull.set(dull); for (let j = 0; j < 8; j++) { F.rot[j] = si[j]; F.rot[8 + j] = co[j]; F.rot[16 + j] = sw[j]; F.rot[24 + j] = cw[j]; F.rot[32 + j] = deep[j]; } fast.run.speak(F.env.byteOffset, first, A, 1 / SR / at, -t0 / at);
+      fast.run.pad(F.l.byteOffset, F.r.byteOffset, F.full.byteOffset, F.dull.byteOffset, F.rot.byteOffset, F.env.byteOffset, first, A, n, p0, cyc / L, gl, gr); continue; }
     for (let i = first; i < n; i++) {
       let e = 1; if (i < A) { const t = (i / SR - t0) / at; e = 1 - Math.exp(-4 * t * Math.sqrt(t)); } const b = e * e;
       let p = p0 + cyc * i / L; for (let j = 0; j < 6; j++) { const x = si[j], y = co[j]; p += deep[j] * x; si[j] = x * cw[j] + y * sw[j]; co[j] = y * cw[j] - x * sw[j]; } const x6 = si[6], x7 = si[7], m = 1 + deep[6] * x6 + deep[7] * x7; si[6] = x6 * cw[6] + co[6] * sw[6]; co[6] = co[6] * cw[6] - x6 * sw[6]; si[7] = x7 * cw[7] + co[7] * sw[7]; co[7] = co[7] * cw[7] - x7 * sw[7];
@@ -125,6 +129,7 @@ export function ensemble(key, { seed, voices, spread, vibHz, vib, drift, amps, s
       const y = s * e * m; l[i] += y * gl; R[i] += y * gr;
     }
   }
+  if (F) { l.set(F.l); R.set(F.r); fast.leave(room); }
   if (breath) for (const o of [l, R]) {                                                // looped noise: filter two copies and keep the second, so its ends meet
     const z = new Float32Array(2 * L); for (let i = 0; i < L; i++) z[i] = z[i + L] = r() * 2 - 1;
     for (const [t, fr, q] of breath.filters) biquad(z, t, fr, q);
@@ -166,12 +171,12 @@ export function choir(key, vel) {
 export function synbass(key, vel) {
   // A filter closing after each note, done by letting every harmonic fade at its own speed.
   const r = rng(seedOf(8, key)), f = hz(key), v = vel / 127, l = buf(2.4);
-  for (let h = 1; h * f < 9000 && h < 90; h++) { const fr = h * f, a = (h === 1 ? 1.25 : 1) / h ** .95 / (1 + (fr / lerp(1800, 4200, v)) ** 2) ** .5, t = clamp(3.2 / (1 + (fr / 420) ** 1.1), .09, 3); for (const d of [-3, 3]) ring(l, fr * 2 ** (d / 1200), a * .5, t, { phase: h % 2 ? 0 : Math.PI, rise: .0015 }); }
+  together([l], () => { for (let h = 1; h * f < 9000 && h < 90; h++) { const fr = h * f, a = (h === 1 ? 1.25 : 1) / h ** .95 / (1 + (fr / lerp(1800, 4200, v)) ** 2) ** .5, t = clamp(3.2 / (1 + (fr / 420) ** 1.1), .09, 3); for (const d of [-3, 3]) ring(l, fr * 2 ** (d / 1200), a * .5, t, { phase: h % 2 ? 0 : Math.PI, rise: .0015 }); } });
   const c = noise(r, .012, .005); biquad(c, 'bp', 2400, .7); mix(l, c, .15 * v); return { l, r: l.slice(), release: .07 };
 }
 export function square(key, vel) {
   const r = rng(seedOf(9, key)), f = hz(key), v = vel / 127, l = buf(1.8), R = buf(1.8);
-  for (let h = 1; h * f < 12000 && h < 80; h++) { const w = Math.abs(Math.sin(Math.PI * h * .42)) / h; if (w < .004) continue; const fr = h * f, t = clamp(2.2 / (1 + fr / 2600), .16, 1.6), a = w / (1 + (fr / lerp(3500, 8000, v)) ** 2); ring(l, fr * 1.0012, a, t, { rise: .001 }); ring(R, fr * .9988, a, t, { rise: .001, phase: r() * .3 }); }
+  together([l, R], () => { for (let h = 1; h * f < 12000 && h < 80; h++) { const w = Math.abs(Math.sin(Math.PI * h * .42)) / h; if (w < .004) continue; const fr = h * f, t = clamp(2.2 / (1 + fr / 2600), .16, 1.6), a = w / (1 + (fr / lerp(3500, 8000, v)) ** 2); ring(l, fr * 1.0012, a, t, { rise: .001 }); ring(R, fr * .9988, a, t, { rise: .001, phase: r() * .3 }); } });
   return { l, r: R, release: .09 };
 }
 export function supersaw(key, vel) {

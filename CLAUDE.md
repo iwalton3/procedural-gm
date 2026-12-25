@@ -55,6 +55,9 @@ page holds no names or local paths first.
 - **`VIOLIN`, `CELLO` and `BASS` in `solo.js` also shape the plucked strings.** The bow has its own curves in `BOWED`.
 - **The page and `stream.js` are two mixers.** Songs of the library play only through `stream.js`, which also knows `seat` and `seed` per note, `MIX` per song,
   and that a piano string struck again stops its old note. A change to how things are mixed has to be made in both, or be left out of one on purpose.
+- **Some loops exist twice**, in JavaScript and in `src/kernels.c`. The JavaScript is the reference and the fallback (`fast.on` is false without SIMD, or where a page's rules forbid WebAssembly).
+  Change both, run `tools/kernels.sh` and `test/fast.test.js`. Inside `together()` only `ring()` may touch the buffers. Fast memory is a stack: every `enter` needs its `leave`, and a view into it is
+  only good until the space is used again.
 - **`src/` files that end up in a service worker share its global scope.** `tools/library.mjs` wraps them in one function; keep it that way.
 - **Don't normalise level against vibrato.** It freezes the harmonics, and frozen harmonics sound synthetic.
 - **Hold something back when tuning automatically.** `tune.py` reports a verse it never trains on. If that gets worse, throw the

@@ -1,6 +1,6 @@
 // Synths for dance tracks: a hard lead of detuned saws, a trance pluck, an electric guitar to be distorted by fx.js, noise for risers, and two synths that play one
 // note at a time and slide (acid, wire). Like the older synths these are machines on purpose: the same note is the same sound every time. Only the guitar varies.
-import { SR, TAU, hz, clamp, lerp, buf, rng, gauss, ring, noise, biquad, mix } from './dsp.js';
+import { SR, TAU, hz, clamp, lerp, buf, rng, gauss, ring, together, noise, biquad, mix } from './dsp.js';
 
 const M = 2048, tables = new Map();
 /** One cycle of a saw or square wave with no harmonics above 17 kHz for notes up to f Hz. A few sizes serve all notes, so a slide only ever changes the top of the treble. */
@@ -37,7 +37,7 @@ export function pluck(key, vel) {
 /** The strings of an electric guitar as its pickup hears them, thin and clean: fx.js makes the noise. Below strength 75 the palm rests on the strings. */
 export function crunch(key, vel, take = 0) {
   const f = hz(key), v = vel / 127, r = rng(43000 + key + take * 977), mute = vel < 75, secs = mute ? .7 : clamp(7 * 2 ** (-(key - 40) / 30), 2.5, 7), l = buf(secs), T = mute ? .42 : secs * 1.3, hit = .13 + .035 * (r() - .5), B = 4e-5;
-  for (let h = 1; h * f < 7500; h++) { const fr = f * h * Math.sqrt(1 + B * h * h), a = Math.abs(Math.sin(Math.PI * h * hit)) * Math.abs(Math.sin(Math.PI * h * .19) + .15) / h ** .75 * 10 ** (gauss(r) * 1.6 / 20) / (1 + (fr / lerp(1800, 4200, v)) ** 2); ring(l, fr, a, T / (1 + (fr / (mute ? 420 : 1500)) ** 1.15), { rise: .0006, phase: h % 2 ? 0 : 1 }); ring(l, fr * 1.0006, a * .4, T * .8 / (1 + (fr / (mute ? 420 : 1500)) ** 1.15), { rise: .0006 }); }
+  together([l], () => { for (let h = 1; h * f < 7500; h++) { const fr = f * h * Math.sqrt(1 + B * h * h), a = Math.abs(Math.sin(Math.PI * h * hit)) * Math.abs(Math.sin(Math.PI * h * .19) + .15) / h ** .75 * 10 ** (gauss(r) * 1.6 / 20) / (1 + (fr / lerp(1800, 4200, v)) ** 2); ring(l, fr, a, T / (1 + (fr / (mute ? 420 : 1500)) ** 1.15), { rise: .0006, phase: h % 2 ? 0 : 1 }); ring(l, fr * 1.0006, a * .4, T * .8 / (1 + (fr / (mute ? 420 : 1500)) ** 1.15), { rise: .0006 }); } });
   const pick = noise(r, .03, .012); biquad(pick, 'bp', 2600, .6); mix(l, pick, .5); return { l, r: l.slice(), release: .06 };
 }
 

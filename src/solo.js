@@ -1,7 +1,8 @@
 // Solo instruments of the orchestra. Every harmonic is drawn separately, so each can waver by itself and pass through the body's resonances
 // as the vibrato moves it. note() makes one looped note for a keyboard; line() plays a whole phrase in one breath or bow, sliding between notes.
 // The tone formulas are fitted by eye to tools/realsolo.py. d = how hard it is played: 0 very soft, 1 very loud.
-import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, biquad, body, resound } from './dsp.js';
+import { fast } from './fast.js';
+import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, biquad, filterPair, body, resound } from './dsp.js';
 
 const oct = Math.log2, above = (f, at) => Math.max(0, (f - at) / 1000), hill = (f, c, w) => Math.exp(-(((f - c) / w) ** 2)), pow = x => 10 ** (x / 10), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 /** A curve through [Hz, dB] points, straight on a log scale. */
@@ -46,18 +47,23 @@ function sound(P, key, n, at, r, period, maker = 0) {
   const K = Math.ceil(n / STEP), f = new Float64Array(K + 1), loud = new Float32Array(K + 1), d = new Float32Array(K + 1), ph = new Float64Array(K + 1), o = {}, l = new Float32Array(n), R = new Float32Array(n); let low = 1e9, top = 0;
   for (let k = 0; k <= K; k++) { at(k * STEP, o); f[k] = o.f; loud[k] = o.loud; d[k] = clamp(o.d, 0, 1); if (k) ph[k] = ph[k - 1] + (f[k - 1] + f[k]) / 2 * STEP / SR; low = Math.min(low, o.f); }
   const cyc = o.cycles; if (cyc) { const s = cyc / (ph[K] - ph[K - period / STEP]); for (let k = 0; k <= K; k++) ph[k] *= s; }   // land on a whole number of cycles, so the loop closes
-  const amp = new Float32Array(K + 1), slow = (lo, hi) => TAU * Math.max(1, Math.round(lerp(lo, hi, r()) * period / SR)) * STEP / period;
+  const room = fast.fits((n + 64) * 8 + K * 12 + 256) && fast.enter(), F = room && { l: fast.f32(n + 64).fill(0), r: fast.f32(n + 64).fill(0), ph: fast.f64(K + 1), amp: fast.f32(K + 1) }; if (F) F.ph.set(ph);
+  const amp = F ? F.amp : new Float32Array(K + 1), slow = (lo, hi) => TAU * Math.max(1, Math.round(lerp(lo, hi, r()) * period / SR)) * STEP / period;
   for (let h = 1; h * low < 14500 && h < 150; h++) {
     const w = lerp(P.waver[0], P.waver[1], Math.min(1, (h - 1) / 9)) * 1.41, m = [[slow(.5, 1.4), r() * TAU, w * .5], [slow(1.6, 3.6), r() * TAU, w * .62], [slow(4, 9), r() * TAU, w * .6]], start = r(), pan = (r() - .5) * .5 * Math.min(1, h / 5), turn = (r() - .5) * 1.7 * Math.min(1, h * low / 900), gl = 1 - pan, gr = 1 + pan, ct = Math.cos(turn), st = Math.sin(turn); let best = 0;
     for (let k = 0; k <= K; k++) { let q = 0; if (loud[k] > 1e-5 && h * f[k] < 15000) { q = P.tone(h, h * f[k], d[k], key); for (const [a, b, c] of m) q += c * Math.sin(a * k + b); q = dB(q) * loud[k]; } amp[k] = q; if (q > best) best = q; }
     top = Math.max(top, best); if (best < top * 3e-5) continue;
+    if (F) { fast.run.partial(F.l.byteOffset, F.r.byteOffset, F.ph.byteOffset, amp.byteOffset, K, n, h, start, gl, gr, ct, st); continue; }
     for (let k = 0; k < K; k++) {
       let a = amp[k]; const da = (amp[k + 1] - a) / STEP; if (a < 1e-7 && da <= 0) continue; const p = (ph[k] * h + start) % 1 * TAU, w = (ph[k + 1] - ph[k]) * h * TAU / STEP, cw = Math.cos(w), sw = Math.sin(w), end = Math.min(n, (k + 1) * STEP); let c = Math.cos(p), s = Math.sin(p);
       for (let i = k * STEP; i < end; i++) { l[i] += s * a * gl; R[i] += (s * ct + c * st) * a * gr; const t = c * cw - s * sw; s = s * cw + c * sw; c = t; a += da; }
     }
   }
+  if (F) { l.set(F.l.subarray(0, n)); R.set(F.r.subarray(0, n)); fast.leave(room); }
   // breath or bow: noise that repeats with the same period, shaped once and then following the loudness
   const [level, filters] = P.noise, N = Math.min(period, n), g = dB(level) * top * 3;
+  if (fast.fits(N * 16 + n * 8 + K * 4 + 512)) { const at = fast.enter(), Z = [0, 1].map(() => fast.f32(2 * N)), O = [l, R].map(o => { const x = fast.f32(n + 2); x.set(o); return x; }), E = fast.f32(K + 1); E.set(loud); for (const z of Z) for (let i = 0; i < N; i++) z[i] = z[i + N] = r() * 2 - 1;
+    for (const [t, fr, q, gain] of filters) filterPair(...Z, t, fr * clamp(2 ** ((key - 66) / 40), .7, 1.5), q, gain); fast.run.breath(O[0].byteOffset, O[1].byteOffset, Z[0].byteOffset + N * 4, Z[1].byteOffset + N * 4, N, n + 1 & ~1, E.byteOffset, K, g, P.chiff, Math.exp(-1 / SR / .035)); l.set(O[0].subarray(0, n)); R.set(O[1].subarray(0, n)); fast.leave(at); } else
   for (const out of [l, R]) { const z = new Float32Array(2 * N); for (let i = 0; i < N; i++) z[i] = z[i + N] = r() * 2 - 1; for (const [t, fr, q, gain] of filters) biquad(z, t, fr * clamp(2 ** ((key - 66) / 40), .7, 1.5), q, gain); for (let i = 0; i < n; i++) { const k = i / STEP, j = k | 0, u = k - j, e = loud[j] + (loud[Math.min(K, j + 1)] - loud[j]) * u; out[i] += z[N + i % N] * g * e ** .7 * (1 + P.chiff * Math.exp(-i / SR / .035)); } }
   if (P.box) { const id = P.id * 10 + maker; if (!bodies.has(id)) bodies.set(id, body(P.id * 77 + 5 + maker * 1009, P.box)); resound(bodies.get(id), [l, R]); }
   return { l, r: R };

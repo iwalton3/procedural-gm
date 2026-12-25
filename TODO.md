@@ -35,7 +35,9 @@ that everything runs in the browser and people can demo the application off a st
 - [x] Izzie on a real phone, 2026-12-24: The Crossing After the Last Train is "brutal on mobile Firefox, but seems to work fine in mobile Chrome. Skipping ahead while locked doesn't work well"
 - [ ] Firefox short of processor time. `tools/browsers/play.mjs`, 35% of one core: Firefox played 14 of 30 s, Chrome 27 of 30; a light song (Coin Laundry) 30 of 30 in Firefox. NOT the cause: the engine
       (60 s of the song: 12.1 s in Firefox, 12.7 s in Chrome) and repeated requests (one in each). Not found yet why. Helps in any case: fewer notes at once, or a lighter opening
-- [ ] Izzie, 2026-12-24: "is there any way we can speed up the engine itself? [...] There might be a halfway optimization". Trial in `experiments/kernels/`: only the inner loops as WebAssembly, the
+- [x] Done the same evening, two thirds of what follows: 21% -> 10% of real time for The Crossing, 27% -> 12% for New World Largo, first sound in half the time, all 43 instruments within -117 dB.
+      On the simulated slow phone (35% of a core) Firefox plays 29.5 of 30 s instead of 13.4
+- [x] Izzie, 2026-12-24: "is there any way we can speed up the engine itself? [...] There might be a halfway optimization". Trial in `experiments/kernels/`: only the inner loops as WebAssembly, the
       music stays JavaScript. Shares of the computing time (`tools/profile.mjs`): New World Largo 53% in `sound()` of `solo.js` and 27% FFT; The Crossing 16% `ensemble`, 15% `ring`, 11% `shape` of
       the singer, 14% FFT, 9% mixing. Three loops are measured, 2 to 4 times faster. Next would be FFT, mixing, biquad, hisses. The JavaScript loops stay as the reference, for tests and as a fallback
 - [ ] Next while locked: the player loads the next song 30 s before the end (`PRELOAD_LEAD_S`), so an earlier Next computes from nothing, in the background. Idea, for `demo/worker.js` only:

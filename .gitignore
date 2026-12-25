@@ -7,3 +7,5 @@ dist/*
 !dist/index.html
 !dist/demo.mid
 listening/*/audio/
+# copies of the project that subagents work in
+.claude/worktrees/

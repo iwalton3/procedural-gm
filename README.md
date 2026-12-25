@@ -20,6 +20,7 @@
 | `src/daisy.js`, `src/formula.js` | the sung tunes: words, melody and band part. Song of a Formula is an original, in Japanese |
 | `src/score.js` | helpers for writing tunes: melodies as text, phrases, rolls, bending the tempo |
 | `src/orchestra.js`, `src/night.js`, `src/ballad.js`, `src/prelude.js` | An Orchestra of Nobody (soloists), While You Slept (drum machine and pads), the slow orchestral Song of a Formula, Bach's Prelude in C |
+| `src/kernels.c`, `src/kernels.js`, `src/fast.js` | the innermost loops again as WebAssembly, for speed. `tools/kernels.sh` compiles them, `test/fast.test.js` holds them to the JavaScript they stand in for |
 | `src/index.js` | bank table (program numbers, levels) and `render(name, key, vel)`, `phrase(name, notes)` |
 | `src/sf2.js` | SoundFont writer |
 | `src/page.html`, `src/song.js` | the page and demo tune |
@@ -60,6 +61,7 @@
     node --test test/solo.test.js      phrases: right notes, no gaps in a slur, repeats separated.  test/tunes.test.js: nobody is given a note they don't have
     node --test test/kit.test.js       what makes the kit acoustic: attack, swell, rattle, timing
     python3 tools/balance.py           loudness of each part next to other soundfonts
+    node tools/same-sound.mjs <older version> [names]  the same for every instrument, note by note
     node tools/compare-engine.mjs <older version> <song.js ...>  a change that must not be heard: largest difference and time of whole songs
     node tools/ab.mjs <older version> <song.js> <from> <secs>    a change that should be heard: before and after in one mp3, equally loud
     node tools/profile.mjs <song.js>   where the computing time of a song goes. tools/effort.mjs says how much it is

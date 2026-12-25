@@ -1,5 +1,5 @@
 // The keyboards every studio had around 2000: bright, wide, a little glassy. A hammered dulcimer, two pads, a crystal bell, synth brass, and a table of hand percussion.
-import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, noise, biquad, mix, body, resound } from './dsp.js';
+import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, together, noise, biquad, mix, body, resound } from './dsp.js';
 import { ensemble, harmonics, bump } from './instruments.js';
 import { cycle, read, closing } from './club.js';
 import { bed, plate } from './drums.js';
@@ -7,9 +7,9 @@ import { bed, plate } from './drums.js';
 /** A hammered dulcimer: two light wooden hammers on courses of steel strings, with nothing to damp them. touch: how long the push on the string lasts, in seconds. A hammer rests there for 2 to 4 ms, most of it hardly pressing. The longer, the rounder the treble. */
 let board; function struck(key, vel, take, { touch, hit, sharp, fade, courses, knock }) {
   const r = rng(58000 + key), q = rng(58500 + key * 8 + take), hand = a => take ? gauss(q) * a : 0, f0 = hz(key), v = vel / 127, T = clamp(4.6 * 2 ** (-(key - 60) / 20), .9, 7.5) * fade, secs = clamp(T, 1.4, 6), l = buf(secs), R = buf(secs), B = 9e-5 * 2 ** ((key - 60) / 14), rest = touch * (1.35 - .6 * v) * 2 ** (-(key - 66) / 30), place = hit + hand(.006);
-  for (let h = 1; h < 50; h++) { const f = f0 * h * Math.sqrt((1 + B * h * h) / (1 + B)); if (f > 13000) break; const x = f * rest, push = (1 + (1.25 * x) ** 2) ** -.55;   // not the textbook half-sine push: its notch near 2 kHz makes every note say "all"
+  together([l, R], () => { for (let h = 1; h < 50; h++) { const f = f0 * h * Math.sqrt((1 + B * h * h) / (1 + B)); if (f > 13000) break; const x = f * rest, push = (1 + (1.25 * x) ** 2) ** -.55;   // not the textbook half-sine push: its notch near 2 kHz makes every note say "all"
     const a = Math.max(.06, Math.abs(Math.sin(Math.PI * h * place))) * push / h ** .35 / Math.sqrt(1 + (170 / f) ** 2) * dB(gauss(r) * 2.6 + hand(1.2)) * sharp ** Math.log2(h); if (a < 1e-4) continue; const t = 1 / (1 / T + 1.1 * (f / 3000) ** 1.4) * (.75 + .5 * r());
-    for (let s = 0; s < courses; s++) { const c = s ? gauss(r) * .55 + (s % 2 ? .5 : -.5) : 0, g = a * (s ? .55 : 1), pan = clamp(.5 + (key - 72) * .006 + (r() - .5) * .35, .12, .88), p = r() * .5; ring(l, f * 2 ** (c / 1200), g * Math.sqrt(1 - pan), s ? t * 1.5 : t, { phase: p, rise: rest * .3 }); ring(R, f * 2 ** (c / 1200), g * Math.sqrt(pan), s ? t * 1.5 : t, { phase: p + (r() - .5) * .8, rise: rest * .3 }); } }
+    for (let s = 0; s < courses; s++) { const c = s ? gauss(r) * .55 + (s % 2 ? .5 : -.5) : 0, g = a * (s ? .55 : 1), pan = clamp(.5 + (key - 72) * .006 + (r() - .5) * .35, .12, .88), p = r() * .5; ring(l, f * 2 ** (c / 1200), g * Math.sqrt(1 - pan), s ? t * 1.5 : t, { phase: p, rise: rest * .3 }); ring(R, f * 2 ** (c / 1200), g * Math.sqrt(pan), s ? t * 1.5 : t, { phase: p + (r() - .5) * .8, rise: rest * .3 }); } } });
   const k = noise(q, .16, .05, { rise: .0008 }); for (const [f, w, g] of [[205, 4, 8], [330, 5, 7], [610, 5, 5], [1080, 4, 4]]) biquad(k, 'peak', f, w, g); biquad(k, 'lp', 1500 + 2600 * v, .7); biquad(k, 'hp', 120, .7); mix(l, k, knock * (.4 + v)); mix(R, k, knock * .9 * (.4 + v));
   resound(board ||= body(233, [[700, .16, .5], [2500, .11, .7], [16000, .06, .6]], 180), [l, R]); return { l, r: R, release: 1.5 };
 }
@@ -18,7 +18,7 @@ export function dulcimer(key, vel) { const root = Math.round((key - 2) / 5) * 5 
 
 /** One more turn of the loop in front of it, so that something can ring over the pad for as long as that. */
 function longer({ l, r, loop: [A, n] }) { const add = b => { const o = new Float32Array(2 * n - A); o.set(b); o.set(b.subarray(A), n); return o; }; return { l: add(l), r: add(r), loop: [n, 2 * n - A] }; }
-const glass = (l, R, f, g, t, r) => { for (const [q, a, k] of [[1, 1, 1], [2, .3, .7], [3.53, .55, .5], [5.93, .3, .3], [8.21, .2, .2], [11.4, .1, .12]]) for (const [o, c] of [[l, -2.5], [R, 2.5]]) ring(o, f * q * 2 ** (c / 1200), g * a, t * k, { phase: r() * TAU, rise: .0015 }); };
+const glass = (l, R, f, g, t, r) => together([l, R], () => { for (const [q, a, k] of [[1, 1, 1], [2, .3, .7], [3.53, .55, .5], [5.93, .3, .3], [8.21, .2, .2], [11.4, .1, .12]]) for (const [o, c] of [[l, -2.5], [R, 2.5]]) ring(o, f * q * 2 ** (c / 1200), g * a, t * k, { phase: r() * TAU, rise: .0015 }); });
 /** A bell on top, a warm pad underneath. */
 export function fantasy(key, vel) {
   const f = hz(key), v = vel / 127, r = rng(52000 + key), warm = c => harmonics(f, (h, fr) => (h % 2 ? 1 : .6) / h ** 1.05 / (1 + (fr / c) ** 2), 9000);
@@ -28,7 +28,7 @@ export function fantasy(key, vel) {
 export function halo(key, vel) {
   const f = hz(key), v = vel / 127, open = (c, a) => harmonics(f, (h, fr) => h ** -.75 * (.4 + a * bump(fr, 780, 240) + .7 * a * bump(fr, 1180, 300) + .55 * bump(fr, 2900, 700) + .5 * bump(fr, 6200, 2200)) / (1 + (fr / c) ** 3), 14000);
   const p = ensemble(key, { seed: 53000 + key, voices: 14, spread: 9, vibHz: [.4, 5], vib: 7, drift: 5, attack: .55, width: 1.3, secs: 5, amps: (r, k) => open(lerp(3800, 7500, v), k % 2 ? 1.6 : .3), soft: (r, k) => open(1600, k % 2 ? 1.6 : .3), breath: { level: .035, filters: [['hp', 3500, .7], ['lp', 11000, .7]] } });
-  const L = p.loop[1] - p.loop[0]; for (const [b, z] of [[p.l, 0], [p.r, 1.9]]) for (let i = 0; i < b.length; i++) b[i] *= 1 + .16 * Math.sin(TAU * 2 * i / L + z) + .08 * Math.sin(TAU * 5 * i / L + z * 2); return { ...p, release: .9 };
+  const L = p.loop[1] - p.loop[0]; for (const [b, z] of [[p.l, 0], [p.r, 1.9]]) { const turn = (w, q) => [Math.sin(q), Math.cos(q), Math.sin(w), Math.cos(w)]; let [s, c, sw, cw] = turn(TAU * 2 / L, z), [u, v, uw, vw] = turn(TAU * 5 / L, z * 2); for (let i = 0; i < b.length; i++) { b[i] *= 1 + .16 * s + .08 * u; let t = s * cw + c * sw; c = c * cw - s * sw; s = t; t = u * vw + v * uw; v = v * vw - u * uw; u = t; } } return { ...p, release: .9 };
 }
 export function crystal(key, vel) { const r = rng(54000 + key), v = vel / 127, l = buf(3.2), R = buf(3.2), f = hz(key); glass(l, R, f, .6 + .4 * v, clamp(3.4 * 2 ** (-(key - 72) / 20), .7, 4), r); for (const [o, s] of [[l, 1], [R, -1]]) ring(o, f * 4.01 * 2 ** (s * 4 / 1200), .3 * v, .5, { rise: .001 }); const t = noise(r, .02, .006); biquad(t, 'hp', 5000, .7); mix(l, t, .3 * v); mix(R, t, .3 * v); return { l, r: R, release: .8 }; }
 

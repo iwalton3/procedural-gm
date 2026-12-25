@@ -2,6 +2,7 @@
 // Everything is computed just before it is heard, so length costs no waiting. The latest sounds are kept, up to KEEP bytes, for repeats and for jumping about.
 // A song: { bpm, beats, notes, trim, wet, band, mix: { instrument: dB } } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
 // fx: effects, see fx.js. double: [{ from, to, gain: dB, seat, seed, of: 'harmony' }], more takes of the same lines (or of the second singer's) laid beside the first, in beats.
+import { fast } from './fast.js';
 import { SR, TAU, rng, FFT } from './dsp.js';
 import { BANK, VOICES, render, phrase, layerOf } from './index.js';
 import { sing } from './singer.js';
@@ -17,10 +18,17 @@ function reverb() {
   for (let at = 0; at < n; at += B) { const [a, b] = ear.map(x => { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < B && at + i < n; i++) re[i] = x[at + i] * g; fft.forward(re, im); return [re, im]; }), P = [0, 1, 2, 3].map(() => new Float64Array(N)); for (let k = 0; k < N; k++) { P[0][k] = (a[0][k] + b[0][k]) / 2; P[1][k] = (a[1][k] + b[1][k]) / 2; P[2][k] = (a[0][k] - b[0][k]) / 2; P[3][k] = (a[1][k] - b[1][k]) / 2; } parts.push(P); }
   return hall = { fft, parts };
 }
+/** The reverb in fast memory: the hall once, and what the last seconds sounded like for a few songs at a time. A song that comes back after losing its place brings its past along. */
+let quick; const places = []; function placed(room) {
+  const parts = room.h.parts, size = parts.length * 4 * N; if (quick === undefined) { quick = null; if (fast.fits(size * 4 * 5 + (40 << 20))) { quick = fast.keep32(size); parts.forEach((p, i) => p.forEach((x, j) => quick.set(x, (i * 4 + j) * N))); for (let i = 0; i < 4; i++) places.push({ past: fast.keep32(size), room: null }); } } if (!quick) return null;
+  let i = places.findIndex(p => p.room === room); if (i < 0) { i = places.length - 1; const p = places[i]; if (p.room) p.room.left = p.past.slice(); if (room.left) p.past.set(room.left); else p.past.fill(0); room.left = null; p.room = room; } const [p] = places.splice(i, 1); places.unshift(p); return p.past;
+}
 class Room {
   constructor() { this.h = reverb(); this.past = this.h.parts.map(() => [new Float64Array(N), new Float64Array(N)]); this.at = 0; this.pl = new Float32Array(B); this.pr = new Float32Array(B); this.re = new Float64Array(N); this.im = new Float64Array(N); }
   /** Adds the room's answer to the block (sl, sr) onto (l, r). */
   add(sl, sr, l, r) {
+    const past = fast.on && placed(this); if (past) { const at = fast.enter(), re = fast.f64(N), im = fast.f64(N), sum = fast.f32(2 * N), L = fast.f32(B).fill(0), R = fast.f32(B).fill(0), M = this.h.parts.length; re.set(this.pl); im.set(this.pr); re.set(sl, B); im.set(sr, B); this.pl.set(sl); this.pr.set(sr);
+      fast.run.room(re.byteOffset, im.byteOffset, N, past.byteOffset, quick.byteOffset, M, this.at, sum.byteOffset, L.byteOffset, R.byteOffset, fast.cs.byteOffset, fast.sn.byteOffset); for (let i = 0; i < B; i++) { l[i] += L[i]; r[i] += R[i]; } this.at = (this.at + 1) % M; fast.leave(at); return; }
     const { fft, parts } = this.h, M = parts.length, { re, im } = this, X = this.past[this.at]; for (let i = 0; i < B; i++) { X[0][i] = this.pl[i]; X[1][i] = this.pr[i]; X[0][B + i] = this.pl[i] = sl[i]; X[1][B + i] = this.pr[i] = sr[i]; } fft.forward(X[0], X[1]); re.fill(0); im.fill(0);
     for (let p = 0; p < M; p++) { const [xr, xi] = this.past[(this.at - p + M) % M], [ar, ai, br, bi] = parts[p]; for (let k = 0; k < N; k++) { const m = k ? N - k : 0, a = xr[k], b = xi[k], c = xr[m], d = -xi[m]; re[k] += a * ar[k] - b * ai[k] + c * br[k] - d * bi[k]; im[k] += a * ai[k] + b * ar[k] + c * bi[k] + d * br[k]; } }
     fft.inverse(re, im); for (let i = 0; i < B; i++) { l[i] += re[B + i]; r[i] += im[B + i]; } this.at = (this.at + 1) % M;

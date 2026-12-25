@@ -1,7 +1,7 @@
 // A grand piano worked out from its parts instead of drawn: a felt hammer hits a stiff string, two or three strings share a bridge, and all
 // of it is heard through one soundboard. Brightness that follows strength, the two-stage decay, beating and the knock come out of that.
 // Hammer and string sizes: Chaigne & Askenfelt 1994 (C2, C4, C7), joined by smooth curves. Checked with tools/realpiano.py.
-import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, biquad, noise, mix, FFT } from './dsp.js';
+import { SR, TAU, hz, clamp, lerp, dB, buf, rng, gauss, ring, together, biquad, noise, mix, FFT } from './dsp.js';
 
 const curve = (key, c2, c4, c7) => { const x = (key - 60) / (key < 60 ? 24 : 36); return c4 * (key < 60 ? (c2 / c4) ** -x : (c7 / c4) ** x); };
 const N = 65536, TAIL = 16384;                                                        // FFT size, soundboard length in samples
@@ -77,9 +77,9 @@ function finish(x, key, v, len, r) {
   for (let i = 0; i < 9 * T; i++) x[i] += .09 * clamp(2 ** ((key - 60) / 18), .4, 2.4) * (.35 + .65 * v) * Math.sin(Math.PI * i / 9 / T) ** 2;
   const o = through(x);
   // other strings that share a partial with this note start to ring along: slowly, slightly out of tune, and from all over the instrument
-  for (const [up, h] of [[-12, 2], [0, 1], [7, 2], [12, 1], [12, 2], [19, 1], [24, 1], [28, 1], [31, 1], [36, 1]]) for (const b of [o.l, o.r]) {
+  together([o.l, o.r], () => { for (const [up, h] of [[-12, 2], [0, 1], [7, 2], [12, 1], [12, 2], [19, 1], [24, 1], [28, 1], [31, 1], [36, 1]]) for (const b of [o.l, o.r]) {
     const f = hz(key + up) * h; if (f > 6000 || key + up < 24) continue; const g = dB(-33 - 5 * Math.log2(Math.max(1, f / hz(key))) + gauss(r) * 2.5) * halo;
     for (const c of [-.9, 1.1]) ring(b, f * 2 ** ((c + gauss(r) * .5) / 1200), g, clamp(9 * 2 ** (-(key + up - 60) / 20), 1, 14), { rise: .12 + .25 * r(), phase: r() * TAU });
-  }
+  } });
   return { ...o, release: key > 88 ? 1.2 : lerp(.4, .2, clamp((key - 28) / 40, 0, 1)) };
 }

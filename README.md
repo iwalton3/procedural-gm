@@ -26,7 +26,7 @@
 | `src/page.html`, `src/song.js` | the page and demo tune |
 | `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
 | `listening/` | the blind listening rounds that settled the singer and the studio sounds, and how to make another |
-| `radio/` | Numbers station: composes endless new songs in seven genres from a seed, and a page that plays them. See `radio/README.md` |
+| `radio/` | Numbers station: composes endless new songs in eleven genres from a seed, and a page that plays them. See `radio/README.md` |
 | `songs/<album>/` | the library: `album.json` and one module per song. How to write one is in `docs/COMPOSING.md` |
 
     tools/all.sh [name...]             render and score against the references (spectrograms land in out/)
@@ -68,7 +68,7 @@
     node tools/profile.mjs <song.js>   where the computing time of a song goes. tools/effort.mjs says how much it is
     node tools/browsers/engine.mjs, tools/browsers/play.mjs  the built demo in Firefox and Chrome: speed of the engine, and playing with little processor time
     node tools/lyrics.mjs <song.js>    the words with their translation, to proofread
-    node tools/credits.mjs             the licences of the borrowed pieces against their source pages
+    node tools/credits.mjs             the licences of the borrowed pieces against their source pages. tools/credits-list.mjs writes songs/CREDITS.md
     node tools/voice-only.mjs <song.js> <out.wav> [voice] [settings]  the singer alone, to feed these:
                                        tools/phrases.py (phrasing), locked.py (vocoder), noise.py (hiss), fry.py (creak), breaths.py, brighter.py
     node tools/pop.mjs                 vowels that burst after M and N. node tools/colour.mjs <instrument>: a dip that makes notes say a vowel
@@ -86,3 +86,6 @@ The SoundFont is about 410 MB. It has one variant per drum, no singer and no who
 `VOICES` in `src/index.js` lists the voices; `LAB` is for experiments that are not on the page. `natural` is the pop voice corrected
 against real singers and `idol` is the same texture from a smaller throat. The recordings are VocalSet
 (Wilkins, Seetharaman, Wahl & Pardo, 2018, CC BY 4.0, doi 10.5281/zenodo.1203819), which is measured here and never shipped.
+
+## License
+AGPLv3, see `LICENSE`. If you host it, let your users have the code and your changes to it. Borrowed scores keep their own licences: `songs/CREDITS.md`.

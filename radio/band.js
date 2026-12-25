@@ -40,6 +40,7 @@ export function band({ bpm, bar, seed, r, swing = 0, grid = .5, steps = 16 }) {
 
   /** A tune on any instrument. octave: doubled there, `less` softer. */
   const say = (p, ch, at, notes, vel = 1, { up = 0, octave = 0, less = 14, gate = .92, seat, swell } = {}) => {
+    if (p === 'double') notes = notes.filter(n => n.d < .7 || ![Math.min(.5, n.d / 2), n.d - .3].some(q => rubs(api.at(at + n.t + q), n.key + up))); if (!notes.length) return;
     const V = VOICES[ch], v = V.vel * vel, top = Math.max(...notes.map(n => n.key)), low = Math.min(...notes.map(n => n.key)), lean = n => (n.t % bar === 0 ? 4 : n.t % 1 === 0 ? 1 : -3) + (top > low ? (n.key - low) / (top - low) * 6 - 3 : 0), more = seat === undefined ? undefined : { seat };
     if (V.solo || V.mono) { const runs = []; for (const n of notes) { const g = runs.at(-1), last = g?.at(-1); if (g && n.t - last.t - last.d < .2 && (n.t + n.d - g[0].t) * 60 / bpm < (V.solo ? 9 : 7)) g.push(n); else runs.push([n]); }
       for (const g of runs) { const a = g[0].t, end = g.at(-1).t + g.at(-1).d, slip = V.solo ? .02 + (r() - .5) * .02 : 0; put(p, ch, at + a + slip, end - a, g[0].key + up, v, { line: g.map((n, i) => { const x = clamp((n.t - a + n.d / 2) / (end - a), 0, 1), next = g[i + 1]; return [+(n.t - a).toFixed(4), +(next ? (V.mono && next.t - n.t > 1.4 && i % 2 ? (next.t - n.t) * .9 : next.t - n.t) : n.d * (V.solo ? .94 : .85)).toFixed(4), n.key + up, Math.round(clamp(v * (V.solo ? .9 + .16 * Math.sin(Math.PI * x) : 1) + lean(n) * (V.solo ? 1 : .6), 18, 126))]; }), ...more }); } return; }

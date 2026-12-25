@@ -61,7 +61,7 @@ hr{border:0;border-top:1.5px solid var(--line);margin:28px 0 24px}
   <button class="round" id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h3.500v18H3zM21 3v18L8 12z"/></svg></button>
   <button class="round play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playicon" d="M6 3v18l16-9z"/></svg></button>
   <button class="round" id="skip" aria-label="Next song"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.500 3H21v18h-3.500zM3 3v18l13-9z"/></svg></button>
-  <button class="pill" id="repeat" aria-pressed="false">Repeat this song</button>
+  <button class="pill" id="repeat" aria-pressed="false" aria-label="Repeat this song">Repeat</button>
   <label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="80"></label>
  </div>
  <div class="air" id="air" role="group" aria-label="Genres on the air"><strong>On the air</strong></div>
@@ -90,10 +90,10 @@ try { const w = new Worker(URL.createObjectURL(new Blob([radio.toString(), ';con
 // ---- the player. A deck is one song from some second on; its pieces are put one behind the other on the clock of the audio context
 let ctx = null, master, rate = R.SR, on = false, waiting = false, ids = 0, cur = null, next = null, pending = null, volume = store.get('volume', 80); const stats = { late: 0, waits: 0, quiet: 1, swaps: 0, errors: [] };
 const frames = s => Math.round(s * rate), time = () => ctx ? ctx.currentTime : 0, ahead = () => document.hidden ? 60 : 16;
-function deck(opt, { song, from = 0, rank = 2, want = 6 } = {}) { song ??= R.compose(opt); const { info, ...plain } = song, d = { id: ++ids, opt, song, info, from, rank, want, chunks: [], played: [], made: 0, f0: null, done: 0, min: 0, end: false }; d.open = { do: 'open', id: d.id, song: plain, from, rate, want, rank }; decks.set(d.id, d); post(d.open); return d; }
+function deck(opt, { song, from = 0, rank = 2, want = 3 } = {}) { song ??= R.compose(opt); const { info, ...plain } = song, d = { id: ++ids, opt, song, info, from, rank, want, chunks: [], played: [], made: 0, work: 0, f0: null, done: 0, min: 0, end: false }; d.open = { do: 'open', id: d.id, song: plain, from, rate, want, rank }; decks.set(d.id, d); post(d.open); return d; }
 function drop(d) { if (!d) return; decks.delete(d.id); post({ do: 'drop', id: d.id }); }
-const wants = (d, want, rank) => { want = Math.ceil(want); if (d.end || (want <= d.want && rank === d.rank)) return; if (want < d.want + 2 && rank === d.rank) return; d.want = want; d.rank = rank; d.open.want = want; d.open.rank = rank; post({ do: 'want', id: d.id, want, rank }); };
-function heard(m) { const d = decks.get(m.id); if (!d) return; if (m.error) { stats.errors.push(m.error); say('The engine stumbled over this song. Skipping it helps.'); d.end = true; return; } d.made += m.l.length / rate; d.end = m.end; stats.quiet = Math.min(stats.quiet, m.quiet || 1); d.chunks.push(m); if (d.f0 !== null) flush(d); tick(); }
+const wants = (d, want, rank) => { want = Math.max(d.want, Math.ceil(want)); if (d.end || (want < d.want + 2 && rank === d.rank)) return; d.want = want; d.rank = rank; d.open.want = want; d.open.rank = rank; post({ do: 'want', id: d.id, want, rank }); };
+function heard(m) { const d = decks.get(m.id); if (!d) return; if (m.error) { stats.errors.push(m.error); say('The engine stumbled over this song. Skipping it helps.'); d.end = true; return; } d.work += m.l.length / rate / m.pace; d.made += m.l.length / rate; d.end = m.end; stats.quiet = Math.min(stats.quiet, m.quiet || 1); d.chunks.push(m); if (d.f0 !== null) flush(d); tick(); }
 function output(d) { if (!d.out) { d.out = ctx.createGain(); d.out.connect(master); } return d.out; }
 function flush(d) { while (d.chunks.length) { const c = d.chunks.shift(), n = c.l.length; let f = d.f0 + d.done, skip = 0; const soon = frames(time() + .012); if (f < d.min) skip = d.min - f; if (f + skip < soon) { if (d.sync || d.min > f) skip = soon - f; else { d.f0 += soon - f; f = soon; stats.late++; } } d.done += n; if (skip >= n) continue;
   const b = ctx.createBuffer(2, n, rate); b.copyToChannel(c.l, 0); b.copyToChannel(c.r, 1); const s = ctx.createBufferSource(); s.buffer = b; s.connect(output(d)); s.start((f + skip) / rate, skip / rate); d.played.push({ s, c }); s.onended = () => { s.disconnect(); d.played = d.played.filter(x => x.s !== s); }; } }
@@ -105,13 +105,13 @@ function hush(d, t, secs) { if (!d?.out) return; const g = d.out.gain; g.cancelS
 function change() {
   const p = pending; if (!p || !ctx) return; const d = p.deck; let t = time() + .05, to = d.from;
   if (p.sync && cur && cur.f0 !== null) { const where = t => { const b = at(cur, t) * cur.song.bpm / 60; return R.place(cur.info, d.info, Math.max(0, b)) * 60 / d.song.bpm; }; to = where(t); if (to < d.from) { t += d.from - to; to = where(t); } if (to >= secsOf(d.song)) { to = d.from; } }
-  if (d.made - (to - d.from) < (p.sync ? .5 : .35) && !d.end) { if (to - d.from > 12) { drop(d); p.deck = deck(d.opt, { song: d.song, from: to + 2, rank: 0, want: 5 }); p.deck.fresh = d.fresh; } else wants(d, to - d.from + 5, 0); return; }
+  if (d.made - (to - d.from) < Math.min(3, Math.max(p.sync ? .5 : .35, (local ? 9 : 3) * d.work / (d.made || 1))) && !d.end) { if (to - d.from > 12) { drop(d); p.deck = deck(d.opt, { song: d.song, from: to + 2, rank: 0, want: 5 }); p.deck.fresh = d.fresh; } else wants(d, to - d.from + 5, 0); return; }
   d.f0 = frames(t) - frames(to - d.from); d.min = frames(t); d.sync = p.sync; const g = output(d).gain; g.setValueAtTime(cur ? 0 : 1, 0); if (cur) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + (p.sync ? .07 : .03)); } hush(cur, t, p.sync ? .07 : .16); pending = null; cur = d; stats.swaps++; flush(d); if (next) unplan(next); show(d); say('');
 }
 function tick() {
   if (!ctx) return; change(); if (!cur || cur.f0 === null) return; const t = time(), end = cur.f0 / rate + secsOf(cur.song) + AFTER - cur.from;
   if (next && next.f0 !== null && t >= next.f0 / rate) { const old = cur; cur = next; next = null; setTimeout(() => drop(old), 3000); cur.min = 0; show(cur); return tick(); }
-  wants(cur, at(cur, t) - cur.from + ahead(), 1); if (!next && !pending) { if (left(cur) > 5 || cur.end) next = plan(); } else if (next) { wants(next, document.hidden ? 40 : 8, 2); if (next.f0 === null && next.made > .5 && end - t < 12) { next.f0 = frames(Math.max(end, t + .05)); flush(next); } }
+  wants(cur, at(cur, t) - cur.from + ahead(), 1); if (!next && !pending) { if (left(cur) > 5 || cur.end) next = plan(); } else if (next) { const soon = next.made < 3 && left(cur) > 6; wants(next, soon ? 3 : document.hidden ? 40 : 8, soon ? 0 : 2); if (next.f0 === null && next.made > .5 && end - t < 12) { next.f0 = frames(Math.max(end, t + .05)); flush(next); } }
   const need = left(cur); if (on && !waiting && !cur.end && need < .3) { waiting = true; stats.waits++; ctx.suspend(); say('This device needs a moment to compute the next bars.'); } else if (waiting && (need > 5 || cur.end || (cur.made + cur.from > secsOf(cur.song)))) { waiting = false; if (on) ctx.resume(); say(''); }
 }
 setInterval(tick, 150); document.addEventListener('visibilitychange', tick);

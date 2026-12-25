@@ -50,6 +50,8 @@ hr{border:0;border-top:1.5px solid var(--line);margin:28px 0 24px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.now{grid-template-columns:auto minmax(0,1fr) auto}.now .mot{grid-column:1/-1;grid-row:2}}
 @media(max-width:520px){.knobs{gap:12px 18px;grid-template-columns:minmax(0,1fr)}.now{gap:8px 18px}.big{font-size:26px}.big.chord{font-size:36px}.vol{margin:0;width:100%}.vol input{width:auto}.prog span{flex-basis:25%}.code{flex-wrap:wrap}.code input{flex-basis:100%}.code button{flex:1}.air .pill{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){body{transition:none}}
+/* browsers from before spring 2024 do not know light-dark(), and would show no colours at all */
+@supports not (color:light-dark(#000,#fff)){:root,:root[data-theme]{color-scheme:light;--bg:var(--g);--ink:#180d15;--glass:#fffefb;--gi:#1c151a;--dim:#5d5159;--line:#1c151a26;--hot:color-mix(in oklab,var(--g) 76%,#3a0020);--needle:#d3001f}.dial{box-shadow:0 0 0 5px #180d15}}
 </style></head><body>
 <header class="band">
  <div class="brand">Numbers station <span>Every song is composed from a number, here, while you listen. Nothing is recorded.</span></div>

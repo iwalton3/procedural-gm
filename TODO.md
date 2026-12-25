@@ -57,12 +57,13 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
-## In progress: the procedural radio (asked 2026-12-24, about 20:00)
-Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others. It would
-be as a Claude artifact (with the source saved locally), ideally with options to mess around with to play around with what the algorithm produces." A subagent builds it in its own worktree
-(`.claude/worktrees/agent-addb305538af859f7`, git-ignored), everything in a new folder `radio/`, engine bundled from `src/` through `tools/bundle.mjs`, as a new PRIVATE artifact.
-When it reports: read its result, check the page (sound budget, private strings, phone width), merge its branch into `main` (its engine is older than the WebAssembly one: rebuild the page after the merge,
-run its tests again, update its artifact), then give Izzie the link, what to try first, and what is weak.
+## The procedural radio, "Numbers station" (asked and built 2026-12-24)
+Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others."
+Private artifact https://claude.ai/artifact/XthU8gLNFzcWzcioA43XRR (slug `fa2a07ff-2b7e-49a7-863b-34cba0f0e4e0`), source in `radio/`, built by a subagent, checked, merged and rebuilt with the faster engine.
+Seven genres (two extras: liquid drum and bass, arcade), 2 to 4.5% of real time. Izzie has not judged it yet.
+- Codes to start with: `lofi-m2`, `easy-m0`, `trance-m1`. To ask: do the tunes stay in the head, do ten songs in a row differ enough, are the drums too loud in dance pop and trance
+- Weak: trance has two forms and is nearly always 3 minutes; the singer's level is a guess; not tried on a real phone. A rare stall in headless Firefox (2 of 45 runs) did not come back in 12 with the new engine
+- Run `radio/test/sound.test.js` alone: it starts a worker per instrument, and seven at once brought the machine to a load of 300
 
 ## In progress: a synth-heavy anime pop song (asked 2026-12-24)
 Izzie: "I wonder if we could make music in a style somewhat reminiscent of I've Sound & Kotoko. The trick would be approximating the synthesizer heavy

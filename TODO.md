@@ -57,6 +57,13 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
+## In progress: the procedural radio (asked 2026-12-24, about 20:00)
+Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others. It would
+be as a Claude artifact (with the source saved locally), ideally with options to mess around with to play around with what the algorithm produces." A subagent builds it in its own worktree
+(`.claude/worktrees/agent-addb305538af859f7`, git-ignored), everything in a new folder `radio/`, engine bundled from `src/` through `tools/bundle.mjs`, as a new PRIVATE artifact.
+When it reports: read its result, check the page (sound budget, private strings, phone width), merge its branch into `main` (its engine is older than the WebAssembly one: rebuild the page after the merge,
+run its tests again, update its artifact), then give Izzie the link, what to try first, and what is weak.
+
 ## In progress: a synth-heavy anime pop song (asked 2026-12-24)
 Izzie: "I wonder if we could make music in a style somewhat reminiscent of I've Sound & Kotoko. The trick would be approximating the synthesizer heavy
 "sound creator" music style and a more natural singer."

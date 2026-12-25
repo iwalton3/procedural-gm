@@ -14,6 +14,9 @@ A radio that composes every song from a number and plays it with the instruments
     node radio/check-browsers.mjs               the same in Firefox and Chromium, under a content policy like an artifact's, also at 48 kHz
     xvfb-run -a dbus-run-session --config-file=tools/bus.conf -- node radio/check-background.mjs    hidden behind another tab, with the system's media controls. MINUTES=7 for longer
     node radio/measure.mjs <genre> <seed> ['{"length":"short"}']   loudness of every part in every section, tone, computing time
+    node radio/check-handover.mjs               an update arrives while somebody listens
+    node radio/wav.mjs <folder> <genre> <seed>   a song as a file; tools/spectrogram.py draws a folder of them, with clicks and width
+    node radio/pace.mjs <genre,genre>           computing time of whole songs
     node radio/calibrate.mjs [6] [pulse,acid]   sets the level of every instrument in every part, and writes balance.js. Run it after changing an instrument, a pattern or a strength. Name the genres you changed, and all others stay as they are
 
 | File | What it holds |

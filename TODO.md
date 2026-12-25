@@ -64,11 +64,12 @@ No recordings, soundfonts or keys were ever committed. To decide:
 - eight borrowed pieces are CC BY-SA or CC BY: `songs/CREDITS.md`
 - then the radio, the instrument page and the demo can link to the source
 
-## Batch `b` of the radio: done 2026-12-25, waiting for Izzie's ears
+## Batch `b` of the radio: done 2026-12-25, NOT FROZEN, waiting for Izzie's ears
+Izzie, 2026-12-25: "They're interesting, will listen more, but so far it's very interesting. Consider these genres unfrozen for the moment until I listen more." So their notes, levels, effects and the sounds only they use may change until Izzie says otherwise. Their numbers (which song is 1b) stay, and so do the eleven older genres.
 House, sovietwave, breakcore, phonk, post rock, shoegaze, witch house. New sounds in `src/garage.js`, rooms in `src/rooms.js`, genres in `radio/genres3.js`. Lessons are in `radio/README.md`.
 First songs in station `0`: 1b house, 2b shoegaze, 3b phonk, 4b breakcore, 5b post rock, 6b witch house, 7b sovietwave.
-Nobody has heard any of it. To ask: do the breaks sound like a break or like single hits, is the slowed singer eerie or just muddy, do the shoegaze guitars shimmer or whine, is the post rock wall big enough, does the phonk bass growl.
-If something has to change after Izzie has saved codes: ask the dice under a new name, see "People save codes" in `radio/README.md`.
+To ask: do the breaks sound like a break or like single hits, is the slowed singer eerie or just muddy, do the shoegaze guitars shimmer or whine, is the post rock wall big enough, does the phonk bass growl.
+After a change: `node radio/calibrate.mjs 16 <genre>`, new fingerprints for these seven in `radio/test/station.test.js`, and `radio/same-songs.mjs` to see that the older ones did not move. Once Izzie is happy, freeze them: take out this note and the one in `radio/README.md`.
 
 ## Later: batch `c`
 Alternative rock (`ebass`, `clean` and `crunch` are there), future funk (compose the old record first, then chop our own), angelcore (ask which: dark with a heavy detuned bass and high voices, or soft and heavenly). Any later batch: letter `c` in `radio/station.js`, places in `radio/calibrate.mjs`, a colour in `radio/page.html`, pins in `radio/test/station.test.js`.

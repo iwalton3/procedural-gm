@@ -39,6 +39,7 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 
 - **Every question has its own dice**, named after it (`G('drums')`). Asking for more numbers under an old name changes every song that people have written down, so give a new question a new name.
 - **People save codes.** `station.test.js` holds fingerprints of songs and stations. When it fails, a change to the composer has altered songs that somebody wrote down: ask the dice under a new name and keep the old way for the old question, or decide on purpose to break them.
+- **Not frozen yet: the seven genres of batch b** (`genres3.js`). Their songs may still change, so renew their fingerprints when they do. Their numbers stay. Everything older is frozen.
 - **New genres are a new batch** in `station.js`, with the next letter (c), up to seven at once. They go in between the old songs, so every old number stays, and a station without them is the old station. Never add to a batch that is out.
 - **A filter never renumbers.** Song 12 of a station is song 12 whatever is on the air, and a number in a code wins over its filter.
 - **Background on Android** (Chrome): a page lives on, with controls on the lock screen, only while a media element plays a file longer than 5 seconds. Web Audio alone or a `MediaStream` does not count, so an inaudible hum runs beside the music, and pausing either pauses both. Built for the browser; not tried inside the app of claude.ai.

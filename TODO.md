@@ -36,7 +36,7 @@ that everything runs in the browser and people can demo the application off a st
 - [x] **Why it hung in the foreground** (found 2026-12-24 with `tools/browsers/play.mjs`): the player asks for the next song as soon as one is heard, so a phone computed two songs at once. The first
       tests missed it because they queued one song. Now `mayRun()` in `demo/worker.js`: the playing song first, 6 s of the next one when there are 8 s of cushion. Firefox, 35% of a core, three busy
       songs queued, seconds played of the first 20: 4 before, 14 with the faster engine alone, 19.8 with both; Next answers in .2 to .6 s once the opening is there. At 22% it still stalls
-- [ ] Put it online: branch `demo-first` in mrepo-web (`ad4d10f`, one commit on `main`, NOT pushed), then the built site on `gh-pages`. Izzie wants to try it first; a phone needs https or `adb reverse tcp:8766 tcp:8766`
+- [x] Online since 2026-12-24, 20:30: `main` `ad4d10f`, `gh-pages` `50db87c`. Izzie tries it on their phone: Firefox in the foreground, Next while locked
 - [x] Done the same evening, two thirds of what follows: 21% -> 10% of real time for The Crossing, 27% -> 12% for New World Largo, first sound in half the time, all 43 instruments within -117 dB.
       On the simulated slow phone (35% of a core) Firefox plays 29.5 of 30 s instead of 13.4
 - [x] Izzie, 2026-12-24: "is there any way we can speed up the engine itself? [...] There might be a halfway optimization". Trial in `experiments/kernels/`: only the inner loops as WebAssembly, the

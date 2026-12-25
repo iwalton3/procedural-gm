@@ -1,0 +1,10 @@
+// node radio/same-songs.mjs <folder with the older version> [songs per genre] [seconds]   old genres against an older version: every note, level and effect of whole songs, with knobs turned too.
+// The tests hold fingerprints of a few songs. This looks at many, and at the mix, which a new row in balance.js could move.
+import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { compose, GENRES, MODES } from './compose.js';
+// With seconds, that much of one song per genre is also computed by both engines and compared sample by sample.
+const from = f => import(pathToFileURL(path.resolve(process.argv[2], f))), old = await from('radio/compose.js'), secs = +(process.argv[4] || 0), engines = secs ? [(await import('../src/stream.js')).Stream, (await from('src/stream.js')).Stream] : [], N = +(process.argv[3] || 40); let bad = 0, all = 0;
+for (const genre of Object.keys(old.GENRES)) { const g = GENRES[genre], leads = [...g.lead, ...g.verse, ...g.other], modes = Object.keys(MODES); let off = 0;
+  for (let i = 0; i < N; i++) { const o = { genre, seed: 'same' + i, ...(i % 3 === 1 && { lead: leads[i % leads.length], chords: g.chords[i % g.chords.length], bass: g.bass[i % g.bass.length], mode: modes[i % 5] }), ...(i % 3 === 2 && { voice: 'clear', energy: (i % 10) / 9, length: ['short', 'long'][i % 2], mute: i % 2 ? ['drums'] : [] }) }; all++; if (JSON.stringify(compose(o)) !== JSON.stringify(old.compose(o))) { off++; if (off < 3) console.log('differs:', JSON.stringify(o)); } }
+  let far = 0; if (secs) { const song = compose({ genre, seed: 'same-sound', length: 'short' }), last = song.info.sections.find(s => s.last), [a, b] = engines.map(E => new E(song, { from: last.t * 60 / song.bpm }).read(secs * 44100)); for (const c of [0, 1]) a[c].forEach((x, i) => { if (!(Math.abs(x - b[c][i]) <= far)) far = Math.abs(x - b[c][i]); }); if (far) off++; }
+  bad += off; console.log(`${off ? 'LOOK' : 'ok  '} ${genre.padEnd(10)} ${N - Math.min(N, off)} of ${N} the same${secs ? `, sound ${far ? 'differs by ' + far : 'identical'}` : ''}`); }
+console.log(`${all - bad} of ${all} songs identical`); process.exit(bad ? 1 : 0);

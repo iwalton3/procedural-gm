@@ -9,7 +9,12 @@
 //   wide:  { supersaw: 1.6 }                                                            what differs between left and right, times this
 //   tone:  [['peak', 11000, .5, 3]]                                                    filters over everything: lp, hp or peak, Hz, width, dB
 //   send:  { supersaw: -4 }                                                            more or less of the room, voice included
+//   waver: { crunch: { beats: 2, cents: 35 }, halo: { hz: .6, cents: 9, flutter: 3 } }   its pitch wavers: a hand on the tremolo arm, or an uneven tape. Before the distortion
+//   space: { secs: 6, cut: 2600, send: { choir: -8 }, by: 9, out: -3 }                  a second, much bigger room (see rooms.js). by: and then distortion, for the room alone
+//   reverse: { secs: .9, send: { crunch: -4 }, by: 12, out: -4 }                        a room heard backwards: swells and stops
+//   fuzz:  { by: 7, out: 0 }                                                            distortion of everything together, before tone and glue
 import { SR, TAU, clamp } from './dsp.js';
+import { Space, Swell, Waver } from './rooms.js';
 const amp = x => 10 ** (x / 20), STEP = 32;
 /** The value of a [[beat, value], ...] curve, straight on a log scale. */
 const read = (pts, b) => { let i = 1; while (i < pts.length - 1 && pts[i][0] < b) i++; const [a, x] = pts[i - 1], [c, y] = pts[i] || pts[i - 1]; return c === a ? y : x * (y / x) ** clamp((b - a) / (c - a), 0, 1); };
@@ -45,23 +50,25 @@ class Echo {
 export class Desk {
   constructor(song, spb) {
     const fx = song.fx, kicks = new Set(fx.duck?.by); this.spb = spb; this.fx = fx; this.groups = new Map(); this.kicks = Float64Array.from(song.notes.filter(n => kicks.has(`${n.ch}.${n.key}`)).map(n => n.t * spb * SR).sort((a, b) => a - b)); this.k = 0;
-    const names = new Set([...(fx.duck?.on || []), ...Object.keys(fx.sweep || {}), ...Object.keys(fx.drive || {}), ...Object.keys(fx.wide || {}), ...Object.keys(fx.echo?.send || {}), ...Object.keys(fx.send || {})]);
-    for (const ch of names) this.groups.set(ch, { l: null, r: null, room: 1, duck: !!fx.duck?.on.includes(ch), sweep: fx.sweep?.[ch] && new Sweep(fx.sweep[ch], spb), drive: fx.drive?.[ch] && new Drive(fx.drive[ch]), echo: fx.echo?.send[ch] === undefined ? 0 : amp(fx.echo.send[ch]), more: amp(fx.send?.[ch] || 0), wide: fx.wide?.[ch] ?? 1 });
+    const names = new Set([...(fx.duck?.on || []), ...Object.keys(fx.sweep || {}), ...Object.keys(fx.drive || {}), ...Object.keys(fx.wide || {}), ...Object.keys(fx.echo?.send || {}), ...Object.keys(fx.send || {}), ...Object.keys(fx.waver || {}), ...Object.keys(fx.space?.send || {}), ...Object.keys(fx.reverse?.send || {})]);
+    this.rooms = [['space', Space], ['reverse', Swell]].filter(([k]) => fx[k]).map(([k, Kind]) => ({ k, room: new Kind(fx[k]), drive: fx[k].by !== undefined && new Drive(fx[k]), out: fx[k].by === undefined ? amp(fx[k].out ?? 0) : 1 })); this.fuzz = fx.fuzz && new Drive(fx.fuzz);
+    for (const ch of names) this.groups.set(ch, { l: null, r: null, room: 1, duck: !!fx.duck?.on.includes(ch), sweep: fx.sweep?.[ch] && new Sweep(fx.sweep[ch], spb), drive: fx.drive?.[ch] && new Drive(fx.drive[ch]), waver: fx.waver?.[ch] && new Waver(fx.waver[ch], spb), into: this.rooms.map(({ k }) => fx[k].send?.[ch] === undefined ? 0 : amp(fx[k].send[ch])), echo: fx.echo?.send[ch] === undefined ? 0 : amp(fx.echo.send[ch]), more: amp(fx.send?.[ch] || 0), wide: fx.wide?.[ch] ?? 1 });
     this.echo = fx.echo && new Echo(fx.echo, spb); this.level = 0; this.tone = [0, 1].map(() => (fx.tone || []).map(f => new Fixed(...f)));
   }
   /** Seconds it takes until nothing of the past is heard any more. */
-  get memory() { const e = this.fx.echo; return e ? Math.min(6, (e.beats ?? .75) * this.spb * (1 + Math.ceil(-40 / (20 * Math.log10(e.feedback ?? .38))))) : .4; }
+  get memory() { const e = this.fx.echo, own = e ? Math.min(6, (e.beats ?? .75) * this.spb * (1 + Math.ceil(-40 / (20 * Math.log10(e.feedback ?? .38))))) : .4; return this.rooms.length ? Math.max(own, ...this.rooms.map(r => r.room.memory)) + .4 : own; }
   /** Where an instrument's sound goes in this block, or null for straight to the mix. */
   group(ch, n) { const g = this.groups.get(ch); if (!g) return null; if (!g.l) { g.l = new Float32Array(n); g.r = new Float32Array(n); g.sl = new Float32Array(n); g.sr = new Float32Array(n); g.used = true; } return g; }
   /** How far the ducking has things down at sample t, 0 to 1. */
   down(t) { const K = this.kicks; while (this.k < K.length && K[this.k] <= t) this.k++; while (this.k && K[this.k - 1] > t) this.k--; if (!this.k) return 0; const u = (t - K[this.k - 1]) / SR, back = (this.fx.duck.back ?? .45) * this.spb; return u < .004 ? u / .004 : (1 - clamp((u - .004) / back, 0, 1)) ** 1.6; }
   /** Everything after the instruments: from the groups into l and r, and into the room (sl, sr). */
   run(t0, l, r, sl, sr) {
-    const { fx, echo } = this, n = l.length, into = echo && new Float32Array(n); let curve = null;
+    const { fx, echo } = this, n = l.length, into = echo && new Float32Array(n), far = this.rooms.map(() => [new Float32Array(n), new Float32Array(n)]); let curve = null;
     if (fx.duck) { const D = fx.duck.depth ?? 8; curve = new Float32Array(n); for (let a = 0, x = amp(-D * this.down(t0)); a < n; a += STEP) { const y = amp(-D * this.down(t0 + a + STEP)); for (let i = 0; i < STEP && a + i < n; i++) curve[a + i] = x + (y - x) * i / STEP; x = y; } }
-    for (const [ch, g] of this.groups) { if (!g.l) { if (!g.sweep && !g.drive) continue; this.group(ch, n); } const { l: x, r: y } = g; g.drive?.run([x, y]); g.sweep?.run(t0, [x, y]);
-      for (let i = 0; i < n; i++) { const d = g.duck ? curve[i] : 1, side = (x[i] - y[i]) * (g.wide - 1) / 2, u = (x[i] + side) * d, v = (y[i] - side) * d; l[i] += u; r[i] += v; sl[i] += u * g.room * g.more; sr[i] += v * g.room * g.more; if (g.echo) into[i] += (u + v) * .5 * g.echo; } g.l = g.r = null; }
+    for (const [ch, g] of this.groups) { if (!g.l) { if (!g.sweep && !g.drive && !g.waver) continue; this.group(ch, n); } const { l: x, r: y } = g; g.waver?.run(t0, [x, y]); g.drive?.run([x, y]); g.sweep?.run(t0, [x, y]);
+      for (let i = 0; i < n; i++) { const d = g.duck ? curve[i] : 1, side = (x[i] - y[i]) * (g.wide - 1) / 2, u = (x[i] + side) * d, v = (y[i] - side) * d; l[i] += u; r[i] += v; sl[i] += u * g.room * g.more; sr[i] += v * g.room * g.more; if (g.echo) into[i] += (u + v) * .5 * g.echo; for (let q = 0; q < far.length; q++) if (g.into[q]) { far[q][0][i] += u * g.into[q]; far[q][1][i] += v * g.into[q]; } } g.l = g.r = null; }
     if (echo) echo.run(into, l, r, sl, sr, .5);
+    this.rooms.forEach(({ room, drive, out }, q) => { const [x, y] = far[q]; room.run(t0, x, y); if (drive) drive.run([x, y]); for (let i = 0; i < n; i++) { l[i] += x[i] * out; r[i] += y[i] * out; } }); this.fuzz?.run([l, r]);
     [l, r].forEach((x, c) => { for (const f of this.tone[c]) f.run(x); });
     if (fx.glue) { const top = 10 ** ((fx.glue.above ?? -20) / 10), p = (1 / (fx.glue.ratio ?? 2) - 1) / 2, up = 1 - Math.exp(-1 / (.012 * SR)), fall = 1 - Math.exp(-1 / (.16 * SR)); let e = this.level; for (let i = 0; i < n; i++) { const x = (l[i] * l[i] + r[i] * r[i]) / 2; e += (x - e) * (x > e ? up : fall); const g = e > top ? (e / top) ** p : 1; l[i] *= g; r[i] *= g; sl[i] *= g; sr[i] *= g; } this.level = e; }
   }

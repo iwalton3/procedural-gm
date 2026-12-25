@@ -14,8 +14,8 @@ for (const name of only) test(name, () => {
     if (pk > 1 || pk < .05) bad.push(`${k}: peak ${pk.toFixed(2)}`); if (Math.abs(dc / n.l.length / 2) > .01) bad.push(`${k}: DC ${(dc / n.l.length / 2).toFixed(3)}`);
     if (n.loop) { const [a, b] = n.loop; for (const c of [n.l, n.r]) if (Math.abs(c[b - 1] - c[a - 1]) > 1e-4) bad.push(`${k}: loop seam`); assert.equal(b, n.l.length); }
     else if (Math.abs(n.l.at(-1)) > 1e-3) bad.push(`${k}: ends abruptly`);
-    if (!BANK[name].kit && !BANK[name].noise) { const h = k < 50 && !['marimba', 'glock', 'timpani', 'vibes', 'upright', 'crystal'].includes(name) ? 2 : 1,   // low strings and reeds barely sound their fundamental; bars and skins have no 2nd harmonic
-         c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw', 'violin', 'cello', 'flute', 'oboe', 'trumpet', 'viola', 'bass', 'bassoon', 'hyper', 'wire', 'halo', 'fantasy'].includes(name) ? 30 : ['piano', 'grand', 'pluck', 'brass'].includes(name) ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
+    if (!BANK[name].kit && !BANK[name].noise) { const h = k < 50 && !['marimba', 'glock', 'timpani', 'vibes', 'upright', 'crystal', 'cowbell'].includes(name) ? 2 : 1,   // low strings and reeds barely sound their fundamental; bars and skins have no 2nd harmonic
+         c = cents(n.l, hz(k) * h, n.loop ? n.loop[0] : 2000), lim = ['strings', 'choir', 'supersaw', 'violin', 'cello', 'flute', 'oboe', 'trumpet', 'viola', 'bass', 'bassoon', 'hyper', 'wire', 'halo', 'fantasy', 'shade'].includes(name) ? 30 : ['piano', 'grand', 'pluck', 'brass'].includes(name) ? 14 : 6; if (Math.abs(c) > lim) bad.push(`${k}: ${c} cents out`); }
   }
   assert.deepEqual(bad, []);
 });

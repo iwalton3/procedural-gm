@@ -3,12 +3,13 @@
 import { MODES, chords, dice, during, isMinor, keyName, nearest, pc, speller, voice, clamp } from './theory.js';
 import { harmony, home } from './harmony.js';
 import { AGAIN, PLANS, crowd, fit, gaps, lift, motif, rubs, thread, tune } from './melody.js';
-import { VOICES, band } from './band.js';
+import { BASSES, VOICES, band } from './band.js';
 import { GENRES } from './genres.js';
+import { cast, choices, rewire } from './cast.js';
 import { BALANCE, TRIM } from './balance.js';
 import { SINGER, lexicon, sing } from './words.js';
 import { title } from './title.js';
-export { GENRES, MODES, VOICES };
+export { BASSES, GENRES, MODES, VOICES, choices };
 export const PARTS = { tune: 'Tune', voice: 'Singer', answer: 'Answers', chords: 'Chords', pads: 'Pads', arp: 'Arpeggios', bass: 'Bass', drums: 'Drums', perc: 'Percussion', air: 'Noise and crashes' };
 export const SINGERS = { clear: 'a high, light voice', natural: 'a warm voice' };
 export const LENGTHS = ['short', 'normal', 'long'];
@@ -32,7 +33,7 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
   const bpm = tempo ? clamp(Math.round(tempo), 50, 200) : Math.round(T.range(...F.tempo)), own = G('mode').weigh(g.modes); mode = MODES[mode] ? mode : own; const root = R('key').int(0, 11), tonic = key ?? root; energy ??= +G('energy').range(.35, .75).toFixed(2); rich ??= +G('rich').range(...g.rich).toFixed(2); density ??= +G('density').range(.42, .7).toFixed(2);
   const swung = swing === undefined ? G('swing').range(...F.swing) : swing * 1.3; swing ??= +(swung / 1.3).toFixed(2);
   const I = G('band'), favourite = list => I.weigh(list.map((x, i) => [x, 1 / (1 + i * .45)])), i1 = favourite(g.lead), i2 = favourite(g.verse), i3 = favourite(g.other), i4 = favourite(g.chords), i5 = favourite(g.bass), other = (list, ...not) => list.find(x => !not.includes(x)) ?? list[0];
-  const inst = { lead: near([...g.lead, ...g.verse, ...g.other], lead) ?? i1 }; inst.verse = i2 === inst.lead && genre !== 'arcade' ? other(g.verse, inst.lead) : i2; inst.other = i3 === inst.lead ? other(g.other, inst.lead, inst.verse) : i3; inst.chords = near(g.chords, box) ?? (i4 === inst.lead || (['easy', 'lofi'].includes(genre) && i4 === inst.other) ? other(g.chords, inst.lead, inst.other) : i4); inst.bass = near(g.bass, bass) ?? i5;
+  const inst = { lead: near(choices(g, genre, 'lead'), lead) ?? i1 }; inst.verse = i2 === inst.lead && genre !== 'arcade' ? other(g.verse, inst.lead) : i2; inst.other = i3 === inst.lead ? other(g.other, inst.lead, inst.verse) : i3; inst.chords = near(choices(g, genre, 'chords'), box) ?? (i4 === inst.lead || (['easy', 'lofi'].includes(genre) && i4 === inst.other) ? other(g.chords, inst.lead, inst.other) : i4); inst.bass = near(choices(g, genre, 'bass'), bass) ?? i5;
   const keys = G('held'), held = keys.pick(g.held);
 
   // ---- the idea
@@ -82,12 +83,13 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
 
   // ---- time, and what the page wants to know
   const list = all.map(c => ({ t: c.t, d: c.d, name: c.name, notes: c.full })), sections = secs.map(s => ({ t: s.at, d: s.len, role: s.role, name: OWN[genre]?.[s.role] ?? NAME[s.role], n: s.n, bars: s.bars, last: s.last, e: s.e })), ring = g.ring ?? { arcade: 1.3, easy: 2.6, lofi: 3 }[genre] ?? 3.4, tail = genre === 'arcade' ? all.at(-1).t + ring * bpm / 60 : Math.max(beats, all.at(-1).t + ring * bpm / 60), slow = genre === 'easy' ? [[0, 1], [beats - 2.2 * bar, 1], [beats - bar, .8], [tail, .72]] : null;
-  const { notes, beats: length2 } = B.finish(tail, { slow, words: verses, objects: [...list, ...sections, ...marks] });
-  const fx = g.fx ? g.fx(secs, inst, G) : { glue: { above: -14, ratio: 1.6 } }, duck = new Set(fx.duck?.by), off = new Set(mute), kept = off.size ? notes.flatMap(n => !off.has(n.p === 'double' ? 'tune' : n.p) ? [n] : duck.has(`${n.ch}.${n.key}`) ? [{ ...n, vel: 1 }] : []) : notes;
+  const { notes: written, beats: length2 } = B.finish(tail, { slow, words: verses, objects: [...list, ...sections, ...marks] });
+  const fixed = new Set([lead && inst.lead, box && inst.chords, bass && inst.bass].filter(Boolean)), { notes, how, to, family } = cast(written, { genre, G, inst, fixed }), used = new Set(notes.map(n => n.ch)), fx = rewire(g.fx ? g.fx(secs, inst, G) : { glue: { above: -14, ratio: 1.6 } }, to, used, !!family), heard = x => used.has(x) ? x : to[x] ?? x;
+  const duck = new Set(fx.duck?.by), off = new Set(mute), kept = off.size ? notes.flatMap(n => !off.has(n.p === 'double' ? 'tune' : n.p) ? [n] : duck.has(`${n.ch}.${n.key}`) ? [{ ...n, vel: 1 }] : []) : notes;
   const mix = balance(kept, raw ? {} : { ...BALANCE.any, ...BALANCE[genre], ...BALANCE[genre + ' ' + feel] });
   const first = said.get(secs.find(s => s.role === (kind === 'c' ? 'c' : 'a'))).N.slice(0, M.notes.length), jumps = first.slice(1).map((n, i) => n.key - first[i].key), when = t => { const s = Math.round(t * 60 / bpm); return `${s / 60 | 0}:${String(s % 60).padStart(2, 0)}`; }, peak = sections.find(s => s.last), stated = marks.filter(m => m.what === 'theme').length;
   const story = [`The motif has ${say2(first.length)} notes: ${jumps.map(j => j === 0 ? 'again' : (j > 0 ? 'up ' : 'down ') + (STEP[Math.abs(j)] ?? 'a wide leap')).join(', ')}.`, `${sections.find(s => s.role === (kind === 'c' ? 'c' : 'a')).name}: ${PLANS[planC].map(x => x[2]).filter((x, i, a) => a.indexOf(x) === i).join(', ')}.`, ...(told ?? [`The ${kind === 'c' ? 'verse has the same contour in another rhythm' : 'middle part takes the motif apart'}: ${PLANS[kind === 'c' ? planA : planB].map(x => x[2]).slice(0, 2).join(', then ')}.`]), `Kept back until ${when(peak.t)}: ${HELD[held]}.`, ...(lex ? [`The singer has two words that mean nothing: ${lex[0].slice(0, M.notes.length).map(x => x.text).join('')} and ${lex[1].slice(0, 5).map(x => x.text).join('')}.`] : []), `The tune ends on its keynote ${genre === 'easy' ? 'only when a verse closes' : 'once, at the very end'}.`];
-  return { bpm, beats: Math.ceil(length2 * 4) / 4, notes: kept, trim: TRIM[feel ? genre + ' ' + feel : genre] ?? .5, wet: g.wet, mix, fx: { ...fx, ...(fx.echo && { echo: { ...fx.echo, send: { ...fx.echo.send, voice: -19 } } }) }, ...(verses.length && !off.has('voice') && { words: verses, voice: singer, vox: VOX[genre] ?? 1, band: 1 }),
-    info: { seed, genre, genreName: g.name, feel, title: title(R('title')), key: keyName(tonic, mode), names: Array.from({ length: 12 }, (_, k) => speller(tonic, mode)(k)), bar, held, sections, chords: list, marks: marks.filter(m => m.d > 0).sort((a, b) => a.t - b.t).map(({ t, d, how, what }) => ({ t, d, how, what })), motif: { notes: M.notes.map((n, i) => ({ t: n.t, d: n.d, key: first[i]?.key ?? 60 })), len: M.len }, parts: Object.keys(PARTS).filter(p => notes.some(n => n.p === p) || (p === 'voice' && verses.length)), sung: verses.map(w => ({ t: w.t, d: w.d, key: w.key + 12 })), story, inst, stated,
-      set: { tempo: bpm, energy, key: pc(tonic), mode, rich, density, swing: +swing.toFixed(2), length: LENGTHS[L], lead: inst.lead, chords: inst.chords, bass: inst.bass, voice: lex ? singer : 'none' } } };
+  return { bpm, beats: Math.ceil(length2 * 4) / 4, notes: kept, ...(Object.keys(how).length && { how }), trim: TRIM[feel ? genre + ' ' + feel : genre] ?? .5, wet: g.wet, mix, fx: { ...fx, ...(fx.echo && { echo: { ...fx.echo, send: { ...fx.echo.send, voice: -19 } } }) }, ...(verses.length && !off.has('voice') && { words: verses, voice: singer, vox: VOX[genre] ?? 1, band: 1 }),
+    info: { seed, genre, genreName: g.name, feel, title: title(R('title')), key: keyName(tonic, mode), names: Array.from({ length: 12 }, (_, k) => speller(tonic, mode)(k)), bar, held, sections, chords: list, marks: marks.filter(m => m.d > 0).sort((a, b) => a.t - b.t).map(({ t, d, how, what }) => ({ t, d, how, what })), motif: { notes: M.notes.map((n, i) => ({ t: n.t, d: n.d, key: first[i]?.key ?? 60 })), len: M.len }, parts: Object.keys(PARTS).filter(p => notes.some(n => n.p === p) || (p === 'voice' && verses.length)), sung: verses.map(w => ({ t: w.t, d: w.d, key: w.key + 12 })), story, inst: Object.fromEntries(Object.entries(inst).map(([k, x]) => [k, heard(x)])), machine: family, stated,
+      set: { tempo: bpm, energy, key: pc(tonic), mode, rich, density, swing: +swing.toFixed(2), length: LENGTHS[L], lead: heard(inst.lead), chords: heard(inst.chords), bass: heard(inst.bass), voice: lex ? singer : 'none' } } };
 }

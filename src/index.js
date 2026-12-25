@@ -8,6 +8,8 @@ import { acoustic } from './kit.js';
 import { hyper, pluck, acid, wire, crunch, gust, slide, MONOS } from './club.js';
 import { dance } from './dance.js';
 import { ebass, clean, cowbell, sub808, signal, chops, shade, CHOP_KEYS } from './garage.js';
+import { rack, RACK_KEYS } from './rack.js';
+import { analog, PATCHES } from './analog.js';
 import { TUNE_POP } from './plan.js';
 import { dulcimer, fantasy, halo, crystal, brass, hands, HAND_KEYS } from './station.js';
 export { SR, DRUM_KEYS };
@@ -34,9 +36,12 @@ export const BANK = {
   ebass: { takes: 3, program: 34, title: 'Electric bass', engine: 'Steel strings, two pickups', level: -19.5 }, clean: { takes: 3, program: 27, title: 'Clean electric guitar', engine: 'Steel strings, warm amplifier', level: -20 },
   cowbell: { program: 113, title: 'Tuned cowbell', engine: 'Two squares', level: -20 }, sub808: { program: 39, title: 'Sliding 808', engine: 'One sine, too loud', level: -19 }, signal: { program: 103, title: 'Beep', engine: 'One sine', level: -21 },
   shade: { program: 85, title: 'Slowed singer', engine: 'Voice model at the wrong speed', level: -20 }, chops: { program: 26, kit: true, keys: CHOP_KEYS, title: 'Chopped break', engine: 'The break, cut up', level: 0 },
+  roundbass: { program: 38, title: 'Round bass', engine: 'Analog', level: -19 }, sawbass: { program: 38, title: 'Saw bass', engine: 'Analog', level: -19 }, rubber: { program: 38, title: 'Rubber bass', engine: 'Analog', level: -19 }, fmbass: { program: 39, title: 'FM bass', engine: 'Two sines', level: -19 }, pulsebass: { program: 38, title: 'Pulse bass', engine: 'Analog', level: -19 }, reese: { program: 39, title: 'Beating bass', engine: 'Analog', level: -19 }, organbass: { program: 39, title: 'Organ bass', engine: 'Four sines', level: -19 },
+  poly: { program: 81, title: 'Poly synth', engine: 'Analog', level: -20.5 }, reed: { program: 80, title: 'Pulse lead', engine: 'Analog', level: -20.5 }, seq: { program: 81, title: 'Sequencer', engine: 'Analog', level: -20 }, keys: { program: 5, title: 'Digital keys', engine: 'Two sines', level: -20 }, whistle: { program: 78, title: 'Whistle lead', engine: 'Analog', level: -20.5 }, stab: { program: 81, title: 'Stab', engine: 'Analog', level: -20 }, vowel: { program: 85, title: 'Vowel lead', engine: 'Analog, two bands of a voice', level: -20.5 }, chip: { program: 80, title: 'Chip lead', engine: 'One pulse', level: -21 }, stack: { program: 90, title: 'Fifth stack', engine: 'Analog', level: -20.5 },
+  rack: { program: 27, kit: true, keys: RACK_KEYS, title: 'Rack of drum machines', engine: 'Sines, squares and noise, set by the song', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust, dulcimer, fantasy, halo, crystal, brass, ebass, clean, cowbell, signal, sub808: key => ({ ...sub808([{ t: 0, d: 2.4, key, vel: 110 }]), release: .05 }), shade: (key, vel) => ({ ...shade([{ t: 0, d: 2.4, key, vel }], 1, VOICES.natural), release: .1 }) };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, crunch, gust, dulcimer, fantasy, halo, crystal, brass, ebass, clean, cowbell, signal, ...Object.fromEntries(PATCHES.map(p => [p, (key, vel, take, held, how) => analog(p, key, vel, how)])), sub808: key => ({ ...sub808([{ t: 0, d: 2.4, key, vel: 110 }]), release: .05 }), shade: (key, vel) => ({ ...shade([{ t: 0, d: 2.4, key, vel }], 1, VOICES.natural), release: .1 }) };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
@@ -55,18 +60,19 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
 /** Experiments that are not on the page. */
 export const LAB = {};
 /** A soloist playing a whole phrase, notes [{ t, d, key, vel }] in seconds. Louder notes keep their proportion; play the result at (loudest vel/127)^2. */
-export function phrase(name, notes, seed = 1) {
+export function phrase(name, notes, seed = 1, how) {
   const n = name === 'sub808' ? sub808(notes) : name === 'shade' ? shade(notes, seed, VOICES.natural) : MONOS.includes(name) ? slide(name, notes) : line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk; return { ...n, oneShot: true };
 }
 /** Render one note at full level. Multiply by (vel/127)^2 when playing it. held: seconds it will be held, so a note that rings on for longer can be cut short. */
-export function render(name, key, vel = 100, variant = 0, held = Infinity) {
+export function render(name, key, vel = 100, variant = 0, held = Infinity, how) {
   if (name === 'drums') return drum(key, vel, variant);
   if (name === 'acoustic') return acoustic(key, vel, variant);
-  if (name === 'dance') return dance(key, vel, variant);
+  if (name === 'rack') return rack(key, vel, variant, how);
+  if (name === 'dance') return dance(key, vel, variant, how);
   if (name === 'hands') return hands(key, vel, variant);
-  if (name === 'chops') return chops(key, vel, variant);
-  const n = I[name](key, vel, variant, held), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
+  if (name === 'chops') return chops(key, vel, variant, how);
+  const n = I[name](key, vel, variant, held, how), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
   for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;
   if (!n.loop) for (const b of [n.l, n.r]) { const f = Math.min(b.length >> 2, SR * .3 | 0); for (let i = 0; i < f; i++) b[b.length - 1 - i] *= i / f; }

@@ -1,6 +1,7 @@
 // A whole song as a stream of samples: the page's mixing desk in plain JavaScript, for places without Web Audio, such as a service worker.
 // Everything is computed just before it is heard, so length costs no waiting. The latest sounds are kept, up to KEEP bytes, for repeats and for jumping about.
 // A song: { bpm, beats, notes, trim, wet, band, mix: { instrument: dB } } and for sung ones { words, harmony, voice, vox }. Times are in beats, as score.js writes them.
+// how: { instrument: settings }, for instruments that can be set, such as { rack: { ... } }: this song's own version of a sound. The page's desk does not know it, only this one does.
 // fx: effects, see fx.js. double: [{ from, to, gain: dB, seat, seed, of: 'harmony' }], more takes of the same lines (or of the second singer's) laid beside the first, in beats.
 import { fast } from './fast.js';
 import { SR, TAU, rng, FFT } from './dsp.js';
@@ -50,9 +51,9 @@ export class Stream {
   /** from: seconds into the song. The same song and position always give the same samples. */
   constructor(song, { from = 0 } = {}) {
     const spb = 60 / song.bpm, v = song.words && VOICES[song.voice], shift = v?.shift || 0, turn = {}, twins = {}; this.length = Math.round((song.secs ?? song.beats * spb + TAIL) * SR); this.pos = Math.min(this.length, Math.round(from * SR)); this.song = song;
-    const band = song.band || 1; this.long = new Map(); if (!ids.has(song)) ids.set(song, song.id ?? ++songs); this.tag = ids.get(song);
+    const band = song.band || 1, own = Object.fromEntries(Object.entries(song.how || {}).map(([ch, h]) => [ch, '~' + JSON.stringify(h)])); this.long = new Map(); if (!ids.has(song)) ids.set(song, song.id ?? ++songs); this.tag = ids.get(song);
     this.events = song.notes.map((n, i) => {
-      const key = n.key + (isKit(n.ch) ? 0 : shift), at = Math.round(n.t * spb * SR), hold = n.d * spb, hit = n.ch + n.key, take = n.line ? 0 : turn[hit] = ((turn[hit] ?? -1) + 1) % (isKit(n.ch) ? n.key > 48 ? 2 : 4 : BANK[n.ch].takes || 1), vel = layerOf(n.ch, n.vel), id = n.line ? 'line' + i : `${n.ch}.${key}.${vel}.${take}`;
+      const key = n.key + (isKit(n.ch) ? 0 : shift), at = Math.round(n.t * spb * SR), hold = n.d * spb, hit = n.ch + n.key, take = n.line ? 0 : turn[hit] = ((turn[hit] ?? -1) + 1) % (isKit(n.ch) ? n.key > 48 ? 2 : 4 : BANK[n.ch].takes || 1), vel = layerOf(n.ch, n.vel), id = n.line ? 'line' + i : `${n.ch}.${key}.${vel}.${take}${own[n.ch] ?? ''}`;
       let seed; if (n.line) { const same = `${n.ch}.${Math.round(n.t * 8)}`; twins[same] = (twins[same] ?? -1) + 1; seed = n.seed ?? Math.round(n.t * 8) + twins[same] * 5003; }   // two flutes that start together are still two people
       return { at, hold, id, n, key, take, vel, seed, gain: (n.vel / 127) ** 2 * band * 10 ** ((song.mix?.[n.ch] || 0) / 20) };
     });
@@ -72,7 +73,7 @@ export class Stream {
     const spb = 60 / this.song.bpm, { n } = e, own = e.sung || n.line;
     const held = own ? 0 : Math.ceil(this.long.get(e.id) * 4) / 4;
     return shelved(own ? `${this.tag}/${e.id}` : e.id, held, () => {
-      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), e.seed); return trimmed(render(n.ch, e.key, e.vel, e.take, Math.ceil(held)), held);
+      if (e.sung) { const l = e.sung(); return { l, r: l, oneShot: true }; } if (n.line) return phrase(n.ch, n.line.map(([t, d, k, vel]) => ({ t: t * spb, d: d * spb, key: k + e.key - n.key, vel })), e.seed, this.song.how?.[n.ch]); return trimmed(render(n.ch, e.key, e.vel, e.take, Math.ceil(held), this.song.how?.[n.ch]), held);
     });
   }
   begin(e) {

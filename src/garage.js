@@ -41,9 +41,9 @@ export function signal(key) { const f = hz(key), o = buf(3); for (let i = 0; i <
 export const CHOP = { kick: 12, snare: 36, hat: 60, ride: 84, back: 108 }, CHOP_KEYS = Array.from({ length: 120 }, (_, i) => i);
 const FROM = [35, 40, 44, 53, 40], MOST = [.5, .5, .3, .9, .3], whole = new Map();
 /** The hit at its own speed. One of them is played at many. */
-function hit(key, vel, variant) { const id = `${key}.${vel}.${variant}`; let s = whole.get(id); if (!s) { if (whole.size > 60) whole.delete(whole.keys().next().value); whole.set(id, s = dance(key, vel, variant)); } return s; }
-export function chops(key, vel, variant = 0) {
-  const row = Math.floor(key / 24), by = 2 ** ((key % 24 - 12) / 12), s = hit(FROM[row], vel, variant), n = Math.min(Math.floor((s.l.length - 2) / by), Math.round(MOST[row] * SR)), fade = 500;
+function hit(key, vel, variant, how) { const id = `${key}.${vel}.${variant}.${how?.fast}.${how?.by}.${how?.top}`; let s = whole.get(id); if (!s) { if (whole.size > 60) whole.delete(whole.keys().next().value); whole.set(id, s = dance(key, vel, variant, how)); } return s; }
+export function chops(key, vel, variant = 0, how) {
+  const row = Math.floor(key / 24), by = 2 ** ((key % 24 - 12) / 12), s = hit(FROM[row], vel, variant, how), n = Math.min(Math.floor((s.l.length - 2) / by), Math.round(MOST[row] * SR)), fade = 500;
   const [l, r] = [s.l, s.r].map(x => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * by, k = p | 0, y = x[k] + (x[k + 1] - x[k]) * (p - k); o[row === 4 ? n - 1 - i : i] = y * Math.min(1, (n - 1 - i) / fade); } if (row === 4) for (let i = 0; i < 60; i++) o[n - 1 - i] *= i / 60; return o; });
   return { l, r, release: 3, oneShot: true, choke: 10 + row };
 }

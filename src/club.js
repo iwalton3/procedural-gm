@@ -25,7 +25,7 @@ export function hyper(key, vel) {
   return seam(l, R, A, .11);
 }
 /** Filters leave the two ends of a loop a hair apart: fade the last bit of the loop into what came just before it. */
-function seam(l, r, A, release) { const W = 2048; for (const b of [l, r]) { const n = b.length; for (let i = 0; i < W; i++) { const u = (i + 1) / W; b[n - W + i] = b[n - W + i] * (1 - u) + b[A - W + i] * u; } } return { l, r, loop: [A, l.length], release }; }
+export function seam(l, r, A, release) { const W = 2048; for (const b of [l, r]) { const n = b.length; for (let i = 0; i < W; i++) { const u = (i + 1) / W; b[n - W + i] = b[n - W + i] * (1 - u) + b[A - W + i] * u; } } return { l, r, loop: [A, l.length], release }; }
 
 export function pluck(key, vel) {
   const f = hz(key), v = vel / 127, r = rng(42000 + key), l = buf(1.5), R = buf(1.5), t = cycle(f), up = cycle(f * 2);

@@ -13,6 +13,7 @@ A radio that composes every song from a number and plays it with the instruments
     node radio/who-plays.mjs [songs] [genres]   how often a genre uses which instrument, and how many notes are struck bars and bells
     python3 tools/prints.py                     after a change on purpose: new fingerprints for station.test.js. Refuses if the notes of a frozen genre moved
     node radio/tone.mjs house,phonk [seeds] [parts]   the last chorus against other genres: loudness to the ear and energy by band
+    node radio/space.mjs phonk [seeds] [role]   how far away and how wide every part is: room against sound in dB, and how alike left and right are by band (1 a point, 0 all around, below 0 hollow)
     node radio/fuzz.mjs [seconds] [threads]     composes random numbers, looking for one that throws or never ends
     node radio/check-page.mjs [w] [h] [dark] [page]   plays the built page in headless Chromium. `page`: as if no worker could start
     node radio/look.mjs [desk,phone]            pictures at six sizes with every pane open, and what sticks out, overlaps or is squeezed
@@ -36,6 +37,7 @@ A radio that composes every song from a number and plays it with the instruments
 | `genres2.js` | the same for the genres that came later: anime openings, ambient, pulse music, acid techno. Their `play()` returns sentences for "What it did" |
 | `genres3.js` | the second batch: house, sovietwave, breakcore, phonk, post rock, shoegaze, witch house |
 | `desk.js` | what the genres share: a few patterns, filters that follow the form, the effects every electronic song starts from |
+| `guitars.js` | hands on electric guitars: chords as shapes on six strings, strokes of several players, each through an amplifier of their own, and the tremolo arm |
 | `cast.js` | who plays: after a song is written, hands parts to other instruments and deals each song its drum machine and the settings of its synthesizers. The notes stay |
 | `band.js` | the players: patterns, chords, bass lines, tunes, fills, swing, human timing |
 | `words.js`, `title.js` | nonsense syllables for the optional singer; names for songs |
@@ -52,6 +54,9 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **Instruments change in `cast.js`, never in the lists `lead`, `verse`, `other`, `chords`, `bass` of an older genre**: the composer fits a tune to the range of its instrument, so another list means other notes. Casting happens after the notes are written.
 - **A sound that dies away after each stroke sounds like a mallet**, also when it is a synthesizer: the old `square` has lost 23 dB after half a second. Leads need to hold and move.
 - **Settings per song** (`song.how`): `rack` takes a whole drum machine from `machine()`, the patches of `src/analog.js` take knobs, the break takes speed, squash and treble.
+- **A genre can set instruments itself** with `B.how.axe = { long: 1.5 }`; what `cast()` deals for the same instrument is added to it. A note with `desk: 'claps'` has its own place on the effects desk, but then needs its own `drive` and `send` there too.
+- **Two guitars need two performances.** The same note twice with a delay is heard as one guitar at one side, and in mono it is hollow. `strokes()` gives every hand its own timing, takes and amplifier.
+- **Width: never below 0.** `wide` over 1 makes synths that are already wide hollow, and does nothing for a sound without width. For that there is `side`, which leaves the middle as it was. Check with `space.mjs`.
 - **Not frozen yet: the seven genres of batch b** (`genres3.js`). Their songs may still change, so renew their fingerprints when they do. Their numbers stay. Of everything older the notes are frozen.
 - **New genres are a new batch** in `station.js`, with the next letter (c), up to seven at once. They go in between the old songs, so every old number stays, and a station without them is the old station. Never add to a batch that is out.
 - **A filter never renumbers.** Song 12 of a station is song 12 whatever is on the air, and a number in a code wins over its filter.
@@ -70,5 +75,5 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **A bass that is one sine wave makes everything else quiet**: the volume follows what moves the loudspeaker. Check with `tone.mjs`, distort it (`drive.by` over 20) and take the lowest octave down behind that with `eq`.
 - **A song that is soft on purpose** (post rock) needs `top` in `calibrate.mjs`, or calibration turns the soft beginning up again.
 - **The row `any` in `balance.js` is frozen.** Old songs fall back on it for rare combinations, so a new entry there changes them. Calibrate genres by name, and they get complete rows of their own.
-- Seconds of room cost seconds of run-up when somebody jumps into the middle: `space` up to 7 s is still quick, see `Desk.memory`.
+- Seconds of room cost seconds of run-up when somebody jumps into the middle: `space` and `halls` up to 7 s are still quick, see `Desk.memory`. A computed room costs about .25% of real time.
 - The build reads one-line imports only, and takes the engine through `tools/bundle.mjs`, so a faster engine arrives by building again.

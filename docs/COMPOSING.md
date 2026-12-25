@@ -81,6 +81,7 @@ Leave a quaver or more at the end of a line and it takes a breath. `DOUBLE = [{ 
 
 **`FX`** (`src/fx.js`, times in beats, levels in dB): `duck` pads and bass under the kick (9 dB, back after half a beat), `sweep` filters over whole sections, `drive`, `echo` dotted (.75), `glue` 2:1 above -15.5, `wide` 1.5 to 2 for pads, `tone`, `send` for less room (drums -8, bass -16).
 For loud and dark songs also `waver` (a pitch that moves), `space` (a room of 3 to 7 s with its own sends), `reverse` (a room heard backwards) and `fuzz` (distortion of everything). The top of `src/fx.js` explains them, `radio/genres3.js` uses them all.
+For space there are computed rooms, `halls`, as many as a song needs: shapes `hall`, `back`, `bloom` and `gate`, fed after or before an instrument's distortion, or by another room. A note with `desk: 'name'` goes through effects of its own, so three guitars can have three amplifiers. `side` gives a bass width that a small speaker does not miss. A note with `arm: [[0, 40, .5]]` is pulled 40 cents down within half a beat and comes home.
 **Balance that was approved**: singer 5 to 7 dB above the band in the verse, about 5 in the chorus; verse 4 dB under the chorus; guitars, pads and lead near -26 to -30 where the singer is at -19 in `song-check`.
 No real artist, studio or song names anywhere, and every tune and lyric our own.
 

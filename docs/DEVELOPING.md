@@ -28,6 +28,8 @@ There is nothing to install: Node runs everything that ships. The tools that mea
 | `src/page.html`, `src/song.js` | the page and demo tune |
 | `src/station.js`, `src/club.js`, `src/dance.js`, `src/garage.js` | the sounds of produced songs: studio synths, club synths and kit, and the loud and dark ones (electric bass, clean guitar, chopped break, tuned cowbell, sliding 808, slowed singer) |
 | `src/fx.js`, `src/rooms.js` | effects of produced songs: ducking, filters, distortion, echo, glue; a big room, a reversed room, a wavering tape |
+| `src/halls.js` | effects that are one computed response: rooms of any shape, a guitar loudspeaker, width for a bass |
+| `src/guitars.js` | electric guitars by physics: struck, bowed, never ending, and a cloud of them. Clean, for the amplifiers in `fx.js` |
 | `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
 | `listening/` | the blind listening rounds that settled the singer and the studio sounds, and how to make another |
 | `radio/` | Numbers station: composes endless new songs in eighteen genres from a seed, and a page that plays them. See `radio/README.md` |

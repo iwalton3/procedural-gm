@@ -23,7 +23,7 @@ export const CAST = {
   breakcore: { struck: .2, loose: { fantasy: .6, violin: .5, flute: .3, epiano: .2, harp: 1 }, tune: { vowel: 3, whistle: 2.6, keys: 2.6, poly: 1.6, seq: 1.2, reed: .8, comet: .8 }, arp: { seq: 4, keys: 2, phase: 1, chip: 1, pluck: 1 }, chords: { keys: 2.5, epiano: 2, poly: 1.6 }, pads: { halo: { own: 3.5, warm: 3.5 }, supersaw: { own: 2, warm: 2, stringer: 1.5 } } },
   phonk: { struck: .15, loose: {}, tune: { reed: 2, vowel: 2, stab: 1.5, seq: 1.5, whistle: 1, comet: 1 }, arp: { seq: 1 }, chords: { stab: 2, poly: 1 }, pads: { supersaw: { own: 3, warm: 2, stringer: 2 } }, kit: { eight: 7.5, own: 1.5, nine: 1 } },
   shoegaze: { struck: 0, loose: {}, tune: { whistle: 2, poly: 2, comet: 1.5, reed: 1 }, arp: { poly: 1 }, pads: { supersaw: { own: 3, warm: 2, stringer: 1.5 } } },
-  witchhouse: { struck: .12, loose: {}, tune: { reed: 2.5, comet: 2, whistle: 1.5, poly: 1.5, stack: 1 }, arp: { seq: 3, reed: 1 }, pads: { supersaw: { own: 3, warm: 3, stringer: 2 } }, kit: { own: 1, eight: 4 } },
+  witchhouse: { struck: .12, loose: { organ: .75, fantasy: .8, violin: .6, cello: .5, wire: .3 }, tune: { comet: 4, reed: 2, whistle: 2, stack: 1.2, poly: 1 }, arp: { seq: 3, reed: 1, phase: 1 }, pads: { supersaw: { own: 3, warm: 3, stringer: 2 }, halo: { own: 2, stringer: 2.5, warm: 1.5 } }, kit: { own: 1, eight: 4 } },
 };
 const BREAK = [35, 40, 44, 53], MELODIC = ['tune', 'answer', 'double', 'chords', 'arp'], main = c => Object.entries(c).sort((a, b) => b[1] - a[1])[0][0], kind = p => ['answer', 'double'].includes(p) ? 'tune' : p, KNOBS = [...PATCHES, 'comet'];
 /** Would an instrument's long notes, moved by k, lie a half step (or that and an octave) from other long notes? */

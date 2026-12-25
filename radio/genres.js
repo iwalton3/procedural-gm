@@ -2,12 +2,9 @@
 // Section letters: in = intro, a = verse, l = lift or build, c = chorus or drop, b = bridge or break, x = the chorus without its drums, t = instrumental turn, out = ending.
 // play(C) writes the notes. C.secs: [{ role, bars, at, len, e: energy 0-6, last, n, V: voiced chords }]. C.held: what is kept back until the last chorus.
 
-const FOUR = 'X...X...X...X...', STACK = [0, 2, 1, 3, 2, 4, 3, 5];
-const soft = i => i % 2 ? [0, -4] : [-5, 0];
+import { FOUR, PADS, STACK, curve, desk, soft } from './desk.js';
+import { SECOND } from './genres2.js';
 const shift = (V, by) => V.map(c => ({ ...c, t: c.t + by }));
-
-/** A filter that belongs to the form: for each kind of section one frequency, or two to move between. */
-const curve = (secs, by) => { const pts = [], push = (t, f) => pts.push([+Math.max(t, (pts.at(-1)?.[0] ?? -1) + .05).toFixed(2), f]); for (const s of secs) { const [a, b] = [by[s.role] ?? 17000].flat(); push(s.at, a); push(s.at + s.len - .1, b ?? a); } return pts; };
 
 // ---------------------------------------------------------------- synth pop
 function synthpop({ B, secs, G, held, say, answer, counter, inst, density }) {
@@ -135,11 +132,7 @@ function arcade({ B, secs, G, held, say, answer, inst }) {
   B.end({ keys: ['square', 60, .3], bass: [inst.bass, 92], top: [inst.lead, .8], drum: ['drums', 57], short: true });
 }
 
-// ---------------------------------------------------------------- the desk
-const desk = ({ duck, echo, wide, send, ...more }) => ({ ...(duck && { duck: { back: .5, ...duck } }), echo: { beats: .75, feedback: .4, cut: 3900, ...echo }, glue: { above: -16, ratio: 2 }, wide: { supersaw: 1.7, halo: 1.4, pluck: 1.8, crystal: 1.7, ...wide }, send: { synbass: -16, dance: -8, drums: -4, ...send }, ...more });
-const PADS = ['supersaw', 'halo', 'fantasy', 'choir', 'pluck', 'gust', 'synbass'];
-
-/** forms: [weight, short, normal, long]. lead, verse, other, chords, bass: instruments to choose from, the likeliest first. */
+/** forms: [short, normal, long]. lead, verse, other, chords, bass: instruments to choose from, the likeliest first. */
 export const GENRES = {
   synthpop: { name: 'Synth pop', tempo: [98, 126], modes: [['minor', 4], ['major', 3], ['dorian', 2], ['mixolydian', 1.4], ['lydian', .8]], style: 'pop', harmony: 'pop', rich: [.2, .75], swing: [0, 0], wet: 1.1, play: synthpop, held: ['octave', 'answer', 'climb', 'counter', 'key'],
     forms: [['in4 a8 l4 c8 a8 l4 c16 out4', 'in4 a8 a8 l8 c8 a8 l8 c16 b8 c16 out4', 'in8 a16 l8 c16 t4 a8 l8 c16 b8 x8 c16 out8'], ['in8 a8 c8 a8 c16 out4', 'in8 a16 c16 a8 l4 c8 b8 x8 c16 out4', 'in8 a16 l8 c16 a16 l8 c16 b16 c16 out8'], ['in4 c8 a8 l8 c16 out4', 'in4 c8 a16 l8 c16 a8 b8 l4 c16 out8', 'in4 c8 a16 l8 c16 t4 a16 l8 c8 b8 x8 c16 out8']],
@@ -171,4 +164,5 @@ export const GENRES = {
     forms: [['in4 a8 c8 a8 c8 out2', 'in4 a16 l4 c16 a8 l4 c8 b8 c16 out4', 'in4 a16 l8 c16 a16 l8 c16 b8 x8 c16 out4'], ['in2 c8 a8 c8 out2', 'in4 a8 a8 c16 b8 a8 x8 c16 out2', 'in8 a16 c16 b16 a16 l8 c16 x8 c16 out4']],
     lead: ['square', 'wire', 'marimba', 'organ'], verse: ['square', 'marimba', 'organ'], other: ['marimba', 'square', 'glock', 'organ'], chords: ['square'], bass: ['synbass'],
     fx: () => desk({ echo: { feedback: .3, send: { square: -20, wire: -14, marimba: -16, glock: -14, organ: -18 } }, send: { square: -8 }, wide: {} }) },
+  ...SECOND,
 };

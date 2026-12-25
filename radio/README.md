@@ -9,6 +9,9 @@ A radio that composes every song from a number and plays it with the instruments
     node --test radio/test/station.test.js      codes that people have saved bring the same songs back
     node --test radio/test/told.test.js         what "What it did" says about a song is true: Morse code, order of entry, number of slides
     node radio/same-songs.mjs <older version> [songs] [seconds]   old genres against an older checkout: notes, levels, effects, and with seconds the sound too. Run it with 1000 songs before a new batch goes out
+    node radio/same-songs.mjs <older version> 60 tune   the same, but only the notes: who plays them may differ
+    node radio/who-plays.mjs [songs] [genres]   how often a genre uses which instrument, and how many notes are struck bars and bells
+    python3 tools/prints.py                     after a change on purpose: new fingerprints for station.test.js. Refuses if the notes of a frozen genre moved
     node radio/tone.mjs house,phonk [seeds] [parts]   the last chorus against other genres: loudness to the ear and energy by band
     node radio/fuzz.mjs [seconds] [threads]     composes random numbers, looking for one that throws or never ends
     node radio/check-page.mjs [w] [h] [dark] [page]   plays the built page in headless Chromium. `page`: as if no worker could start
@@ -22,7 +25,7 @@ A radio that composes every song from a number and plays it with the instruments
     node radio/check-handover.mjs               an update arrives while somebody listens
     node radio/wav.mjs <folder> <genre> <seed>   a song as a file; tools/spectrogram.py draws a folder of them, with clicks and width
     node radio/pace.mjs <genre,genre>           computing time of whole songs
-    node radio/calibrate.mjs [6] [pulse,acid]   sets the level of every instrument in every part, and writes balance.js. Run it after changing an instrument, a pattern or a strength. Name the genres you changed, and all others stay as they are
+    node radio/calibrate.mjs [6] [pulse,acid]   sets the level of every instrument in every part, and writes balance.js. Run it after changing an instrument, a pattern or a strength. Name the genres you changed, and all others stay as they are; with `add` behind them, levels that exist stay too and only missing ones are measured
 
 | File | What it holds |
 |---|---|
@@ -33,6 +36,7 @@ A radio that composes every song from a number and plays it with the instruments
 | `genres2.js` | the same for the genres that came later: anime openings, ambient, pulse music, acid techno. Their `play()` returns sentences for "What it did" |
 | `genres3.js` | the second batch: house, sovietwave, breakcore, phonk, post rock, shoegaze, witch house |
 | `desk.js` | what the genres share: a few patterns, filters that follow the form, the effects every electronic song starts from |
+| `cast.js` | who plays: after a song is written, hands parts to other instruments and deals each song its drum machine and the settings of its synthesizers. The notes stay |
 | `band.js` | the players: patterns, chords, bass lines, tunes, fills, swing, human timing |
 | `words.js`, `title.js` | nonsense syllables for the optional singer; names for songs |
 | `room.js`, `finish.js` | renders songs in pieces, in a worker; a limiter, and a resampler for browsers that insist on another rate |
@@ -44,8 +48,11 @@ A radio that composes every song from a number and plays it with the instruments
 Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `density` (notes in the tune), `swing`, `length`, `lead`, `chords`, `bass`, `voice` (`clear` or `natural`), `mute` (parts).
 
 - **Every question has its own dice**, named after it (`G('drums')`). Asking for more numbers under an old name changes every song that people have written down, so give a new question a new name.
-- **People save codes.** `station.test.js` holds fingerprints of songs and stations. When it fails, a change to the composer has altered songs that somebody wrote down: ask the dice under a new name and keep the old way for the old question, or decide on purpose to break them.
-- **Not frozen yet: the seven genres of batch b** (`genres3.js`). Their songs may still change, so renew their fingerprints when they do. Their numbers stay. Everything older is frozen.
+- **People save codes.** `station.test.js` holds fingerprints of songs and stations. GIST is what a song says (when every note begins, its part, its pitch class) and is frozen for the first eleven genres. NOTES and DESK are who plays it and how it is mixed; those may change on purpose.
+- **Instruments change in `cast.js`, never in the lists `lead`, `verse`, `other`, `chords`, `bass` of an older genre**: the composer fits a tune to the range of its instrument, so another list means other notes. Casting happens after the notes are written.
+- **A sound that dies away after each stroke sounds like a mallet**, also when it is a synthesizer: the old `square` has lost 23 dB after half a second. Leads need to hold and move.
+- **Settings per song** (`song.how`): `rack` takes a whole drum machine from `machine()`, the patches of `src/analog.js` take knobs, the break takes speed, squash and treble.
+- **Not frozen yet: the seven genres of batch b** (`genres3.js`). Their songs may still change, so renew their fingerprints when they do. Their numbers stay. Of everything older the notes are frozen.
 - **New genres are a new batch** in `station.js`, with the next letter (c), up to seven at once. They go in between the old songs, so every old number stays, and a station without them is the old station. Never add to a batch that is out.
 - **A filter never renumbers.** Song 12 of a station is song 12 whatever is on the air, and a number in a code wins over its filter.
 - **Background on Android** (Chrome): a page lives on, with controls on the lock screen, only while a media element plays a file longer than 5 seconds. Web Audio alone or a `MediaStream` does not count, so an inaudible hum runs beside the music, and pausing either pauses both. Built for the browser; not tried inside the app of claude.ai.

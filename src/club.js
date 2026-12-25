@@ -44,22 +44,27 @@ export function crunch(key, vel, take = 0) {
 /** Steady noise without end. fx.js moves a filter over it and the song a swell: risers, falls, breath between two parts. */
 export function gust(key) { const r = rng(44000 + key), A = 4096, l = new Float32Array(A + 5 * SR).map(() => gauss(r) * .3), R = l.map(() => gauss(r) * .3); for (const b of [l, R]) biquad(b, 'hp', 140, .7); return { ...seam(l, R, A, .06) }; }
 
+/** The chorus of a Juno, by its measured numbers: a copy of the middle, late by 1.66 to 5.35 ms, swings `turns` times a second, the two sides in opposite directions. */
+export function juno(l, r, turns = .513, much = .75) { const n = l.length, m = l.map((x, i) => (x + r[i]) * .5), w = turns / SR; [l, r].forEach((b, c) => { for (let i = 0; i < n; i++) { const u = (w * i + c * .5) % 1, at = i - (.00166 + .00369 * (u < .5 ? 2 * u : 2 - 2 * u)) * SR, k = Math.floor(at), z = at - k; b[i] = .75 * b[i] + (k >= 0 ? much * (m[k] + (m[k + 1] - m[k]) * z) : 0); } }); }
+
 // One note at a time. saws and squares: [cents, strength]. open: cutoff at rest in Hz at middle C, and how many octaves the envelope lifts it, softly and hard played.
 // env: seconds it takes to close, hold: how much of it stays. glide: seconds, only between joined notes. vib: Hz, cents, seconds before it starts. dirt: into a tanh.
 const MONO = {
   acid: { saws: [[0, 1]], squares: [], open: [260, 2.2, 4.1], env: [.24, .1], hold: 0, res: .86, follow: .35, glide: .035, dirt: 1.6, level: [.25, .9], release: .03 },
   wire: { saws: [[-8, .7], [0, 1], [9, .7]], squares: [[-1200, .35]], open: [1900, 1.2, 2.3], env: [.5, .5], hold: .45, res: .3, follow: .6, glide: .045, vib: [5.9, 26, .3], dirt: .9, level: [2.5, .8], release: .06 },
+  comet: { saws: [[-5, .9], [5, .9]], squares: [], open: [950, .7, 1.9], env: [.6, .5], hold: .45, res: .45, follow: .7, glide: .075, vib: [5.2, 16, .35], dirt: .9, level: [3, .9], release: .16, juno: .513 },
 };
 export const MONOS = Object.keys(MONO);
 /** notes [{ t, d, key, vel }] in seconds. A note that begins where the last one ends is slid to and does not start again. */
-export function slide(name, notes) {
-  const P = MONO[name], last = notes.at(-1), n = Math.ceil((last.t + last.d + P.release * 3) * SR), x = new Float32Array(n), cut = new Float32Array((n >> 4) + 2), osc = [...P.saws.map(o => [...o, false]), ...P.squares.map(o => [...o, true])].map(([c, g, odd], i) => ({ w: 2 ** (c / 1200), g, odd, p: i * .37 % 1 }));
+/** how, for comet: { cut, env, glide }, times what it has. */
+export function slide(name, notes, how = {}) {
+  const B = MONO[name], P = how.cut ? { ...B, open: [B.open[0] * how.cut, B.open[1] * how.env, B.open[2] * how.env], glide: B.glide * (how.glide ?? 1) } : B, last = notes.at(-1), n = Math.ceil((last.t + last.d + P.release * 3) * SR), x = new Float32Array(n), cut = new Float32Array((n >> 4) + 2), osc = [...P.saws.map(o => [...o, false]), ...P.squares.map(o => [...o, true])].map(([c, g, odd], i) => ({ w: 2 ** (c / 1200), g, odd, p: i * .37 % 1 }));
   let j = -1, pitch = notes[0].key, lift = 0, start = 0, amp = 0, long = 0, seen = null, T = []; const slur = 1 - Math.exp(-1 / (P.glide * SR / 3));
   for (let i = 0; i < n; i++) { const t = i / SR; while (j < notes.length - 1 && t >= notes[j + 1].t) { j++; const prev = notes[j - 1], joined = prev && notes[j].t - prev.t - prev.d < .006; long = t; if (!joined) { start = t; pitch = notes[j].key; lift = lerp(P.open[1], P.open[2], notes[j].vel / 127); } } if (j < 0) continue;
     const q = notes[j]; pitch += (q.key - pitch) * slur; const s = t - start, on = t < q.t + q.d; let bend = pitch; if (P.vib) bend += P.vib[1] / 100 * clamp((t - long - P.vib[2]) / .3, 0, 1) * Math.sin(TAU * P.vib[0] * (t - long)); const f = hz(bend); if (seen === null || Math.abs(bend - seen) > .9) { T = osc.map(o => cycle(f * o.w * 1.06, o.odd)); seen = bend; }
     if (!(i & 15)) cut[i >> 4] = P.open[0] * 2 ** ((pitch - 60) / 12 * P.follow + lift * (P.hold + (1 - P.hold) * Math.exp(-s / lerp(P.env[0], P.env[1], q.vel / 127))));
     const want = on ? P.level[1] + (1 - P.level[1]) * Math.exp(-s / P.level[0]) : 0; amp += (want - amp) * (on ? .012 : 1 - Math.exp(-1 / (P.release * SR / 4))); let y = 0; for (let k = 0; k < osc.length; k++) { const o = osc[k]; o.p += f * o.w / SR; if (o.p >= 1) o.p -= 1; y += read(T[k], o.p) * o.g; } x[i] = y * amp * .4; }
-  closing(x, s => cut[Math.round(s * SR / 16)], P.res); for (let i = 0; i < n; i++) x[i] = Math.tanh(x[i] * P.dirt * 1.4) * .7; biquad(x, 'hp', P.vib ? 130 : 40, .7); for (let i = 0; i < 400; i++) x[n - 1 - i] *= i / 400; return { l: x, r: x.slice() };
+  closing(x, s => cut[Math.round(s * SR / 16)], P.res); for (let i = 0; i < n; i++) x[i] = Math.tanh(x[i] * P.dirt * 1.4) * .7; biquad(x, 'hp', P.vib ? 130 : 40, .7); for (let i = 0; i < 400; i++) x[n - 1 - i] *= i / 400; const r = x.slice(); if (P.juno) juno(x, r, P.juno); return { l: x, r };
 }
 const alone = name => (key, vel) => ({ ...slide(name, [{ t: 0, d: 2.4, key, vel }]), release: .05 });
-export const acid = alone('acid'), wire = alone('wire');
+export const acid = alone('acid'), wire = alone('wire'), comet = alone('comet');

@@ -72,6 +72,18 @@ Order they asked for: 1. the app remembers station, song and place. 2. Instrumen
 - The app: "it should remember where I left off when closing and re-opening the app."
 - "The thing that I am reminded about is *everything here is a formula*."
 
+- [x] 1. The app remembers station, song, changes and place (`97e73a1` on `main`, website built as `d88d5e2`, both wait for a yes to push)
+- [x] 2. Casting, on branch `casting` (merge into `main` when Izzie likes it): `radio/cast.js`, `src/rack.js` (eight families of drum machines, dealt per song), `src/analog.js` (one synthesizer, many patches). Struck bars and bells went from about 30% of the melodic notes to 1-6%. All notes are the same as before. In the artifact as a preview. Nobody has heard the new sounds yet.
+- [ ] 3. Rooms and guitars, shared by the genres, before the subagents. Research with numbers and sources: `docs/research/space-and-guitars.md` (read sections 0, 6, 7 and 8 first), measuring scripts in `experiments/space/`. To build, in this order:
+  - a. sends and widths only: post rock `space.send.crunch` -17 -> -10, `acoustic` -20 -> -11; witch house `space.send.supersaw: -12` (and for `warm`, `stringer`); `wide` 1 for `supersaw`, `halo`, `crunch` in shoegaze and witch house; breakcore `chops` and `dance` out of the big room, pads in
+  - b. `fx.js`: a note may name its own desk group (`n.desk`), so each guitar layer has its own amplifier; `side: { sub808: { g: .7, above: 140 } }`, a sparse decorrelated copy in the side channel only (mono sum unchanged); `drive.mix` for parallel distortion; several rooms, computed as responses with Griesinger's envelope, fed before or after a distortion; a second cabinet (`cab: 2`) with the notch at 1450 Hz
+  - c. guitars through `how`, because `crunch` and `clean` are approved and used by the library: takes 6 cents apart, strums timed by chance, strings that ring 3 times longer; new `cloud` (a chord that never dies, by inverse FFT, 65536 points at most: the FFT here is wrong above that), swelled, bowed and e-bow guitar
+  - d. the tremolo arm as a function of the time since the stroke (`n.arm`): down only, home again, every string by another amount
+  - e. the break: `how.dance.room` (less of the room that is baked into the samples) and a short envelope after the squash
+  - f. the 808 gets dealt settings: knock, slide, dirt
+- [ ] 4. Then subagents in worktrees, each only its own function and entry in `radio/genres3.js` and its row in `cast.js`: sovietwave, breakcore, post rock, shoegaze, witch house (phonk by hand). Numbers in `docs/research/electronic-instruments.md` section 6 and `space-and-guitars.md` sections 1 to 5. Shoegaze guitars: three candidates for a blind page (longer strings, a tuned tail, a better arm), because Izzie is "not sure quite how to describe" it
+- [ ] 5. Calibrate, `tools/prints.py`, sound test, page checks, artifact, then ask to push
+
 ## The repository is public (Izzie made it so on 2026-12-25)
 No recordings, soundfonts or keys were ever committed. The list from before, for whenever Izzie wants to change something:
 - every commit has Izzie's name and email address, and most end with a link to a private Claude session

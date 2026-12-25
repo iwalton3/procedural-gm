@@ -13,6 +13,7 @@ A radio that composes every song from a number and plays it with the instruments
     node radio/fuzz.mjs [seconds] [threads]     composes random numbers, looking for one that throws or never ends
     node radio/check-page.mjs [w] [h] [dark] [page]   plays the built page in headless Chromium. `page`: as if no worker could start
     node radio/look.mjs [desk,phone]            pictures at six sizes with every pane open, and what sticks out, overlaps or is squeezed
+    node radio/check-touch.mjs                  the tabs and buttons under a finger: while a list is still coasting, with a finger that slides, alone and in a frame like an artifact's
     node radio/check-site.mjs [address]         the website: links to songs, installing, playing without a network, updates
     node radio/shots.mjs                        the pictures in the README and in link previews
     node radio/check-browsers.mjs               the same in Firefox and Chromium, under a content policy like an artifact's, also at 48 kHz
@@ -52,6 +53,7 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **A seed has the same title and keynote in every genre, but not the same tune.** All genres score the same 160 contours, but the score depends on the rhythm, which is the genre's own, so another one usually wins (same ups and downs in about one pair of genres in five).
 - **The page is one screen that never scrolls**, only the pane does. Wide: the pane is beside the player. Narrow: it is a sheet, and the dial shrinks above it, so one sees what a knob does. The two media queries in the style and `beside` in the script must say the same.
 - **The dial is the seek bar.** `draw()` leaves out drums and times when it is lower than 170 pixels.
+- **Test touch with touches.** `click()` in a script always arrives. A tap while a list is coasting sends no click at all: use `pressed()` for buttons outside the pane, and `check-touch.mjs`.
 - **Copy gives a link on the website and a code in a frame**, where the address means nothing to others.
 - **The service worker asks the network first**, so nobody is stuck on an old version, and touches only caches named `numbers-`: other projects live at the same address.
 - Levels are data, not guesses: patterns say how hard to play, `balance.js` says how loud that ends up.

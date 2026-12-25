@@ -55,6 +55,7 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **The dial is the seek bar.** `draw()` leaves out drums and times when it is lower than 170 pixels.
 - **Test touch with touches.** `click()` in a script always arrives. A tap while a list is coasting sends no click at all: use `pressed()` for buttons outside the pane, and `check-touch.mjs`.
 - **Copy gives a link on the website and a code in a frame**, where the address means nothing to others.
+- **The place is written down every 3 seconds** (`remember()`, `numbers.last` in localStorage): an installed app always opens at its plain address, and Android ends apps without telling the page. A link to anything else wins over it.
 - **The service worker asks the network first**, so nobody is stuck on an old version, and touches only caches named `numbers-`: other projects live at the same address.
 - Levels are data, not guesses: patterns say how hard to play, `balance.js` says how loud that ends up.
 - A new genre is an entry in `genres3.js` or a file like it, a function that plays it, a rhythm style in `melody.js`, harmony in `harmony.js`, its places in `calibrate.mjs` and a run of it, a colour in `page.html`, and a batch in `station.js`.

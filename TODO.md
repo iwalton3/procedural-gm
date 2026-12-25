@@ -57,6 +57,21 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
+## In progress: Izzie's listening notes on the genres (2026-12-25)
+Order they asked for: 1. the app remembers station, song and place. 2. Instrument choice in general, with research. 3. "Encompassing" and "spaced out", and the guitars. 4. Subagents for each genre: research, then composition.
+**What may change in songs that are out:** "Am okay with some existing songs changing the instrument choice"; "instrument choice can be slightly altered on existing songs so long as the melodic content remains frozen."
+- Phonk: "the bass line is center panned, it probably deserves more stereo image to it so it feels more encompassing."
+- "Acid techno and house are good I think."
+- In general: "it's using the marimba-like instruments too much in electronic music [...] It can still happen, but more "electronic" adjacent instruments should be picked way more often. This applies to house, sovietwave, and probably others."
+- "More parameter variation in the drum kit instruments and bass line selection parameters will also likely go a long way in making the music choice sound less homogenous."
+- Sovietwave: "it may be worth a little research into the common instrument choices, some of them seem off."
+- Breakcore: "the drums are usually less reverberated and a little more in focus. This one may also be helpful to do some instrument choice research on."
+- Post rock: "needs some instrument selection work as well, post rock in my experience sounds more distorted, reverb intense, and "spaced out""
+- Shoegaze: "I generally like what we're doing [...] it needs less marimba like instruments and the guitar effects could be longer and more tuned, not sure quite how to describe what needs changes with the guitar."
+- Witch house: "needs a little bit more of a spaced out and encompassing aspect to it. Am unsure if the choir style vocal aspect works well, it may need some research on composition."
+- The app: "it should remember where I left off when closing and re-opening the app."
+- "The thing that I am reminded about is *everything here is a formula*."
+
 ## The repository is public (Izzie made it so on 2026-12-25)
 No recordings, soundfonts or keys were ever committed. The list from before, for whenever Izzie wants to change something:
 - every commit has Izzie's name and email address, and most end with a link to a private Claude session

@@ -2979,12 +2979,12 @@ function change() {
   d.f0 = frames(t) - frames(to - d.from); d.min = frames(t); d.sync = p.sync; const g = output(d).gain; g.setValueAtTime(cur ? 0 : 1, 0); if (cur) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + (p.sync ? .07 : .03)); } hush(cur, t, p.sync ? .07 : .16); pending = null; cur = d; stats.swaps++; flush(d); if (next) unplan(next); show(d); say(''); progress();
 }
 function tick() {
-  if (!ctx) return; change(); if (!cur || cur.f0 === null) return; const t = time(), end = cur.f0 / rate + secsOf(cur.song) + AFTER - cur.from;
+  if (!ctx) return; if (on && Date.now() - kept > 3000) remember(); change(); if (!cur || cur.f0 === null) return; const t = time(), end = cur.f0 / rate + secsOf(cur.song) + AFTER - cur.from;
   if (next && next.f0 !== null && t >= next.f0 / rate) { const old = cur; cur = next; next = null; setTimeout(() => drop(old), 3000); cur.min = 0; show(cur); progress(); return tick(); }
   wants(cur, at(cur, t) - cur.from + ahead(), 1); if (!next && !pending) { if (left(cur) > 5 || cur.end) next = plan(); } else if (next) { const soon = next.made < 3 && left(cur) > 6; wants(next, soon ? 3 : document.hidden ? 60 : phone ? 20 : 8, soon ? 0 : 2); if (next.f0 === null && next.made > .5 && end - t < (document.hidden ? 45 : 12)) { next.f0 = frames(Math.max(end, t + .05)); flush(next); } }
   const need = left(cur); if (on && !waiting && !cur.end && need < .3) { waiting = true; stats.waits++; ctx.suspend(); say('This device needs a moment to compute the next bars.'); } else if (waiting && (need > 5 || cur.end || (cur.made + cur.from > secsOf(cur.song)))) { waiting = false; if (on) ctx.resume(); say(''); progress(); }
 }
-setInterval(tick, 150); document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !waiting && ctx.state !== 'running') ctx.resume(); tick(); });
+setInterval(tick, 150); document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !waiting && ctx.state !== 'running') ctx.resume(); if (document.hidden && ctx) remember(); tick(); });
 
 // ---- which song comes next
 // station: { seed, mix: genres, keep: what is changed in all of its songs, or null }. It is never altered, only replaced. trail: the songs heard and planned, { o: options, n: number in the station st, or null }
@@ -3007,7 +3007,14 @@ function alter(patch) { const c = now(), o = { ...c.opt, ...patch }; for (const 
 const keep = ({ seed, genre, lead, chords, bass, ...mine }) => mine;   // instruments belong to a genre
 let first = null;
 async function power() { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; try { ctx = new A({ sampleRate: R.SR, latencyHint: 'playback' }); } catch { ctx = new A(); } master = ctx.createGain(); master.gain.value = (volume / 100) ** 2; master.connect(ctx.destination); if (ctx.sampleRate !== rate) { rate = ctx.sampleRate; const o = first; drop(first); first = deck(o.opt, { song: o.song, from: o.from, rank: 0 }); first.at = o.at; } on = true; hum = humming(); hum.play().catch(() => {}); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 700))]); const d = first; first = null; begin(d); }
-  else { on = !on; waiting = false; if (on) { hum.play().catch(() => {}); await ctx.resume(); } else { hum.pause(); await ctx.suspend(); } } controls(); progress(); tick(); }
+  else { on = !on; waiting = false; if (on) { hum.play().catch(() => {}); await ctx.resume(); } else { hum.pause(); await ctx.suspend(); remember(); } } controls(); progress(); tick(); }
+
+// ---- where one left off. An installed app always opens at its plain address, and Android ends apps without a word, so the place is written down every few seconds
+let ready = false, kept = 0;
+const codeOf = o => o.station ? R.encodeStation(o.station) : R.encode(o), spot = () => cur && cur.f0 !== null ? at(cur) : now()?.from ?? 0;
+function place() { const x = trail[where]; return { code: R.encode(x.o), st: stationCode(), n: x.n, hash: changed(x) ? R.encode(x.o) : stationCode(), pos: +spot().toFixed(1), repeat }; }
+function remember() { if (!ready || pending) return; kept = Date.now(); store.set('last', place()); }
+addEventListener('pagehide', () => ctx && remember());
 
 // ---- what one sees
 const say = t => { $('msg').textContent = t; }, tell = t => { say(t); setTimeout(() => { if ($('msg').textContent === t) say(''); }, 4000); };   // tell: only for a moment
@@ -3030,6 +3037,7 @@ let rows = [], rowsOf = '';
 function label() {
   const x = trail[where], own = changed(x), code = stationCode(); $('station').textContent = `Station ${station.seed}` + (x.n ? `, song ${x.n}` + (own ? ', changed' : '') : `, next: song ${R.decode(code).station.n}`); headed(); if (document.activeElement !== $('stationcode')) $('stationcode').value = code;
   try { history.replaceState(null, '', '#' + (own ? R.encode(x.o) : code)); } catch {}
+  remember();
   const { seed, mix } = station, n = x.n ?? heardTo(where + 1), key = seed + mix; if (key !== rowsOf || (x.n && !rows.some(t => t.n === n))) { rowsOf = key; rows = x.n ? [R.track(seed, n)] : []; for (let i = 0; i < 2; i++) before(); if (!rows.length) rows = [R.after(seed, n, mix)]; } while (rows.filter(t => R.position(t.n) > R.position(n)).length < 9) after(); lines();
 }
 const before = () => { const id = rows[0]?.n, last = heardTo(where + 1), t = id ? R.before(station.seed, id, station.mix) : last && station.mix.includes(R.track(station.seed, last).genre) ? R.track(station.seed, last) : null; if (t) rows.unshift(t); return t; }, after = () => rows.push(R.after(station.seed, rows.at(-1).n, station.mix));
@@ -3107,10 +3115,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !watch && app.datas
 try { for (const [a, f] of [['play', () => !on && power()], ['pause', () => on && power()], ['nexttrack', () => skip()], ['previoustrack', () => back()], ['seekto', e => seek(Math.min(e.seekTime, secsOf(now().song) * .985))]]) navigator.mediaSession.setActionHandler(a, f); } catch {}
 const size = new ResizeObserver(() => draw()); size.observe($('roll')); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); $('theme').content = colour('--bg'); }); const theme = new MutationObserver(() => draw()); theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] }); document.fonts?.ready.then(() => draw()); document.fonts?.addEventListener('loadingdone', () => draw());   // a canvas does not wait for a font
 const inHash = () => { try { const o = R.decode(decodeURIComponent(location.hash.slice(1))); return o?.station || o?.genre ? o : null; } catch { return null; } };
-addEventListener('hashchange', () => { const o = inHash(), x = trail[where]; if (o && ![stationCode(), R.encode(x.o)].includes(o.station ? R.encodeStation(o.station) : R.encode(o))) tuneTo(o); });
-function boot(was) { const o = was?.code ? R.decode(was.code) : inHash(), old = was?.mix ?? store.get('mix', null), off = store.get('off', old?.length < 7 ? ALL.filter(g => !old.includes(g)) : []), mix = ALL.filter(g => !off.includes(g)); let x = opening((was?.st && R.decode(was.st)?.station) || o?.station || { seed: fresh(), mix: mix.length ? mix : [...ALL], keep: null }); if (o && !o.station) x = { o, n: was?.n ?? null, st: station };
-  repeat = !!was?.repeat; trail = [x]; where = 0; toggles(); controls(); first = deck(x.o, { rank: 0, want: 8, from: was?.pos || 0 }); first.at = 0; settle(); show(first); frame(); }
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ code: shown && R.encode(shown.opt), pos: cur && cur.f0 !== null ? at(cur) : 0, n: trail[where]?.n, st: trail[where] && stationCode(), repeat })); if (hot?.ready) hot.ready(d => boot(d)); else boot(hot?.data);
+addEventListener('hashchange', () => { const o = inHash(), x = trail[where]; if (o && ![stationCode(), R.encode(x.o)].includes(codeOf(o))) tuneTo(o); });
+function boot(was) {
+  const link = inHash(), last = store.get('last', null); if (!was?.code && last?.code && R.decode(last.code)?.genre && (!link || codeOf(link) === last.hash)) was = last;   // a link to anything else wins
+  const o = was?.code ? R.decode(was.code) : inHash(), old = was?.mix ?? store.get('mix', null), off = store.get('off', old?.length < 7 ? ALL.filter(g => !old.includes(g)) : []), mix = ALL.filter(g => !off.includes(g)); let x = opening((was?.st && R.decode(was.st)?.station) || o?.station || { seed: fresh(), mix: mix.length ? mix : [...ALL], keep: null }); if (o && !o.station) x = { o, n: was?.n ?? null, st: station };
+  const n = was?.st && R.decode(was.st)?.station?.n, past = !x.n && n && R.before(station.seed, n, station.mix);   // a song from outside the station: the one before it tells where the station goes on
+  repeat = !!was?.repeat; trail = past ? [item(past), x] : [x]; where = trail.length - 1; toggles(); controls(); const song = R.compose(x.o), from = was?.pos < secsOf(song) - 5 ? was.pos : 0; first = deck(x.o, { song, rank: 0, want: 8, from }); first.at = where; if (from > 0) $('start').lastChild.data = 'Carry on'; settle(); show(first); frame(); ready = true; }
+const hot = window.claude?.hot; hot?.snapshot?.(() => trail[where] ? place() : null); if (hot?.ready) hot.ready(d => boot(d)); else boot(hot?.data);
 window.__radio = { state: () => ({ on, waiting, local, rate, stats, where, trail: trail.length, station: stationCode(), n: trail[where].n, hum: !!hum && !hum.paused, sound: ctx?.state, cur: cur && { title: cur.info.title, code: R.encode(cur.opt), pos: cur.f0 === null ? null : at(cur), left: left(cur), secs: secsOf(cur.song), made: cur.made }, next: next && { title: next.info.title, made: next.made, planned: next.f0 !== null }, pending: !!pending, decks: decks.size, time: time() }), hum: () => hum, tap: () => { const a = ctx.createAnalyser(); a.fftSize = 2048; master.connect(a); return a; }, seek, R };
 }</script>
 </body></html>

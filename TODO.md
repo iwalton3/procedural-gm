@@ -33,15 +33,15 @@ that everything runs in the browser and people can demo the application off a st
       To update it: `node tools/library.mjs` here; in mrepo-web `node tools/build-demo.mjs --library <dist/library> --out <folder> --base /mrepo-web/`; replace the files in a clone of `gh-pages`
       (`git add -A -f`, keep `.nojekyll`), commit, push after asking. GitHub needs about half a minute. `tests/demo/site.js` and `returning-visitor.js` before that.
 - [x] Izzie on a real phone, 2026-12-24: The Crossing After the Last Train is "brutal on mobile Firefox, but seems to work fine in mobile Chrome. Skipping ahead while locked doesn't work well"
-- [ ] Firefox short of processor time. `tools/browsers/play.mjs`, 35% of one core: Firefox played 14 of 30 s, Chrome 27 of 30; a light song (Coin Laundry) 30 of 30 in Firefox. NOT the cause: the engine
-      (60 s of the song: 12.1 s in Firefox, 12.7 s in Chrome) and repeated requests (one in each). Not found yet why. Helps in any case: fewer notes at once, or a lighter opening
+- [x] **Why it hung in the foreground** (found 2026-12-24 with `tools/browsers/play.mjs`): the player asks for the next song as soon as one is heard, so a phone computed two songs at once. The first
+      tests missed it because they queued one song. Now `mayRun()` in `demo/worker.js`: the playing song first, 6 s of the next one when there are 8 s of cushion. Firefox, 35% of a core, three busy
+      songs queued, seconds played of the first 20: 4 before, 14 with the faster engine alone, 19.8 with both; Next answers in .2 to .6 s once the opening is there. At 22% it still stalls
+- [ ] Put it online: branch `demo-first` in mrepo-web (`ad4d10f`, one commit on `main`, NOT pushed), then the built site on `gh-pages`. Izzie wants to try it first; a phone needs https or `adb reverse tcp:8766 tcp:8766`
 - [x] Done the same evening, two thirds of what follows: 21% -> 10% of real time for The Crossing, 27% -> 12% for New World Largo, first sound in half the time, all 43 instruments within -117 dB.
       On the simulated slow phone (35% of a core) Firefox plays 29.5 of 30 s instead of 13.4
 - [x] Izzie, 2026-12-24: "is there any way we can speed up the engine itself? [...] There might be a halfway optimization". Trial in `experiments/kernels/`: only the inner loops as WebAssembly, the
       music stays JavaScript. Shares of the computing time (`tools/profile.mjs`): New World Largo 53% in `sound()` of `solo.js` and 27% FFT; The Crossing 16% `ensemble`, 15% `ring`, 11% `shape` of
       the singer, 14% FFT, 9% mixing. Three loops are measured, 2 to 4 times faster. Next would be FFT, mixing, biquad, hisses. The JavaScript loops stay as the reference, for tests and as a fallback
-- [ ] Next while locked: the player loads the next song 30 s before the end (`PRELOAD_LEAD_S`), so an earlier Next computes from nothing, in the background. Idea, for `demo/worker.js` only:
-      when the current song is far enough ahead, compute the first seconds of the next one and keep them
 - [ ] Faults found in mrepo-web while porting it, reported on 2026-12-24 to the session in /working/vdx-web, which puts them to Izzie. After a reload the
       seek bar is dead until play (`player-store.js:499`, `:589` restore a song without its length). In the radio and the search: one song in the queue makes radio fail; an old rolling
       seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path

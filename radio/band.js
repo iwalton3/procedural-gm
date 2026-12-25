@@ -9,6 +9,7 @@ export const VOICES = {
   square: { lo: 60, hi: 86, mid: 72, vel: 88, name: 'square lead' }, hyper: { lo: 60, hi: 86, mid: 73, vel: 96, name: 'hyper saw' }, wire: { lo: 57, hi: 84, mid: 71, vel: 92, mono: true, name: 'sliding lead' }, brass: { lo: 55, hi: 79, mid: 67, vel: 96, name: 'synth brass' }, epiano: { lo: 55, hi: 86, mid: 70, vel: 90, name: 'electric piano' }, dulcimer: { lo: 53, hi: 84, mid: 69, vel: 92, name: 'hammered dulcimer' }, crystal: { lo: 70, hi: 98, mid: 83, vel: 88, name: 'crystal bell' }, pluck: { lo: 58, hi: 86, mid: 72, vel: 94, name: 'pluck' },
   vibes: { floor: 53, top: 89, lo: 54, hi: 86, mid: 70, vel: 92, name: 'vibraphone' }, marimba: { lo: 52, hi: 88, mid: 70, vel: 94, name: 'marimba' }, guitar: { lo: 50, hi: 81, mid: 66, vel: 94, name: 'nylon guitar' }, grand: { lo: 52, hi: 91, mid: 71, vel: 82, name: 'piano' }, piano: { lo: 52, hi: 88, mid: 71, vel: 92, name: 'studio piano' }, organ: { lo: 53, hi: 84, mid: 69, vel: 78, name: 'organ' }, fantasy: { lo: 55, hi: 84, mid: 69, vel: 84, name: 'bell pad' }, glock: { floor: 72, lo: 74, hi: 100, mid: 85, vel: 66, name: 'glockenspiel' },
   flute: { lo: 62, hi: 90, mid: 74, vel: 80, solo: true, name: 'flute' }, clarinet: { lo: 52, hi: 82, mid: 67, vel: 80, solo: true, name: 'clarinet' }, oboe: { lo: 60, hi: 84, mid: 71, vel: 76, solo: true, name: 'oboe' }, violin: { lo: 57, hi: 91, mid: 73, vel: 82, solo: true, name: 'violin' }, cello: { lo: 43, hi: 71, mid: 57, vel: 84, solo: true, name: 'cello' }, horn: { lo: 46, hi: 72, mid: 60, vel: 80, solo: true, name: 'horn' }, trumpet: { lo: 56, hi: 81, mid: 68, vel: 74, solo: true, name: 'trumpet' },
+  clean: { lo: 52, hi: 84, mid: 68, vel: 92, name: 'clean electric guitar' }, crunch: { lo: 52, hi: 81, mid: 67, vel: 108, name: 'loud guitar' }, cowbell: { lo: 60, hi: 86, mid: 72, vel: 100, name: 'tuned cowbell' }, shade: { lo: 50, hi: 70, mid: 60, vel: 92, solo: true, name: 'slowed singer' },
 };
 const HIT = {
   drums: { 36: 106, 37: 70, 38: 90, 39: 84, 41: 90, 43: 90, 45: 90, 47: 90, 48: 88, 50: 88, 42: 62, 46: 58, 49: 90, 51: 58, 53: 56, 54: 56, 56: 54, 57: 86 },
@@ -17,7 +18,7 @@ const HIT = {
   hands: { 54: 90, 60: 94, 61: 96, 62: 94, 63: 100, 64: 102, 65: 100, 66: 100, 70: 88, 75: 86, 76: 88, 77: 88, 81: 80, 82: 88, 83: 84, 84: 92, 85: 100 },
 };
 const HOW = { X: 1.06, x: .92, o: .7, '-': .48 };
-const HUMAN = ['grand', 'guitar', 'upright', 'vibes', 'marimba', 'harp', 'pizz', 'glock', 'strings'];
+const HUMAN = ['grand', 'guitar', 'upright', 'vibes', 'marimba', 'harp', 'pizz', 'glock', 'strings', 'clean', 'ebass'];
 /** The last half bar before something new: what each drum plays in eight sixteenths. */
 const FILLS = [{ 38: 'x.xxX.xx' }, { 50: 'xx......', 47: '..xx....', 43: '....xx..', 41: '......XX' }, { 38: '..x..x.X', 36: 'x..x..x.' }, { 38: 'o.o.xxxX' }, { 48: 'x.x.....', 45: '...x.x..', 41: '......XX', 38: '......x.' }, { 36: 'X.......' }, { 38: 'x..x..x.', 43: '.x..x..X' }, { 38: '....oxxX', 47: 'x.......', 43: '..x.....', 36: 'X.......' }, { 47: 'x..x....', 43: '......x.', 38: '....x..X' }, { 38: 'xxx.xxx.', 41: '...X...X' }];
 

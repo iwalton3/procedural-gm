@@ -6,7 +6,7 @@ import { dice } from './theory.js';
 /** The first seven songs of every round bring one of each of these. Never change the list: add genres as a new batch. */
 const FIRST = ['synthpop', 'dancepop', 'trance', 'easy', 'lofi', 'liquid', 'arcade'], K = FIRST.length;
 /** By letter, up to seven genres each. A batch that is out is finished too. */
-const LATER = { a: ['anime', 'ambient', 'pulse', 'acid'] };
+const LATER = { a: ['anime', 'ambient', 'pulse', 'acid'], b: ['house', 'sovietwave', 'breakcore', 'phonk', 'postrock', 'shoegaze', 'witchhouse'] };
 export const ORDER = [...FIRST, ...Object.values(LATER).flat()];
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789', MARKS = ['', ...Object.keys(LATER)], round = (seed, b) => dice(`${seed}|station|${b}`).shuffle(FIRST), split = id => { const [, n, mark] = /^(\d+)([a-z]?)$/.exec(id); return [+n, mark]; };
 function genre(seed, n, mark) {

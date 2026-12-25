@@ -24,9 +24,11 @@
 | `src/index.js` | bank table (program numbers, levels) and `render(name, key, vel)`, `phrase(name, notes)` |
 | `src/sf2.js` | SoundFont writer |
 | `src/page.html`, `src/song.js` | the page and demo tune |
+| `src/station.js`, `src/club.js`, `src/dance.js`, `src/garage.js` | the sounds of produced songs: studio synths, club synths and kit, and the loud and dark ones (electric bass, clean guitar, chopped break, tuned cowbell, sliding 808, slowed singer) |
+| `src/fx.js`, `src/rooms.js` | effects of produced songs: ducking, filters, distortion, echo, glue; a big room, a reversed room, a wavering tape |
 | `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
 | `listening/` | the blind listening rounds that settled the singer and the studio sounds, and how to make another |
-| `radio/` | Numbers station: composes endless new songs in eleven genres from a seed, and a page that plays them. See `radio/README.md` |
+| `radio/` | Numbers station: composes endless new songs in eighteen genres from a seed, and a page that plays them. See `radio/README.md` |
 | `songs/<album>/` | the library: `album.json` and one module per song. How to write one is in `docs/COMPOSING.md` |
 
     tools/all.sh [name...]             render and score against the references (spectrograms land in out/)

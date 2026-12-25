@@ -1,7 +1,6 @@
 // Genres that came later: anime openings, ambient, pulse music, acid techno. Built like those in genres.js; what play() returns are sentences for "What it did".
-import { FOUR, PADS, STACK, curve, desk, soft } from './desk.js';
+import { FOUR, PADS, STACK, curve, desk, many, rub, soft } from './desk.js';
 import { clamp, nearest, pc } from './theory.js';
-const rub = (a, b) => [1, 13].includes(Math.abs(a - b)), many = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'][n] ?? n;
 
 // ---------------------------------------------------------------- anime openings
 function anime({ B, secs, G, held, say, answer, counter, inst }) {
@@ -95,7 +94,7 @@ function acid({ B, secs, G, held, say, answer, inst, motif }) {
 /** The filter of the acid line: opens over the whole song, closes for each break, and never stands still in a drop. */
 const opening = (secs, r) => { const pts = [], end = secs.at(-1), push = (t, f) => pts.push([+Math.max(t, (pts.at(-1)?.[0] ?? -1) + .05).toFixed(2), Math.round(f)]); for (const s of secs) { const u = s.at / end.at, z = s.at + s.len - .1, lift = 1 + u * 1.1; if (s.role === 'in') { push(s.at, 260); push(z, 620); } else if (s.role === 'a') { push(s.at, 420 * lift); push(z, 1500 * lift); } else if (s.role === 'l') { push(s.at, 700); push(z, 8500); } else if (s.role === 'b') { push(s.at, 2600); push(s.at + s.len * .3, 380); push(z, 900); } else if (s.role === 'out') { push(s.at, 5000); push(z, 360); } else for (let t = s.at; t < z; t += 8) { const w = (t - s.at) / s.len; push(t, r.range(1500, 2600) * lift * (1 + w)); push(t + r.range(4, 7), r.range(4200, 6400) * lift * (1 + w * .5)); } } return pts; };
 
-/** As in genres.js. calm: the tune is already in the verse, and nothing stops before the last chorus. steady: only the second of these. ring: seconds after the last chord. parts: what the page calls them here. star: the part that is drawn as boldly as a tune. home: how songs end. */
+/** As in genres.js. calm: the tune is already in the verse, and nothing stops before the last chorus. steady: only the second of these. ring: seconds after the last chord. parts: what the page calls them here. star: the part that is drawn as boldly as a tune, arp or chords. home: how songs end. snap: how short the shortest syllable may get, because of the swing. */
 export const SECOND = {
   anime: { name: 'Anime opening', tempo: [134, 150], modes: [['minor', 5], ['major', 4], ['dorian', .6]], style: 'anime', harmony: 'anime', parts: { chords: 'Guitars and piano' }, rich: [.2, .65], swing: [0, 0], wet: 1.1, play: anime, held: ['key', 'key', 'climb', 'octave', 'answer', 'counter', 'perc'],
     forms: [['in4 a8 l4 c16 out4', 'in8 a16 l8 c16 t8 b8 x8 c16 out4', 'in8 a16 l8 c16 t4 a16 l8 c16 b8 x8 c16 out8'], ['x4 in4 a8 l4 c16 out4', 'x4 in8 a16 l8 c16 a8 l4 b8 c16 out4', 'x8 in8 a16 l8 c16 a16 l8 c16 t8 x8 c16 out8'], ['in4 c8 a8 l4 c16 out4', 'in4 c8 a16 l8 c16 b8 x8 c16 out4', 'in4 c8 a16 l8 c16 t8 a16 l8 c16 x8 c16 out4']],

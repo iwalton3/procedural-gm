@@ -39,9 +39,11 @@ export function signal(key) { const f = hz(key), o = buf(3); for (let i = 0; i <
 
 /** Rows of 24 keys, one for each piece of the break: kick, snare, hat, ride, and the snare backwards. The twelfth key of a row is the speed it was played at. */
 export const CHOP = { kick: 12, snare: 36, hat: 60, ride: 84, back: 108 }, CHOP_KEYS = Array.from({ length: 120 }, (_, i) => i);
-const FROM = [35, 40, 44, 53, 40], MOST = [.5, .5, .3, .9, .3];
+const FROM = [35, 40, 44, 53, 40], MOST = [.5, .5, .3, .9, .3], whole = new Map();
+/** The hit at its own speed. One of them is played at many. */
+function hit(key, vel, variant) { const id = `${key}.${vel}.${variant}`; let s = whole.get(id); if (!s) { if (whole.size > 60) whole.delete(whole.keys().next().value); whole.set(id, s = dance(key, vel, variant)); } return s; }
 export function chops(key, vel, variant = 0) {
-  const row = Math.floor(key / 24), by = 2 ** ((key % 24 - 12) / 12), s = dance(FROM[row], vel, variant), n = Math.min(Math.floor((s.l.length - 2) / by), Math.round(MOST[row] * SR)), fade = 500;
+  const row = Math.floor(key / 24), by = 2 ** ((key % 24 - 12) / 12), s = hit(FROM[row], vel, variant), n = Math.min(Math.floor((s.l.length - 2) / by), Math.round(MOST[row] * SR)), fade = 500;
   const [l, r] = [s.l, s.r].map(x => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * by, k = p | 0, y = x[k] + (x[k + 1] - x[k]) * (p - k); o[row === 4 ? n - 1 - i : i] = y * Math.min(1, (n - 1 - i) / fade); } if (row === 4) for (let i = 0; i < 60; i++) o[n - 1 - i] *= i / 60; return o; });
   return { l, r, release: 3, oneShot: true, choke: 10 + row };
 }
@@ -50,6 +52,7 @@ export function chops(key, vel, variant = 0) {
 const WORD = ['M a', 'N o', 'a', 'W a', 'N e', 'M o', 'a', 'DX a', 'N a', 'o'], DOWN = 6;
 /** A phrase sung half an octave higher and faster, then played too slowly, so that throat, breath and vibrato sink together. */
 export function shade(notes, seed, voice) {
-  const by = 2 ** (-DOWN / 12), { x } = sing(notes.map((n, i) => ({ ph: WORD[i % WORD.length], vel: clamp(.45 + .3 * n.vel / 127, .3, .8), t: (n.t + .3) * by, d: n.d * by * (notes[i + 1] && notes[i + 1].t - n.t - n.d < .05 ? 1 : .92), key: n.key + DOWN })), { ...voice, seed: 21 + seed % 97 }), skip = Math.round(.3 * SR), n = Math.floor(x.length / by) - 2 - skip, o = new Float32Array(n);
+  // a note too short for a consonant only bends the vowel before it
+  const by = 2 ** (-DOWN / 12), say = i => { const w = WORD[i % WORD.length]; return i && notes[i].d * by < .12 ? WORD[(i - 1) % WORD.length].at(-1) : w; }, { x } = sing(notes.map((n, i) => ({ ph: say(i), vel: clamp(.45 + .3 * n.vel / 127, .3, .8), t: (n.t + .3) * by, d: n.d * by * (notes[i + 1] && notes[i + 1].t - n.t - n.d < .05 ? 1 : .92), key: n.key + DOWN })), { ...voice, seed: 21 + seed % 97 }), skip = Math.round(.3 * SR), n = Math.floor(x.length / by) - 2 - skip, o = new Float32Array(n);
   for (let i = 0; i < n; i++) { const p = (i + skip) * by, k = p | 0; o[i] = (x[k] || 0) + ((x[k + 1] || 0) - (x[k] || 0)) * (p - k); } biquad(o, 'lp', 6500, .7); for (let i = 0; i < 400; i++) { o[i] *= i / 400; o[n - 1 - i] *= i / 400; } return { l: o, r: o.slice() };
 }

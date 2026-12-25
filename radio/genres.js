@@ -4,6 +4,7 @@
 
 import { FOUR, PADS, STACK, curve, desk, soft } from './desk.js';
 import { SECOND } from './genres2.js';
+import { THIRD } from './genres3.js';
 const shift = (V, by) => V.map(c => ({ ...c, t: c.t + by }));
 
 // ---------------------------------------------------------------- synth pop
@@ -165,4 +166,5 @@ export const GENRES = {
     lead: ['square', 'wire', 'marimba', 'organ'], verse: ['square', 'marimba', 'organ'], other: ['marimba', 'square', 'glock', 'organ'], chords: ['square'], bass: ['synbass'],
     fx: () => desk({ echo: { feedback: .3, send: { square: -20, wire: -14, marimba: -16, glock: -14, organ: -18 } }, send: { square: -8 }, wide: {} }) },
   ...SECOND,
+  ...THIRD,
 };

@@ -64,28 +64,14 @@ No recordings, soundfonts or keys were ever committed. To decide:
 - eight borrowed pieces are CC BY-SA or CC BY: `songs/CREDITS.md`
 - then the radio, the instrument page and the demo can link to the source
 
-## NEXT: seven more genres for the radio, batch `b` (agreed 2026-12-24)
-House, sovietwave, breakcore, phonk, post rock, shoegaze, witch house. Izzie: "I agree the first 7 are a good starting point." Later, as batch `c`: alternative rock, future funk, angelcore (ask which kind).
-How the last batch was made: commit 29edc4a. Rules in `radio/README.md`: old numbers never move, old genres stay the same to the last note, new sounds get new names, no names or paths in `src/`.
+## Batch `b` of the radio: done 2026-12-25, waiting for Izzie's ears
+House, sovietwave, breakcore, phonk, post rock, shoegaze, witch house. New sounds in `src/garage.js`, rooms in `src/rooms.js`, genres in `radio/genres3.js`. Lessons are in `radio/README.md`.
+First songs in station `0`: 1b house, 2b shoegaze, 3b phonk, 4b breakcore, 5b post rock, 6b witch house, 7b sovietwave.
+Nobody has heard any of it. To ask: do the breaks sound like a break or like single hits, is the slowed singer eerie or just muddy, do the shoegaze guitars shimmer or whine, is the post rock wall big enough, does the phonk bass growl.
+If something has to change after Izzie has saved codes: ask the dice under a new name, see "People save codes" in `radio/README.md`.
 
-**1. Sounds and effects first** (each with a test; songs without them must stay bit for bit the same: `tools/same-sound.mjs`, `test/fast.test.js`, `radio/test/station.test.js`)
-- `ebass`, an electric bass with fingers and pick: a string as its pickup hears it, like `crunch` in `src/club.js`, keys 28 to 67. For post rock, shoegaze, and later alternative rock and funk
-- `FX.space`, a second, much bigger room beside the hall (one fixed impulse of 2.2 s in `src/stream.js`): 4 to 10 s, dark, with its own sends. Also `reverse`: the room of a guitar pedal, whose echo swells for about a second and stops, which needs no knowledge of the future. Playing from the middle needs a longer run-up, see `Desk.memory`
-- `FX.waver`: a delay that moves, so that chords waver in pitch. Slow and small is a tape (sovietwave), wide and in time with the strokes is a shoegaze guitar
-- distortion after the space (now `drive` comes first)
-- `chops`: the break hits of the `dance` kit at other pitches, backwards, and in 32nds and triplets. `B.drums` thinks in sixteenths: put these by time
-- `cowbell` that plays tunes (two squares, about 1 to 1.48, through a band pass), and `sub808`, a sliding sine with a click and distortion (`MONO` in `src/club.js` has only saws and squares)
-- a singer slowed and lowered for witch house: throat and pitch together, like a record at the wrong speed
-**2. The genres**, each with one idea that can be heard and told on the page (tempos are first guesses)
-- House, 120-126: ninth chords on piano or organ, a groove that is built and taken apart by layers, swing on the sixteenths
-- Sovietwave, 84-112: wistful analogue pads and arpeggios, simple drum machine, tape wobble, a sliding lead, signals from space. More mournful than synthwave
-- Breakcore, 165-185: the YouTube kind, dreamy and sad with frantic chopped breaks, close to atmospheric jungle. One bar of break, cut up anew each time by rules
-- Phonk, 110-140: a short cowbell tune over a distorted sliding bass
-- Post rock, 70-100: one single climb from one clean guitar to a wall of sound, needs a form of its own (songs must stay under 4:30 for the tests)
-- Shoegaze, 96-132: wavering guitar chords, reversed room, fuzz over all of it, the tune half buried
-- Witch house, 60-75: slow, dark, big room, trap hats, the slowed singer
-**3. Then**: places in `radio/calibrate.mjs` and a run for these genres only, colours in `radio/page.html`, letter `b` in `radio/station.js`, tests, pins, readme, artifact (public: `shared_live`, `artifact_title`). `station.test.js` expects eleven genres, no `3b`, and the mixed list of station 0: adapt these three, never the pins of old songs
-**Traps from last time**: behind a distortion only `out` changes loudness. Sparse parts need `sparse`. `ring` is in seconds. Verse pads must be played like chorus pads or the calibration picks the wrong one. The bundler reads one export per line. Never read `outputLatency` in Firefox. Run `radio/test/sound.test.js` alone
+## Later: batch `c`
+Alternative rock (`ebass`, `clean` and `crunch` are there), future funk (compose the old record first, then chop our own), angelcore (ask which: dark with a heavy detuned bass and high voices, or soft and heavenly). Any later batch: letter `c` in `radio/station.js`, places in `radio/calibrate.mjs`, a colour in `radio/page.html`, pins in `radio/test/station.test.js`.
 
 ## The procedural radio, "Numbers station" (asked and built 2026-12-24)
 Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others."

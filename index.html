@@ -14,6 +14,8 @@
 html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;transition:background-color .6s}
 h1,h2,h3{font-family:var(--cond);font-weight:700;margin:0}p{margin:0 0 12px}
 button,select,input{font:inherit;color:inherit}button{min-height:44px;cursor:pointer;border:0;background:none;touch-action:manipulation}svg{display:block}
+/* Chrome on Android offers a web search for any text it can select, at a tap or a long press */
+@media(hover:none),(pointer:coarse){body{-webkit-user-select:none;user-select:none}input[type=text]{-webkit-user-select:text;user-select:text}}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}.pane :focus-visible{outline-color:var(--hot)}
 
 /* the player: one screen that never scrolls. Wide: the pane beside it. Narrow: the pane is a sheet, and what is above it shrinks */

@@ -63,6 +63,17 @@ E(room) void room(double *re, double *im, int n, float *past, const float *hall,
   for (int k = 0; k < n; k++) { re[k] = sr[k]; im[k] = si[k]; } fft(re, im, n, 1, cs, sn); for (int i = 0; i < n / 2; i++) { l[i] += re[n / 2 + i]; r[i] += im[n / 2 + i]; }
 }
 
+/* one block of a computed room, one sound in and two ears out. re: the last block and this one, im: zeros. past: count blocks of half a spectrum (n / 2 real, n / 2 imaginary), ring buffer, this one goes to `at`.
+   resp: the response, left as real and right as imaginary part: for every block the lower half of its spectrum (real, imaginary) and the upper half mirrored (real, imaginary). l, r: n / 2 samples, replaced */
+E(hall) void hall(double *re, double *im, int n, float *past, const float *resp, int count, int at, float *sum, float *l, float *r, const double *cs, const double *sn) {
+  int m = n / 2; fft(re, im, n, -1, cs, sn); float *X = past + (long)at * n; for (int k = 0; k < m; k++) { X[k] = re[k]; X[m + k] = im[k]; } for (int k = 0; k < 2 * n; k++) sum[k] = 0;
+  for (int p = 0; p < count; p++) { const float *x = past + (long)((at - p + count) % count) * n, *h = resp + (long)p * 2 * n;
+    for (int k = 0; k < m; k += 4) { V a = wasm_v128_load(x + k), b = wasm_v128_load(x + m + k), ar = wasm_v128_load(h + k), ai = wasm_v128_load(h + m + k), br = wasm_v128_load(h + 2 * m + k), bi = wasm_v128_load(h + 3 * m + k);
+      wasm_v128_store(sum + k, wasm_f32x4_add(wasm_v128_load(sum + k), wasm_f32x4_sub(wasm_f32x4_mul(a, ar), wasm_f32x4_mul(b, ai)))); wasm_v128_store(sum + m + k, wasm_f32x4_add(wasm_v128_load(sum + m + k), wasm_f32x4_add(wasm_f32x4_mul(a, ai), wasm_f32x4_mul(b, ar))));
+      wasm_v128_store(sum + 2 * m + k, wasm_f32x4_add(wasm_v128_load(sum + 2 * m + k), wasm_f32x4_add(wasm_f32x4_mul(a, br), wasm_f32x4_mul(b, bi)))); wasm_v128_store(sum + 3 * m + k, wasm_f32x4_add(wasm_v128_load(sum + 3 * m + k), wasm_f32x4_sub(wasm_f32x4_mul(a, bi), wasm_f32x4_mul(b, br)))); } }
+  re[m] = im[m] = 0; for (int k = 0; k < m; k++) { re[k] = sum[k]; im[k] = sum[m + k]; if (k) { re[n - k] = sum[2 * m + k]; im[n - k] = sum[3 * m + k]; } } fft(re, im, n, 1, cs, sn); for (int i = 0; i < m; i++) { l[i] = re[m + i]; r[i] = im[m + i]; }
+}
+
 /* ---- logarithm, exponential and turns, two at a time, to about 1e-12 */
 static inline V vlog(V x) {
   V e = wasm_i64x2_sub(wasm_i64x2_shr(wasm_i64x2_sub(x, wasm_i64x2_splat(0x3fe6a09e667f3bcdLL)), 52), wasm_i64x2_splat(0)), m = wasm_i64x2_sub(x, wasm_i64x2_shl(e, 52)), one = wasm_f64x2_splat(1);

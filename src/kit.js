@@ -58,13 +58,14 @@ function room(l, r, dry, back, wet, t60 = .42) {
     sum *= .25; for (let k = 0; k < 8; k++) { line[k][pos[k]] = s[k] - sum + x * (k & 1 ? -.5 : .5); if (++pos[k] === WALLS[k]) pos[k] = 0; } l[i] += (s[0] - s[2] + s[5] + s[7]) * wet; r[i] += (s[1] + s[3] - s[4] + s[6]) * wet; }
 }
 
-export function acoustic(key, vel, variant = 0) {
+/** near: how much of the room is heard, 1 as it was built. */
+export function acoustic(key, vel, variant = 0, near = 1) {
   const v = clamp(vel / 127, .05, 1), [side, back] = PLACE[key]; let o;
   if (KIT[key]) { const r = rng(5000 + key + variant * 173); r.fixed = rng(4000 + key); r.loose = variant ? 1 : .001; o = buf(KIT[key][0]); KIT[key][1](o, r, v); }
   else { const d = drum(key, vel, variant); o = d.l.map((x, i) => x + d.r[i]); }                       // stick on rim, clap, tambourine and cowbell are the machine's, played in this room
   let pk = 0; for (const x of o) pk = Math.max(pk, Math.abs(x)); const g = dB(LEVEL[key]) / pk * .8, fade = Math.round(Math.min(.3, o.length / SR * .15) * SR); for (let i = 0; i < o.length; i++) o[i] *= g; for (let i = 0; i < fade; i++) o[o.length - 1 - i] *= i / fade;
   const n = o.length + Math.round(.45 * SR), l = new Float32Array(n), R = new Float32Array(n), gl = Math.cos(side * Math.PI / 2) * 1.2, gr = Math.sin(side * Math.PI / 2) * 1.2, late = Math.round((side - .5) * 22);   // two overheads: the nearer one hears it first
-  for (let i = 0; i < o.length; i++) { l[i + Math.max(0, late)] += o[i] * gl; R[i + Math.max(0, -late)] += o[i] * gr; } room(l, R, o, back, .3); let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(l[i]), Math.abs(R[i]));
+  for (let i = 0; i < o.length; i++) { l[i + Math.max(0, late)] += o[i] * gl; R[i + Math.max(0, -late)] += o[i] * gr; } room(l, R, o, back, .3 * near); let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(l[i]), Math.abs(R[i]));
   if (top > .99) for (let i = 0; i < n; i++) { l[i] *= .99 / top; R[i] *= .99 / top; } const end = Math.round(.1 * SR); for (let i = 0; i < end; i++) { l[n - 1 - i] *= i / end; R[n - 1 - i] *= i / end; }
   return { l, r: R, release: 3, oneShot: true, choke: [42, 44, 46].includes(key) ? 1 : 0 };
 }

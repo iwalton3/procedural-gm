@@ -26,11 +26,11 @@ export function cowbell(key, vel) {
   const thin = o.slice(); biquad(thin, 'bp', clamp(f * 3.4, 900, 3600), .8); for (let i = 0; i < o.length; i++) o[i] = Math.tanh((o[i] * .5 + thin[i] * 1.5) * lerp(1, 1.9, v)); biquad(o, 'lp', 9000, .7); return { l: o, r: o.slice(), release: .05 };
 }
 
-/** A sine with a knock in front, warm from being too loud, that slides between notes that touch. notes [{ t, d, key, vel }] in seconds. */
-export function sub808(notes) {
-  const last = notes.at(-1), off = .07, n = Math.ceil((last.t + last.d + off * 3) * SR), x = new Float32Array(n), slur = 1 - Math.exp(-1 / (.034 * SR)); let j = -1, pitch = 0, start = 0, amp = 0, p = 0;
+/** A sine with a knock in front, warm from being too loud, that slides between notes that touch. notes [{ t, d, key, vel }] in seconds. how: { knock, slide, dirt, ring }, each times what it has. */
+export function sub808(notes, { knock = 1, slide = 1, dirt = 1, ring: long = 1 } = {}) {
+  const last = notes.at(-1), off = .07, n = Math.ceil((last.t + last.d + off * 3) * SR), x = new Float32Array(n), slur = 1 - Math.exp(-1 / (.034 * slide * SR)); let j = -1, pitch = 0, start = 0, amp = 0, p = 0;
   for (let i = 0; i < n; i++) { const t = i / SR; while (j < notes.length - 1 && t >= notes[j + 1].t) { j++; const was = notes[j - 1]; if (!was || notes[j].t - was.t - was.d > .006) { start = t; pitch = notes[j].key; p = 0; } } if (j < 0) continue;
-    const q = notes[j], s = t - start; pitch += (q.key - pitch) * slur; p += hz(pitch + 19 * Math.exp(-s / .0075)) / SR; const want = t < q.t + q.d ? Math.exp(-s / 1.5) * q.vel / 127 : 0; amp += (want - amp) * (want ? .02 : 1 - Math.exp(-1 / (off * SR / 5))); const y = Math.sin(TAU * p) * amp; x[i] = Math.tanh(2.1 * y + .22) - .2165; }
+    const q = notes[j], s = t - start; pitch += (q.key - pitch) * slur; p += hz(pitch + 19 * knock * Math.exp(-s / .0075)) / SR; const want = t < q.t + q.d ? Math.exp(-s / (1.5 * long)) * q.vel / 127 : 0; amp += (want - amp) * (want ? .02 : 1 - Math.exp(-1 / (off * SR / 5))); const y = Math.sin(TAU * p) * amp; x[i] = Math.tanh(2.1 * dirt * y + .22) - .2165; }
   biquad(x, 'hp', 24, .7); biquad(x, 'lp', 2600, .6); for (let i = 0; i < 300; i++) x[n - 1 - i] *= i / 300; return { l: x, r: x.slice() };
 }
 
@@ -41,7 +41,7 @@ export function signal(key) { const f = hz(key), o = buf(3); for (let i = 0; i <
 export const CHOP = { kick: 12, snare: 36, hat: 60, ride: 84, back: 108 }, CHOP_KEYS = Array.from({ length: 120 }, (_, i) => i);
 const FROM = [35, 40, 44, 53, 40], MOST = [.5, .5, .3, .9, .3], whole = new Map();
 /** The hit at its own speed. One of them is played at many. */
-function hit(key, vel, variant, how) { const id = `${key}.${vel}.${variant}.${how?.fast}.${how?.by}.${how?.top}`; let s = whole.get(id); if (!s) { if (whole.size > 60) whole.delete(whole.keys().next().value); whole.set(id, s = dance(key, vel, variant, how)); } return s; }
+function hit(key, vel, variant, how) { const id = `${key}.${vel}.${variant}.${JSON.stringify(how)}`; let s = whole.get(id); if (!s) { if (whole.size > 60) whole.delete(whole.keys().next().value); whole.set(id, s = dance(key, vel, variant, how)); } return s; }
 export function chops(key, vel, variant = 0, how) {
   const row = Math.floor(key / 24), by = 2 ** ((key % 24 - 12) / 12), s = hit(FROM[row], vel, variant, how), n = Math.min(Math.floor((s.l.length - 2) / by), Math.round(MOST[row] * SR)), fade = 500;
   const [l, r] = [s.l, s.r].map(x => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * by, k = p | 0, y = x[k] + (x[k + 1] - x[k]) * (p - k); o[row === 4 ? n - 1 - i : i] = y * Math.min(1, (n - 1 - i) / fade); } if (row === 4) for (let i = 0; i < 60; i++) o[n - 1 - i] *= i / 60; return o; });

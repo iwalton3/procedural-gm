@@ -71,8 +71,9 @@ Order they asked for: 1. the app remembers station, song and place. 2. Instrumen
 - Witch house: "needs a little bit more of a spaced out and encompassing aspect to it. Am unsure if the choir style vocal aspect works well, it may need some research on composition."
 - The app: "it should remember where I left off when closing and re-opening the app."
 - "The thing that I am reminded about is *everything here is a formula*."
+- Where it goes: "The other work can get deployed to the Claude artifact for now, consider that the beta version." So the artifact is the beta, the website the stable version
 
-- [x] 1. The app remembers station, song, changes and place (`97e73a1` on `main`, website built as `d88d5e2`, both wait for a yes to push)
+- [x] 1. The app remembers station, song, changes and place (`97e73a1` on `main`, website `d88d5e2`, both online since 2026-12-25)
 - [x] 2. Casting, on branch `casting` (merge into `main` when Izzie likes it): `radio/cast.js`, `src/rack.js` (eight families of drum machines, dealt per song), `src/analog.js` (one synthesizer, many patches). Struck bars and bells went from about 30% of the melodic notes to 1-6%. All notes are the same as before. In the artifact as a preview. Nobody has heard the new sounds yet.
 - [ ] 3. Rooms and guitars, shared by the genres, before the subagents. Research with numbers and sources: `docs/research/space-and-guitars.md` (read sections 0, 6, 7 and 8 first), measuring scripts in `experiments/space/`. To build, in this order:
   - a. sends and widths only: post rock `space.send.crunch` -17 -> -10, `acoustic` -20 -> -11; witch house `space.send.supersaw: -12` (and for `warm`, `stringer`); `wide` 1 for `supersaw`, `halo`, `crunch` in shoegaze and witch house; breakcore `chops` and `dance` out of the big room, pads in

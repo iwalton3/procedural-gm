@@ -47,6 +47,11 @@ function trimmed(o, held) { const n = Math.ceil((held + (o.release || .1) * 1.4)
 const spread = (x, mono) => { if (mono) return [Math.cos((x + 1) * Math.PI / 4), 0, Math.sin((x + 1) * Math.PI / 4), 0]; const near = Math.sin(Math.abs(x) * Math.PI / 2), far = Math.cos(Math.abs(x) * Math.PI / 2); return x > 0 ? [far, 0, near, 1] : [1, near, 0, far]; };
 const isKit = ch => BANK[ch].kit;
 
+/** How late a string is, in samples, `secs` after its stroke, because a hand pushes the tremolo arm: n.arm is [[beats after the stroke, cents down at the deepest point, beats until then], ...]. The pitch goes down and comes home by itself. */
+export const armed = (arm, secs, spb) => { let s = 0; for (const [from, cents, peak] of arm) { const P = peak * spb, u = (secs - from * spb) / P; if (u > 0) s += cents / 1731 * P * Math.E * (1 - (1 + u) * Math.exp(-u)); } return s * SR; };
+/** A piece of a sound, from `from` samples after its start, read as late as the arm says. */
+function bent(x, loop, arm, spb, from, n) { const o = new Float32Array(n), at = i => { if (loop && i >= loop[1]) i = loop[0] + (i - loop[0]) % (loop[1] - loop[0]); return x[i] || 0; }; let a = armed(arm, from / SR, spb); for (let s = 0; s < n; s += 32) { const b = armed(arm, (from + s + 32) / SR, spb), by = (b - a) / 32; for (let i = s; i < Math.min(n, s + 32); i++) { const p = from + i - a - by * (i - s), k = Math.floor(p), f = p - k; if (k < 1) { o[i] = at(k < 0 ? -1 : k); continue; } const u = at(k - 1), v = at(k), w = at(k + 1), z = at(k + 2); o[i] = v + .5 * f * (w - u + f * (2 * u - 5 * v + 4 * w - z + f * (3 * (v - w) + z - u))); } a = b; } return o; }
+
 export class Stream {
   /** from: seconds into the song. The same song and position always give the same samples. */
   constructor(song, { from = 0 } = {}) {
@@ -86,10 +91,10 @@ export class Stream {
     while (this.next < this.events.length && this.events[this.next].at < t1) { const e = this.events[this.next++]; if (this.ends(e) > t0) this.begin(e); }
     const straight = [l, r, sl, sr];
     this.live = this.live.filter(v => {
-      const g0 = this.desk?.group(v.e.sung ? 'voice' : v.e.n.ch, B); if (g0) g0.room = v.send; const [l, r, sl, sr] = g0 ? [g0.l, g0.r, g0.sl, g0.sr] : straight;
+      const g0 = this.desk && ((v.e.n?.desk && this.desk.group(v.e.n.desk, B)) || this.desk.group(v.e.sung ? 'voice' : v.e.n.ch, B)); if (g0) g0.room = v.send; const [l, r, sl, sr] = g0 ? [g0.l, g0.r, g0.sl, g0.sr] : straight;
       const { o, e } = v, loop = o.loop, L = o.l, R = o.r, len = L.length, a = Math.max(0, e.at - t0), z = Math.min(B, v.end - t0); let p = t0 + a - e.at; if (loop && p >= loop[1]) p = loop[0] + (p - loop[0]) % (loop[1] - loop[0]);
-      let f = t0 + a > v.off ? v.fade === 1 ? Math.exp(Math.log(v.k) * (t0 + a - v.off)) : v.fade : 1; const { ll, rl, lr, rr, send, k } = v, sw = v.sw, hold = e.hold * SR; let g = 1;
-      for (let i = a; i < z; i++) { if (p >= len) { if (!loop) return false; } if (loop && p >= loop[1]) p = loop[0]; const t = t0 + i; if (t > v.off) f *= k; if (sw && !(i & 31)) { const u = Math.min(1, (t - e.at) / hold), x = 10 ** (sw[0] / 20), y = 10 ** (sw[1] / 20); g = x + (y - x) * u; } const x = L[p] * f * g, y = R[p] * f * g, u = x * ll + y * rl, w = x * lr + y * rr; l[i] += u; r[i] += w; sl[i] += u * send; sr[i] += w * send; p++; }
+      let f = t0 + a > v.off ? v.fade === 1 ? Math.exp(Math.log(v.k) * (t0 + a - v.off)) : v.fade : 1; const { ll, rl, lr, rr, send, k } = v, sw = v.sw, hold = e.hold * SR, arm = e.n?.arm, from = t0 + a - e.at, m = arm && Math.max(0, Math.min(z - a, loop ? B : len - from)), bl = arm && bent(L, loop, arm, 60 / this.song.bpm, from, Math.ceil(m)), br = arm && (R === L ? bl : bent(R, loop, arm, 60 / this.song.bpm, from, Math.ceil(m))); let g = 1;
+      for (let i = a; i < z; i++) { if (p >= len) { if (!loop) return false; } if (loop && p >= loop[1]) p = loop[0]; const t = t0 + i; if (t > v.off) f *= k; if (sw && !(i & 31)) { const u = Math.min(1, (t - e.at) / hold), x = 10 ** (sw[0] / 20), y = 10 ** (sw[1] / 20); g = x + (y - x) * u; } const x = (arm ? bl[i - a] : L[p]) * f * g, y = (arm ? br[i - a] : R[p]) * f * g, u = x * ll + y * rl, w = x * lr + y * rr; l[i] += u; r[i] += w; sl[i] += u * send; sr[i] += w * send; p++; }
       v.fade = f; return t1 < v.end && (loop || p < len);
     });
     this.desk?.run(t0, l, r, sl, sr);

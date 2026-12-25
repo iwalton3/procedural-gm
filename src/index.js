@@ -8,6 +8,7 @@ import { acoustic } from './kit.js';
 import { hyper, pluck, acid, wire, comet, crunch, gust, slide, MONOS } from './club.js';
 import { dance } from './dance.js';
 import { ebass, clean, cowbell, sub808, signal, chops, shade, CHOP_KEYS } from './garage.js';
+import { axe, cloud, kept, alone, HELD } from './guitars.js';
 import { rack, RACK_KEYS } from './rack.js';
 import { analog, PATCHES } from './analog.js';
 import { TUNE_POP } from './plan.js';
@@ -40,10 +41,11 @@ export const BANK = {
   tribass: { program: 38, title: 'Console bass', engine: 'A triangle in 16 steps', level: -19 },
   poly: { program: 81, title: 'Poly synth', engine: 'Analog', level: -20.5 }, reed: { program: 80, title: 'Pulse lead', engine: 'Analog', level: -20.5 }, seq: { program: 81, title: 'Sequencer', engine: 'Analog', level: -20 }, keys: { program: 5, title: 'Digital keys', engine: 'Two sines', level: -20 }, whistle: { program: 78, title: 'Whistle lead', engine: 'Analog', level: -20.5 }, stab: { program: 81, title: 'Stab', engine: 'Analog', level: -20 }, vowel: { program: 85, title: 'Vowel lead', engine: 'Analog, two bands of a voice', level: -20.5 }, chip: { program: 80, title: 'Chip lead', engine: 'One pulse', level: -21 }, stack: { program: 90, title: 'Fifth stack', engine: 'Analog', level: -20.5 },
   comet: { program: 81, title: 'Space lead', engine: 'Two saws that slide', level: -20.5 }, warm: { tail: 1.5, program: 89, title: 'Warm pad', engine: 'Analog', level: -21 }, stringer: { tail: 1.3, program: 50, title: 'String machine', engine: 'Saws through three delays', level: -21 }, phase: { program: 84, title: 'Sweeping lead', engine: 'Bent sines', level: -20.5 }, hoover: { program: 87, title: 'Hoover', engine: 'Moving pulses', level: -20.5 },
+  axe: { takes: 6, program: 29, title: 'Loud guitar', engine: 'Six steel strings, for distortion', level: -20 }, bowed: { program: 27, title: 'Bowed guitar', engine: 'One string, bowed', level: -20.5 }, endless: { program: 31, title: 'Endless guitar', engine: 'One string that never dies', level: -20.5 }, cloud: { tail: 1.7, program: 95, title: 'Guitar cloud', engine: 'Bands of noise, one a harmonic', level: -21.5 },
   rack: { program: 27, kit: true, keys: RACK_KEYS, title: 'Rack of drum machines', engine: 'Sines, squares and noise, set by the song', level: 0 },
   drums: { program: 25, kit: true, title: 'Drum machine', engine: 'Modes and shaped noise', level: 0 },
 };
-const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, comet, crunch, gust, dulcimer, fantasy, halo, crystal, brass, ebass, clean, cowbell, signal, ...Object.fromEntries(PATCHES.map(p => [p, (key, vel, take, held, how) => analog(p, key, vel, how)])), sub808: key => ({ ...sub808([{ t: 0, d: 2.4, key, vel: 110 }]), release: .05 }), shade: (key, vel) => ({ ...shade([{ t: 0, d: 2.4, key, vel }], 1, VOICES.natural), release: .1 }) };
+const I = { piano, grand, epiano, marimba, organ, guitar, strings, choir, synbass, square, supersaw, violin, cello, flute, oboe, clarinet, trumpet, horn, harp, pizz, timpani, glock, viola, bass, bassoon, trombone, upright, vibes, hyper, pluck, acid, wire, comet, crunch, gust, dulcimer, fantasy, halo, crystal, brass, ebass, clean, cowbell, signal, ...Object.fromEntries(PATCHES.map(p => [p, (key, vel, take, held, how) => analog(p, key, vel, how)])), axe, cloud, bowed: alone('bowed'), endless: alone('endless'), sub808: key => ({ ...sub808([{ t: 0, d: 2.4, key, vel: 110 }]), release: .05 }), shade: (key, vel) => ({ ...shade([{ t: 0, d: 2.4, key, vel }], 1, VOICES.natural), release: .1 }) };
 /** The nearest strength worth rendering. The acoustic piano's tone depends on strength so much that coarse steps are heard. The page uses this too. */
 export const layerOf = (name, vel) => (BANK[name].layers || [35, 65, 95, 120]).reduce((a, b) => Math.abs(b - vel) < Math.abs(a - vel) ? b : a);
 /** Singers for sing(). up = semitones above the written part, shift = semitones the whole song moves for this voice. */
@@ -63,13 +65,13 @@ export const VOICES = { low: { up: 0, size: 1, breath: .25 }, high: { up: 12, si
 export const LAB = {};
 /** A soloist playing a whole phrase, notes [{ t, d, key, vel }] in seconds. Louder notes keep their proportion; play the result at (loudest vel/127)^2. */
 export function phrase(name, notes, seed = 1, how) {
-  const n = name === 'sub808' ? sub808(notes) : name === 'shade' ? shade(notes, seed, VOICES.natural) : MONOS.includes(name) ? slide(name, notes, how) : line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
+  const n = name === 'sub808' ? sub808(notes, how) : HELD.includes(name) ? kept(name, notes, seed, how) : name === 'shade' ? shade(notes, seed, VOICES.natural) : MONOS.includes(name) ? slide(name, notes, how) : line(name, notes, seed), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0; for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
   if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk; return { ...n, oneShot: true };
 }
 /** Render one note at full level. Multiply by (vel/127)^2 when playing it. held: seconds it will be held, so a note that rings on for longer can be cut short. */
 export function render(name, key, vel = 100, variant = 0, held = Infinity, how) {
   if (name === 'drums') return drum(key, vel, variant);
-  if (name === 'acoustic') return acoustic(key, vel, variant);
+  if (name === 'acoustic') return acoustic(key, vel, variant, how?.room);
   if (name === 'rack') return rack(key, vel, variant, how);
   if (name === 'dance') return dance(key, vel, variant, how);
   if (name === 'hands') return hands(key, vel, variant);

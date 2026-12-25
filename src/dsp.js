@@ -79,7 +79,7 @@ export function loudness(l, r) {
 
 /** In-place complex FFT, size a power of two. inverse() is unscaled. */
 export class FFT {
-  constructor(n) { this.n = n; this.c = new Float64Array(n / 2); this.s = new Float64Array(n / 2); for (let i = 0; i < n / 2; i++) { this.c[i] = Math.cos(TAU * i / n); this.s[i] = Math.sin(TAU * i / n); } this.rev = new Uint16Array(n); for (let i = 1; i < n; i++) this.rev[i] = this.rev[i >> 1] >> 1 | (i & 1 ? n >> 1 : 0); }
+  constructor(n) { this.n = n; this.c = new Float64Array(n / 2); this.s = new Float64Array(n / 2); for (let i = 0; i < n / 2; i++) { this.c[i] = Math.cos(TAU * i / n); this.s[i] = Math.sin(TAU * i / n); } this.rev = new (n > 65536 ? Uint32Array : Uint16Array)(n); for (let i = 1; i < n; i++) this.rev[i] = this.rev[i >> 1] >> 1 | (i & 1 ? n >> 1 : 0); }
   forward(re, im, sign = -1) {
     if (this.n > 4 && this.n <= fast.sizes && fast.fits(this.n * 16)) { const { n } = this; if (re.buffer === fast.memory) { fast.run.fft(re.byteOffset, im.byteOffset, n, sign, fast.cs.byteOffset, fast.sn.byteOffset); return; } const at = fast.enter(), a = fast.f64(n), b = fast.f64(n); a.set(re); b.set(im); fast.run.fft(a.byteOffset, b.byteOffset, n, sign, fast.cs.byteOffset, fast.sn.byteOffset); re.set(a); im.set(b); fast.leave(at); return; }
     const { n, c, s, rev } = this; for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }

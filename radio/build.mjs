@@ -1,4 +1,5 @@
-// node radio/build.mjs -> radio/dist/radio.html, the whole radio in one file: the engine from src/ (through tools/bundle.mjs), these modules, and page.html.
+// node radio/build.mjs -> radio/dist/radio.html, and out/site/, the same page as a website: with an icon, a manifest and a link to the source, from radio/site/. tools/pages.sh puts that on GitHub Pages.
+// The whole radio is one file: the engine from src/ (through tools/bundle.mjs), these modules, and page.html.
 // The code is one function, radio(), that the page calls itself and also puts into a worker as text.
 import fs from 'node:fs'; import { bundle, ENGINE } from '../tools/bundle.mjs';
 const HERE = new URL('./', import.meta.url), MODS = ['theory', 'harmony', 'melody', 'band', 'title', 'words', 'desk', 'genres2', 'genres3', 'genres', 'balance', 'compose', 'station', 'finish', 'code', 'room'], FROM = { dsp: ['SR', 'rng', 'clamp'], kit: ['drummer'], score: ['rubato'], stream: ['Stream'], garage: ['CHOP'] };
@@ -9,5 +10,8 @@ export function code() {
   const src = `const $src = (() => {\n${bundle([...ENGINE, 'rooms', 'fx', 'stream', 'score'], FROM)}\nreturn { ${Object.values(FROM).flat().join(', ')} };\n})();`, all = `function radio() {\n'use strict';\n${src}\n${own.join('\n')}\nreturn { ...$compose, ...$station, ...$code, ...$finish, room: $room.room, SR: $src.SR };\n}`; if (/<\/script/i.test(all)) throw Error('script tag in the source'); return all;
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const page = fs.readFileSync(new URL('page.html', HERE), 'utf8'), html = page.replace('/*CODE*/', () => code()), out = new URL('dist/radio.html', HERE); if (/izzie|iwalton|\/home\/|kotoko/i.test(html)) throw Error('a name or a path in the page'); fs.mkdirSync(new URL('./', out), { recursive: true }); fs.writeFileSync(out, html); console.log(`radio/dist/radio.html ${(html.length / 1024).toFixed(0)} KB`);
+  const page = fs.readFileSync(new URL('page.html', HERE), 'utf8'), all = page.replace('/*CODE*/', () => code()), slot = (html, head, foot) => { for (const [k, v] of [['<!--SITE HEAD-->\n', head], ['<!--SITE FOOT-->', foot]]) { if (html.split(k).length !== 2) throw Error('no slot ' + k); html = html.replace(k, () => v); } return html; };
+  const put = (to, html) => { if (/izzie|iwalton|\/home\/|\/working\/|kotoko/i.test(to.includes('site') ? html.replace(/https:\/\/(github\.com\/iwalton3|iwalton3\.github\.io)\/procedural-gm/g, '') : html)) throw Error('a name or a path in ' + to); const out = new URL('../' + to, HERE); fs.mkdirSync(new URL('./', out), { recursive: true }); fs.writeFileSync(out, html); console.log(`${to} ${(html.length / 1024).toFixed(0)} KB`); };
+  const site = f => new URL('site/' + f, HERE); put('radio/dist/radio.html', slot(all, '', '')); put('out/site/index.html', slot(all, fs.readFileSync(site('head.html'), 'utf8'), fs.readFileSync(site('foot.html'), 'utf8').trim()).replace('<link rel="stylesheet"', '<link rel="stylesheet" crossorigin'));   // crossorigin: so that sw.js may keep the font
+  for (const f of ['icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'sw.js', '../../docs/preview.png']) fs.copyFileSync(site(f), new URL('../out/site/' + f.split('/').pop(), HERE)); fs.writeFileSync(new URL('../out/site/.nojekyll', HERE), '');
 }

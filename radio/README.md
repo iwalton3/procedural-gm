@@ -2,7 +2,8 @@
 
 A radio that composes every song from a number and plays it with the instruments of `../src/`. One page, no recordings, no dependencies.
 
-    node radio/build.mjs                        builds radio/dist/radio.html. Open it in a browser
+    node radio/build.mjs                        builds radio/dist/radio.html (open it in a browser) and out/site/, the same page as a website
+    tools/pages.sh                              commits out/site/ to the local branch gh-pages: https://iwalton3.github.io/procedural-gm/ once that is pushed
     node --test radio/test/compose.test.js      what is true of every song: rules, chords under the tune, no rubbing half steps, ten numbers are ten songs. SEEDS=100 GENRE=trance
     node --test radio/test/sound.test.js        whole songs rendered: balance, peaks, silence, computing time (about a minute)
     node --test radio/test/station.test.js      codes that people have saved bring the same songs back
@@ -11,6 +12,9 @@ A radio that composes every song from a number and plays it with the instruments
     node radio/tone.mjs house,phonk [seeds] [parts]   the last chorus against other genres: loudness to the ear and energy by band
     node radio/fuzz.mjs [seconds] [threads]     composes random numbers, looking for one that throws or never ends
     node radio/check-page.mjs [w] [h] [dark] [page]   plays the built page in headless Chromium. `page`: as if no worker could start
+    node radio/look.mjs [desk,phone]            pictures at six sizes with every pane open, and what sticks out, overlaps or is squeezed
+    node radio/check-site.mjs [address]         the website: links to songs, installing, playing without a network, updates
+    node radio/shots.mjs                        the pictures in the README and in link previews
     node radio/check-browsers.mjs               the same in Firefox and Chromium, under a content policy like an artifact's, also at 48 kHz
     xvfb-run -a dbus-run-session --config-file=tools/bus.conf -- node radio/check-background.mjs    hidden behind another tab, with the system's media controls. MINUTES=7 for longer
     node radio/measure.mjs <genre> <seed> ['{"length":"short"}']   loudness of every part in every section, tone, computing time
@@ -33,7 +37,8 @@ A radio that composes every song from a number and plays it with the instruments
 | `room.js`, `finish.js` | renders songs in pieces, in a worker; a limiter, and a resampler for browsers that insist on another rate |
 | `station.js` | a station: one word that holds an endless, numbered playlist. New genres are slotted in with a letter: 12, 12a, 13 |
 | `code.js` | a song as one line of text (`trance-fern-bpm138-nodrums`), a station too (`station-rainy-easy-lofi-n12`), and finding the same bar in a changed song |
-| `page.html` | the page: player, dial, knobs |
+| `page.html` | the page: player, dial, and a pane with playlist, knobs, station and details |
+| `site/` | what only the website has: icon, manifest, service worker, link previews, a link to the source |
 
 Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `density` (notes in the tune), `swing`, `length`, `lead`, `chords`, `bass`, `voice` (`clear` or `natural`), `mute` (parts).
 
@@ -45,6 +50,10 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **Background on Android** (Chrome): a page lives on, with controls on the lock screen, only while a media element plays a file longer than 5 seconds. Web Audio alone or a `MediaStream` does not count, so an inaudible hum runs beside the music, and pausing either pauses both. Built for the browser; not tried inside the app of claude.ai.
 - **Never read `outputLatency` (or `getOutputTimestamp()`) in Firefox.** It waits for the sound process on the page's own thread and sometimes never returns.
 - **A seed has the same title and keynote in every genre, but not the same tune.** All genres score the same 160 contours, but the score depends on the rhythm, which is the genre's own, so another one usually wins (same ups and downs in about one pair of genres in five).
+- **The page is one screen that never scrolls**, only the pane does. Wide: the pane is beside the player. Narrow: it is a sheet, and the dial shrinks above it, so one sees what a knob does. The two media queries in the style and `beside` in the script must say the same.
+- **The dial is the seek bar.** `draw()` leaves out drums and times when it is lower than 170 pixels.
+- **Copy gives a link on the website and a code in a frame**, where the address means nothing to others.
+- **The service worker asks the network first**, so nobody is stuck on an old version, and touches only caches named `numbers-`: other projects live at the same address.
 - Levels are data, not guesses: patterns say how hard to play, `balance.js` says how loud that ends up.
 - A new genre is an entry in `genres3.js` or a file like it, a function that plays it, a rhythm style in `melody.js`, harmony in `harmony.js`, its places in `calibrate.mjs` and a run of it, a colour in `page.html`, and a batch in `station.js`.
 - **Behind a distortion only `out` changes how loud something is**: `balance.js` works before it. Parts that play now and then are measured by their attacks (`sparse`), or they end up far too loud.

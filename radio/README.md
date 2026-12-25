@@ -44,7 +44,7 @@ Options: `tempo`, `energy`, `key` (0 = C), `mode`, `rich` (triads to ninths), `d
 - **A filter never renumbers.** Song 12 of a station is song 12 whatever is on the air, and a number in a code wins over its filter.
 - **Background on Android** (Chrome): a page lives on, with controls on the lock screen, only while a media element plays a file longer than 5 seconds. Web Audio alone or a `MediaStream` does not count, so an inaudible hum runs beside the music, and pausing either pauses both. Built for the browser; not tried inside the app of claude.ai.
 - **Never read `outputLatency` (or `getOutputTimestamp()`) in Firefox.** It waits for the sound process on the page's own thread and sometimes never returns.
-- **The shape of a tune does not depend on the genre**, so a number has the same title, key and contour in all of them.
+- **A seed has the same title and keynote in every genre, but not the same tune.** All genres score the same 160 contours, but the score depends on the rhythm, which is the genre's own, so another one usually wins (same ups and downs in about one pair of genres in five).
 - Levels are data, not guesses: patterns say how hard to play, `balance.js` says how loud that ends up.
 - A new genre is an entry in `genres3.js` or a file like it, a function that plays it, a rhythm style in `melody.js`, harmony in `harmony.js`, its places in `calibrate.mjs` and a run of it, a colour in `page.html`, and a batch in `station.js`.
 - **Behind a distortion only `out` changes how loud something is**: `balance.js` works before it. Parts that play now and then are measured by their attacks (`sparse`), or they end up far too loud.

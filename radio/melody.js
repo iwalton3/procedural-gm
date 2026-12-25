@@ -32,7 +32,7 @@ function worth(s, hits) {
   if (s.filter(x => x === hi).length === 1) q += 1.2; const top = s.indexOf(hi); if (hits[top].d >= .75) q += 1; d.forEach((x, i) => { if (Math.abs(x) >= 3) q += i + 1 < d.length ? (d[i + 1] * x < 0 && Math.abs(d[i + 1]) <= 2 ? 1.2 : -1) : -.4; });
   if ([0, 1, 2, 4, -1, -3].includes(s.at(-1) - s[0])) q += .5; return q;
 }
-/** shape: a source of chance that does not know the genre, so that a seed keeps its contour in every genre. */
+/** shape: a source of chance that does not know the genre: every genre scores the same 160 contours, and its rhythm decides which one wins. */
 export function motif(r, shape, style, bar = 4) {
   const R = RHYTHM[style]; let hits, text; for (let i = 0; i < 40; i++) { text = r.pick(R.first) + r.pick(R.then); hits = read(text); if (hits.length >= 4 && hits.length <= 7) break; }
   const walk = Array.from({ length: 160 }, () => { const s = [0]; for (let i = 1; i < 12; i++) s.push(s[i - 1] + shape.weigh([[1, 5], [-1, 6], [0, 2.4], [2, 2.4], [-2, 2.4], [3, 1.2], [-3, .9], [4, 1], [-4, .6], [5, .4]])); return s; });

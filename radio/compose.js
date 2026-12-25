@@ -6,11 +6,15 @@ import { AGAIN, PLANS, crowd, fit, gaps, lift, motif, rubs, thread, tune } from 
 import { VOICES, band } from './band.js';
 import { GENRES } from './genres.js';
 import { BALANCE, TRIM } from './balance.js';
+import { SINGER, lexicon, sing } from './words.js';
 import { title } from './title.js';
 export { GENRES, MODES, VOICES };
-export const PARTS = { tune: 'Tune', answer: 'Answers', chords: 'Chords', pads: 'Pads', arp: 'Arpeggios', bass: 'Bass', drums: 'Drums', perc: 'Percussion', air: 'Noise and crashes' };
+export const PARTS = { tune: 'Tune', voice: 'Singer', answer: 'Answers', chords: 'Chords', pads: 'Pads', arp: 'Arpeggios', bass: 'Bass', drums: 'Drums', perc: 'Percussion', air: 'Noise and crashes' };
+export const SINGERS = { clear: 'a high, light voice', natural: 'a warm voice' };
 export const LENGTHS = ['short', 'normal', 'long'];
 const NAME = { in: 'Intro', a: 'Verse', l: 'Lift', c: 'Chorus', b: 'Bridge', x: 'Breakdown', t: 'Turn', out: 'Ending' }, OWN = { trance: { a: 'Groove', l: 'Build', c: 'Drop', b: 'Breakdown' }, dancepop: { l: 'Build', x: 'Hands only' }, easy: { a: 'Tune', c: 'Tune, all together' }, lofi: { a: 'Tune', c: 'Second tune' }, liquid: { c: 'Drop', b: 'Breakdown', l: 'Build' }, arcade: { a: 'Level', c: 'Theme', l: 'Stairs', b: 'Night level', x: 'Last life' } };
+/** How loud the singer is: about 5 dB over the whole band, which is thinner in the slow genres. */
+const VOX = { lofi: .7, easy: .75, arcade: .9 };
 const LEVEL = { in: 1, a: 2, l: 3, c: 4, t: 3, b: 1.4, x: 2, out: 2 };
 const HELD = { octave: 'a second voice an octave above the tune', answer: 'the voice that answers the tune', climb: 'the highest notes of the tune', counter: 'a slow second melody', key: 'a change of key', perc: 'most of the percussion' };
 const say2 = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? n;
@@ -21,7 +25,7 @@ function balance(notes, table) {
   const count = {}, mix = {}, main = {}; for (const n of notes) { const c = count[n.ch] ??= {}; c[n.p] = (c[n.p] || 0) + 1; } for (const [ch, c] of Object.entries(count)) { main[ch] = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; mix[ch] = table[`${main[ch]}/${ch}`] ?? 0; }
   for (const n of notes) { const by = (table[`${n.p}/${n.ch}`] ?? 0) - mix[n.ch]; if (Math.abs(by) > .2) n.swell = (n.swell ?? [0, 0]).map(x => +(x + by).toFixed(1)); } return mix;
 }
-export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mode, rich, density, swing, length = 'normal', lead, chords: box, bass, mute = [], raw, feel } = {}) {
+export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mode, rich, density, swing, length = 'normal', lead, chords: box, bass, voice: singer, mute = [], raw, feel } = {}) {
   const g = GENRES[genre]; if (!g) throw Error('no genre ' + genre); seed = String(seed); const R = name => dice(`${seed}|${name}`), G = name => dice(`${seed}|${genre}|${name}`), near = (list, x) => list.includes(x) ? x : null;
   // ---- the frame
   const some = g.feels && G('feel').weigh(Object.entries(g.feels).map(([k, f]) => [k, f.w])); feel = g.feels?.[feel] ? feel : some; const F = { ...g, ...(feel && g.feels[feel]) }, bar = F.bar || 4, grid = F.grid ?? .5, T = G('tempo');
@@ -36,7 +40,7 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
   const H = harmony(G('harmony'), g.harmony, mode), kind = ['easy', 'lofi'].includes(genre) ? 'a' : 'c';
 
   // ---- the form
-  const L = clamp(LENGTHS.indexOf(length), 0, 2), sets = feel === 'ballad' ? g.slowForms : g.forms, form = G('form').pick(sets)[L].split(' ').map(w => /^([a-z]+?)(\d+)$/.exec(w)).map(([, role, n]) => ({ role, bars: +n })), final = form.findLastIndex(s => s.role === 'c'), count = {}, up2 = held === 'key' ? G('up').pick([1, 2, 2, 3]) : 0; let at = 0;
+  const L = clamp(LENGTHS.indexOf(length), 0, 2), sets = feel === 'ballad' ? g.slowForms : F.forms, form = G('form').pick(sets)[L].split(' ').map(w => /^([a-z]+?)(\d+)$/.exec(w)).map(([, role, n]) => ({ role, bars: +n })), final = form.findLastIndex(s => s.role === 'c'), count = {}, up2 = held === 'key' ? G('up').pick([1, 2, 2, 3]) : 0; let at = 0;
   const words = (text, n, from = 0) => { const w = text.split(' '); return Array.from({ length: n }, (_, i) => w[(i + from) % w.length]).join(' '); }, HO = G('home');
   const secs = form.map((s, i) => {
     const n = count[s.role] = (count[s.role] || 0) + 1, last = i === final, { role, bars } = s, len = bars * bar, up = up2 && i >= final ? up2 : 0, closed = last || (genre === 'easy' && (role === 'c' || (role === 'a' && n % 2 === 0)));
@@ -50,6 +54,7 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
 
   // ---- the players
   const B = band({ bpm, bar, seed: G('hands').int(1, 1e6), r: G('slips'), swing: swung, grid, steps: bar * 4 }), marks = [], said = new Map(); B.near = (p, k) => nearest(p, k); B.at = t => during(all, t - 1e-3);
+  const verses = [], lex = SINGERS[singer] && lexicon(G('words'), M.notes); let lines = 0;
   const write = (s, what, V, { bars = s.bars, shift = 0, closed = s.closed, climb, vary } = {}) => {
     const out = [], mid = V.solo && isMinor(mode) ? V.mid - 1 : V.mid, base = nearest(tonic + s.up, mid + .5, V.lo, V.hi), chunk = 8 * bar;
     for (let from = 0; from < bars * bar; from += chunk) {
@@ -62,7 +67,8 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
       out.push(...N.map(n => ({ ...n, t: n.t - s.at }))); marks.push(...X.marks.map(m => ({ t: s.at + from + m.t, d: m.d, how: climb && down > shift ? m.how + ', two steps higher than ever before' : m.how, what })));
     } return out;
   };
-  const say = (s, what, { ch, bars, v = 1, octave, less, climb, close, vary, up = 0 }) => { const V = VOICES[ch], N = write(s, what, V, { bars: bars ?? (what === 'lift' ? Math.min(8, s.bars) : undefined), climb, closed: close, vary }); B.say('tune', ch, s.at, N, v * (.94 + energy * .12), { octave, less, up, gate: { hyper: .88, brass: .7, pluck: .9 }[ch] ?? .92 }); said.set(s, { N, ch }); return N; };
+  const say = (s, what, { ch, bars, v = 1, octave, less, climb, close, vary, up = 0 }) => { const V = VOICES[ch], sung = lex && ['theme', 'verse'].includes(what) && ['a', 'c', 'x'].includes(s.role), was = marks.length, N = write(s, what, sung ? SINGER : V, { bars: bars ?? (what === 'lift' ? Math.min(8, s.bars) : undefined), climb, closed: close, vary }); if (sung) { verses.push(...sing(N.map(n => ({ ...n, t: n.t + s.at })), marks.slice(was), lex, { spb: 60 / bpm, vel: s.role === 'a' && kind === 'c' ? .55 : s.last ? .72 : .66, line: lines })); lines += 20; said.set(s, { N, ch: 'voice' }); if (s.role === 'a' && kind === 'c') return N; for (const h of [0, 12, -12]) if (N.every(n => n.key + h >= V.lo && n.key + h <= V.hi)) { B.say('double', ch, s.at, N, v * .9, { up: h }); break; } return N; }
+    B.say('tune', ch, s.at, N, v * (.94 + energy * .12), { octave, less, up, gate: { hyper: .88, brass: .7, pluck: .9 }[ch] ?? .92 }); said.set(s, { N, ch }); return N; };
   const answer = (s, { ch, v = .8 }) => { const S = said.get(s); if (!S || ch === S.ch && ch !== 'square') return; const V = VOICES[ch], A = G('answer ' + s.role), avoid = S.N.map(n => ({ ...n, t: n.t + s.at })), base = nearest(tonic + s.up, V.mid + (ch === 'square' ? -9 : 0), V.lo, V.hi), out = []; for (const q of gaps(S.N, s.len, 1.75)) { const room = q.d - .5; let a = M.notes.slice(0, 4), span = a.at(-1).t + Math.min(1, a.at(-1).d) - a[0].t, k = span > room ? .5 : 1; a = a.map(n => ({ t: (n.t - a[0].t) * k, d: Math.min(1, n.d * k), s: n.s + (A.chance(.5) ? 0 : 1) })).filter(n => n.t + .25 <= room && n.t % .25 === 0); if (a.length < 2) continue; const t0 = Math.ceil((q.t + (q.d > 3 ? 1 : .5)) * 2) / 2; out.push(...a.filter(n => t0 + n.t + n.d <= q.t + q.d + .25).map(n => ({ ...n, t: t0 + n.t + s.at }))); }
     if (out.length) B.say('answer', ch, 0, fit(out, s.V, { base, lo: V.lo, hi: V.hi, tonic: tonic + s.up, mode, bar, avoid }), v); };
   const counter = (s, ch, at0, vel) => { const S = said.get(s), avoid = S.N.map(n => ({ ...n, t: n.t + s.at })), V = VOICES[ch], N = thread(s.V, { lo: at0 - 9, hi: at0 + 10, near: at0, avoid }); if (V) B.say('answer', ch, 0, N, vel / V.vel); else N.forEach((n, i) => B.put('answer', ch, n.t, n.d, n.key, vel, { swell: i % 2 ? [0, -3] : [-4, 0] })); };
@@ -75,13 +81,13 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
   g.play({ B, secs, G, held, say, answer, counter, inst, feel, bar, density, energy });
 
   // ---- time, and what the page wants to know
-  const list = all.map(c => ({ t: c.t, d: c.d, name: c.name, notes: c.full })), sections = secs.map(s => ({ t: s.at, d: s.len, role: s.role, name: OWN[genre]?.[s.role] ?? NAME[s.role], n: s.n, bars: s.bars, last: s.last, e: s.e })), tail = beats + (genre === 'easy' || genre === 'lofi' ? bar * .75 : bar / 2), slow = genre === 'easy' ? [[0, 1], [beats - 2.2 * bar, 1], [beats - bar, .8], [tail, .72]] : null;
-  const { notes, beats: length2 } = B.finish(tail, { slow, objects: [...list, ...sections, ...marks] }), wide = notes.filter(n => n.p === 'tune' && n.t >= secs.find(s => s.role === (kind === 'c' ? 'c' : 'a')).at - .01);
+  const list = all.map(c => ({ t: c.t, d: c.d, name: c.name, notes: c.full })), sections = secs.map(s => ({ t: s.at, d: s.len, role: s.role, name: OWN[genre]?.[s.role] ?? NAME[s.role], n: s.n, bars: s.bars, last: s.last, e: s.e })), ring = { arcade: 1.3, easy: 2.6, lofi: 3 }[genre] ?? 3.4, tail = genre === 'arcade' ? all.at(-1).t + ring * bpm / 60 : Math.max(beats, all.at(-1).t + ring * bpm / 60), slow = genre === 'easy' ? [[0, 1], [beats - 2.2 * bar, 1], [beats - bar, .8], [tail, .72]] : null;
+  const { notes, beats: length2 } = B.finish(tail, { slow, words: verses, objects: [...list, ...sections, ...marks] });
   const fx = g.fx ? g.fx(secs, inst) : { glue: { above: -14, ratio: 1.6 } }, duck = new Set(fx.duck?.by), off = new Set(mute), kept = off.size ? notes.flatMap(n => !off.has(n.p === 'double' ? 'tune' : n.p) ? [n] : duck.has(`${n.ch}.${n.key}`) ? [{ ...n, vel: 1 }] : []) : notes;
   const mix = balance(kept, raw ? {} : { ...BALANCE.any, ...BALANCE[genre], ...BALANCE[genre + ' ' + feel] });
   const first = said.get(secs.find(s => s.role === (kind === 'c' ? 'c' : 'a'))).N.slice(0, M.notes.length), jumps = first.slice(1).map((n, i) => n.key - first[i].key), when = t => { const s = Math.round(t * 60 / bpm); return `${s / 60 | 0}:${String(s % 60).padStart(2, 0)}`; }, peak = sections.find(s => s.last), stated = marks.filter(m => m.what === 'theme').length;
-  const story = [`The motif has ${say2(first.length)} notes: ${jumps.map(j => j === 0 ? 'again' : (j > 0 ? 'up ' : 'down ') + (STEP[Math.abs(j)] ?? 'a wide leap')).join(', ')}.`, `${sections.find(s => s.role === (kind === 'c' ? 'c' : 'a')).name}: ${PLANS[planC].map(x => x[2]).filter((x, i, a) => a.indexOf(x) === i).join(', ')}.`, `The ${kind === 'c' ? 'verse has the same contour in another rhythm' : 'middle part takes the motif apart'}: ${PLANS[kind === 'c' ? planA : planB].map(x => x[2]).slice(0, 2).join(', then ')}.`, `Kept back until ${when(peak.t)}: ${HELD[held]}.`, `The tune ends on its keynote ${genre === 'easy' ? 'only when a verse closes' : 'once, at the very end'}.`];
-  return { bpm, beats: Math.ceil(length2 * 4) / 4, notes: kept, trim: TRIM[feel ? genre + ' ' + feel : genre] ?? .5, wet: g.wet, mix, fx,
-    info: { seed, genre, genreName: g.name, feel, title: title(R('title')), key: keyName(tonic, mode), names: Array.from({ length: 12 }, (_, k) => speller(tonic, mode)(k)), bar, held, sections, chords: list, marks: marks.filter(m => m.d > 0).sort((a, b) => a.t - b.t).map(({ t, d, how, what }) => ({ t, d, how, what })), motif: { notes: M.notes.map((n, i) => ({ t: n.t, d: n.d, key: first[i]?.key ?? 60 })), len: M.len }, parts: Object.keys(PARTS).filter(p => notes.some(n => n.p === p)), story, inst, stated,
-      set: { tempo: bpm, energy, key: pc(tonic), mode, rich, density, swing: +swing.toFixed(2), length: LENGTHS[L], lead: inst.lead, chords: inst.chords, bass: inst.bass } } };
+  const story = [`The motif has ${say2(first.length)} notes: ${jumps.map(j => j === 0 ? 'again' : (j > 0 ? 'up ' : 'down ') + (STEP[Math.abs(j)] ?? 'a wide leap')).join(', ')}.`, `${sections.find(s => s.role === (kind === 'c' ? 'c' : 'a')).name}: ${PLANS[planC].map(x => x[2]).filter((x, i, a) => a.indexOf(x) === i).join(', ')}.`, `The ${kind === 'c' ? 'verse has the same contour in another rhythm' : 'middle part takes the motif apart'}: ${PLANS[kind === 'c' ? planA : planB].map(x => x[2]).slice(0, 2).join(', then ')}.`, `Kept back until ${when(peak.t)}: ${HELD[held]}.`, ...(lex ? [`The singer has two words that mean nothing: ${lex[0].slice(0, M.notes.length).map(x => x.text).join('')} and ${lex[1].slice(0, 5).map(x => x.text).join('')}.`] : []), `The tune ends on its keynote ${genre === 'easy' ? 'only when a verse closes' : 'once, at the very end'}.`];
+  return { bpm, beats: Math.ceil(length2 * 4) / 4, notes: kept, trim: TRIM[feel ? genre + ' ' + feel : genre] ?? .5, wet: g.wet, mix, fx: { ...fx, ...(fx.echo && { echo: { ...fx.echo, send: { ...fx.echo.send, voice: -19 } } }) }, ...(verses.length && !off.has('voice') && { words: verses, voice: singer, vox: VOX[genre] ?? 1, band: 1 }),
+    info: { seed, genre, genreName: g.name, feel, title: title(R('title')), key: keyName(tonic, mode), names: Array.from({ length: 12 }, (_, k) => speller(tonic, mode)(k)), bar, held, sections, chords: list, marks: marks.filter(m => m.d > 0).sort((a, b) => a.t - b.t).map(({ t, d, how, what }) => ({ t, d, how, what })), motif: { notes: M.notes.map((n, i) => ({ t: n.t, d: n.d, key: first[i]?.key ?? 60 })), len: M.len }, parts: Object.keys(PARTS).filter(p => notes.some(n => n.p === p) || (p === 'voice' && verses.length)), sung: verses.map(w => ({ t: w.t, d: w.d, key: w.key + 12 })), story, inst, stated,
+      set: { tempo: bpm, energy, key: pc(tonic), mode, rich, density, swing: +swing.toFixed(2), length: LENGTHS[L], lead: inst.lead, chords: inst.chords, bass: inst.bass, voice: lex ? singer : 'none' } } };
 }

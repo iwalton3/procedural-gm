@@ -25,6 +25,7 @@
 | `src/page.html`, `src/song.js` | the page and demo tune |
 | `src/stream.js` | a whole song as a stream of samples, from any position, without Web Audio. For service workers |
 | `listening/` | the blind listening rounds that settled the singer and the studio sounds, and how to make another |
+| `radio/` | Numbers station: composes endless new songs in seven genres from a seed, and a page that plays them. See `radio/README.md` |
 | `songs/<album>/` | the library: `album.json` and one module per song. How to write one is in `docs/COMPOSING.md` |
 
     tools/all.sh [name...]             render and score against the references (spectrograms land in out/)

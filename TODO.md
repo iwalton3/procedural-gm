@@ -68,7 +68,7 @@ No recordings, soundfonts or keys were ever committed. The list from before, for
 Izzie: "let's make a GitHub pages version of this artifact on the repo, to make the tool more accessible. It may also be a good idea to restyle the artifact so it has a more media player like UX with the main track visualization still preserved. Options would go in a separate pane the user can bring up on mobile." Then: "Making it PWA-installable would also be good", "offline support would be really cool", and a README for users that links to it.
 - [x] New layout, website, app, offline, README. The old README is `docs/DEVELOPING.md`
 - To update the website: commit, `tools/pages.sh`, ask, `git push origin gh-pages`, then `node radio/check-site.mjs https://iwalton3.github.io/procedural-gm/`
-- To ask: does the app keep playing with the screen off like the page does, is the sheet the right height on a real phone
+- The website works on Izzie's phone, in the background too (2026-12-25). To ask: is the sheet the right height on a real phone
 
 ## Batch `b` of the radio: done 2026-12-25, NOT FROZEN, waiting for Izzie's ears
 Izzie, 2026-12-25: "They're interesting, will listen more, but so far it's very interesting. Consider these genres unfrozen for the moment until I listen more." So their notes, levels, effects and the sounds only they use may change until Izzie says otherwise. Their numbers (which song is 1b) stay, and so do the eleven older genres.

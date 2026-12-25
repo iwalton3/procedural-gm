@@ -68,11 +68,12 @@ No recordings, soundfonts or keys were ever committed. To decide:
 Izzie, 2026-12-25: "They're interesting, will listen more, but so far it's very interesting. Consider these genres unfrozen for the moment until I listen more." So their notes, levels, effects and the sounds only they use may change until Izzie says otherwise. Their numbers (which song is 1b) stay, and so do the eleven older genres.
 House, sovietwave, breakcore, phonk, post rock, shoegaze, witch house. New sounds in `src/garage.js`, rooms in `src/rooms.js`, genres in `radio/genres3.js`. Lessons are in `radio/README.md`.
 First songs in station `0`: 1b house, 2b shoegaze, 3b phonk, 4b breakcore, 5b post rock, 6b witch house, 7b sovietwave.
+Izzie, 2026-12-25: "Our breakcore implementation is probably closer to jungle in some ways." Measured over 200 songs: median 172 bpm, 22 hits a bar, 59% of the bars come back unchanged, a third of the steps shorter than a sixteenth, a deep sliding bass. Breakcore proper cuts smaller than one hit, hardly repeats a bar and distorts more. Suggested, not decided: keep this one as jungle in batch `c`, and make breakcore wilder in place.
 To ask: do the breaks sound like a break or like single hits, is the slowed singer eerie or just muddy, do the shoegaze guitars shimmer or whine, is the post rock wall big enough, does the phonk bass growl.
 After a change: `node radio/calibrate.mjs 16 <genre>`, new fingerprints for these seven in `radio/test/station.test.js`, and `radio/same-songs.mjs` to see that the older ones did not move. Once Izzie is happy, freeze them: take out this note and the one in `radio/README.md`.
 
 ## Later: batch `c`
-Alternative rock (`ebass`, `clean` and `crunch` are there), future funk (compose the old record first, then chop our own), angelcore (ask which: dark with a heavy detuned bass and high voices, or soft and heavenly). Any later batch: letter `c` in `radio/station.js`, places in `radio/calibrate.mjs`, a colour in `radio/page.html`, pins in `radio/test/station.test.js`.
+Alternative rock (`ebass`, `clean` and `crunch` are there), city pop (Izzie, 2026-12-25: "city pop would be more interesting than the future funk"; so future funk is out), angelcore (ask which: dark with a heavy detuned bass and high voices, or soft and heavenly). Any later batch: letter `c` in `radio/station.js`, places in `radio/calibrate.mjs`, a colour in `radio/page.html`, pins in `radio/test/station.test.js`.
 
 ## The procedural radio, "Numbers station" (asked and built 2026-12-24)
 Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others."

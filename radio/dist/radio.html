@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Numbers station</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="claude:search" content="An endless procedural radio: every song is composed from a number and computed in the browser, with no recordings. Pick genres such as synth pop, dance pop, trance, easy listening, lofi, drum and bass or arcade, press play, then change tempo, key, mood, instruments or parts of the same song while it plays. A radio dial shows the whole song as notes with a moving needle, its chords, form and motif. A generative music player and song generator.">
+<meta name="claude:search" content="An endless procedural radio: every song is composed from a number and computed in the browser, with no recordings. Pick genres such as synth pop, dance pop, trance, easy listening, lofi, drum and bass or arcade, press play, then change tempo, key, mood, instruments or parts of the same song while it plays. A radio dial shows the whole song as notes with a moving needle, its chords, form and motif. One short code holds a whole numbered playlist, and it goes on playing with the screen off. A generative music player and song generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--g:#ff6fb0;--bg:light-dark(var(--g),color-mix(in oklab,var(--g) 22%,#09060a));--ink:light-dark(#180d15,color-mix(in oklab,var(--g) 14%,#fff));--glass:light-dark(#fffefb,#0c0a0e);--gi:light-dark(#1c151a,#f3eef2);--dim:light-dark(#5d5159,#b0a5ae);--line:light-dark(#1c151a26,#ffffff26);--hot:light-dark(color-mix(in oklab,var(--g) 76%,#3a0020),var(--g));--needle:light-dark(#d3001f,#ff4b57)}
@@ -46,15 +46,17 @@ select,input[type=text]{width:100%;min-height:44px;padding:8px 12px;border:1.5px
 .prog{display:flex;flex-wrap:wrap;gap:4px 0;margin:0;font-weight:600}.prog span{flex:0 0 12.5%;padding:5px 4px 5px 8px;border-inline-start:1.5px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.prog .now1{background:var(--hot);color:var(--glass);border-color:var(--hot)}
 hr{border:0;border-top:1.5px solid var(--line);margin:28px 0 24px}
 .log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:0 40px}.log li{border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent)}.log button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 12px;width:100%;text-align:start;padding:10px 0;align-items:center}.log i{width:14px;height:34px;border-radius:3px;grid-row:span 2;border:1.5px solid var(--ink)}.log b{font-weight:600;line-height:1.25}.log small{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button{grid-template-columns:auto 14px minmax(0,1fr)}.list .no{grid-row:span 2;min-width:2.4ch;text-align:end;font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif}.list [aria-current]{background:color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:-10px 0 0 color-mix(in srgb,var(--ink) 14%,transparent),10px 0 0 color-mix(in srgb,var(--ink) 14%,transparent)}
+.station{font:700 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin-inline-end:6px}footer .code{max-width:620px}footer .act{background:var(--ink);color:var(--bg)}footer .desk{margin:14px 0 44px}
 .note{font-size:15px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.now{grid-template-columns:auto minmax(0,1fr) auto}.now .mot{grid-column:1/-1;grid-row:2}}
-@media(max-width:520px){.knobs{gap:12px 18px;grid-template-columns:minmax(0,1fr)}.now{gap:8px 18px}.big{font-size:26px}.big.chord{font-size:36px}.vol{margin:0;width:100%}.vol input{width:auto}.prog span{flex-basis:25%}.code{flex-wrap:wrap}.code input{flex-basis:100%}.code button{flex:1}.air .pill{padding:0 14px}}
+@media(max-width:520px){.knobs{gap:12px 18px;grid-template-columns:minmax(0,1fr)}.now{gap:8px 18px}.big{font-size:26px}.big.chord{font-size:36px}.vol{margin:0;width:100%}.vol input{width:auto}.prog span{flex-basis:25%}.code{flex-wrap:wrap}.code input{flex-basis:100%}.code button{flex:1}.air .station{flex-basis:100%}.air .pill{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){body{transition:none}}
 /* browsers from before spring 2024 do not know light-dark(), and would show no colours at all */
 @supports not (color:light-dark(#000,#fff)){:root,:root[data-theme]{color-scheme:light;--bg:var(--g);--ink:#180d15;--glass:#fffefb;--gi:#1c151a;--dim:#5d5159;--line:#1c151a26;--hot:color-mix(in oklab,var(--g) 76%,#3a0020);--needle:#d3001f}.dial{box-shadow:0 0 0 5px #180d15}}
 </style></head><body>
 <header class="band">
- <div class="brand">Numbers station <span>Every song is composed from a number, here, while you listen. Nothing is recorded.</span></div>
+ <div class="brand">Numbers station <span>Every station is a word, every song a number, composed here while you listen. Nothing is recorded.</span></div>
  <h1 id="title"></h1><p class="sub" id="sub"></p>
  <div class="dial" id="dial"><canvas id="roll" role="img" aria-label="The whole song: sections above, notes below, time along the bottom"></canvas><div class="needle" id="needle"></div>
   <div class="veil" id="veil"><button class="start" id="start"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2.5v19l17-9.500z"/></svg>Switch on</button></div></div>
@@ -66,6 +68,7 @@ hr{border:0;border-top:1.5px solid var(--line);margin:28px 0 24px}
   <button class="pill" id="repeat" aria-pressed="false" aria-label="Repeat this song">Repeat</button>
   <label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="80"></label>
  </div>
+ <div class="air"><span class="station" id="station"></span><button class="pill" id="copystation">Copy its code</button><button class="pill" id="tolist">Playlist</button><button class="pill" id="newstation">New station</button></div>
  <div class="air" id="air" role="group" aria-label="Genres on the air"><strong>On the air</strong></div>
  <p class="msg" id="msg" role="status"></p>
 </header>
@@ -77,7 +80,10 @@ hr{border:0;border-top:1.5px solid var(--line);margin:28px 0 24px}
   <div class="desk"><button class="act plain" id="reset">Undo all changes</button><button class="act plain" id="carry" aria-pressed="false">Keep my changes for the next songs: no</button></div></section>
  <section><h2>What it did</h2><svg class="motif" id="motif" role="img" aria-label="The motif, note by note"></svg><ul class="story" id="story"></ul><p class="lab" id="proglab"></p><div class="prog" id="prog"></div><hr><h2>Who is playing</h2><ul class="parts" id="parts"></ul></section>
 </div></main>
-<footer class="band"><h2>Played so far</h2><ol class="log" id="log"></ol><p class="note" id="empty">Songs that you hear are listed here with their numbers.</p></footer>
+<footer class="band"><section id="playlist"><h2 id="listname"></h2><p>The code holds the whole playlist, and always brings back the same songs. The genres on the air are part of it: they skip songs, but never renumber them. What you change in a single song is only in that song's own number.</p>
+ <form class="code" id="tunestation"><input type="text" id="stationcode" aria-label="Code of a station" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="act">Tune in</button></form><p class="note">Any word makes a station, such as rainy. Add genres to hear only those, such as rainy-lofi-easy.</p>
+ <button class="act" id="earlier">Earlier songs</button><ol class="log list" id="list"></ol><div class="desk"><button class="act" id="more">More songs</button></div></section>
+ <h2>Played so far</h2><ol class="log" id="log"></ol><p class="note" id="empty">Songs that you hear are listed here with their numbers.</p></footer>
 <script id="code-text">function radio() {
 'use strict';
 const $src = (() => {
@@ -2251,6 +2257,26 @@ function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mode, ric
 
 return { PARTS, SINGERS, LENGTHS, compose, GENRES, MODES, VOICES };
 })();
+// ---- radio/station.js
+const $station = (() => {
+// A station: one word that holds an endless, numbered playlist. Song 12 is always song 12: a filter skips songs, it never renumbers them, and any song is found without going through the ones before it.
+const { GENRES } = $genres;
+const { title } = $title;
+const { dice } = $theory;
+/** What the word 'station' plays, and in which order the dice see it. People keep these codes: give a new genre a new word ('station2') instead of adding it here. */
+const ORDER = ['synthpop', 'dancepop', 'trance', 'easy', 'lofi', 'liquid', 'arcade'];
+const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789', K = ORDER.length, round = (seed, b) => dice(`${seed}|station|${b}`).shuffle(ORDER);
+/** Song n of a station, from 1 on. Every seven songs bring each genre once, and never the same one twice in a row. */
+function track(seed, n) {
+  const b = Math.floor((n - 1) / K), list = round(seed, b); if (b && round(seed, b - 1)[K - 1] === list[0]) [list[0], list[1]] = [list[1], list[0]];
+  const r = dice(`${seed}|song|${n}`), song = Array.from({ length: 6 }, () => r.pick(LETTERS)).join(''); return { n, genre: list[(n - 1) % K], seed: song };
+}
+/** The nearest song of these genres from number n on, going up (step 1) or down (step -1). null: there is none before the first. */
+function along(seed, n, step, mix) { for (; n >= 1; n += step) { const t = track(seed, n); if (mix.includes(t.genre)) return t; } return null; }
+const named = t => ({ ...t, title: title(dice(`${t.seed}|title`)), genreName: GENRES[t.genre].name });
+
+return { ORDER, track, along, named };
+})();
 // ---- radio/finish.js
 const $finish = (() => {
 // What happens to the sound between the engine and the loudspeaker: a limiter that is almost never needed, and another sample rate where the browser insists on one.
@@ -2282,14 +2308,18 @@ return { Limiter, Rate };
 const $code = (() => {
 // A song as one line of text that can be typed, sent, and put behind the # of a link: letters, digits and hyphens only. 'trance-k3x9f2-bpm138-dorian-nodrums'
 const { GENRES, LENGTHS, MODES, PARTS, SINGERS, VOICES } = $compose;
+const { ORDER } = $station;
 const SING = Object.keys(SINGERS), KEYS = ['c', 'cs', 'd', 'ds', 'e', 'f', 'fs', 'g', 'gs', 'a', 'as', 'b'], NUM = { energy: 'en', rich: 'rich', density: 'busy', swing: 'sw' }, WHO = { lead: 'lead', chords: 'on', bass: 'bass' };
-const encode = o => [o.genre, o.seed, o.tempo && 'bpm' + Math.round(o.tempo), o.key !== undefined && 'key' + KEYS[o.key], o.mode, ...Object.entries(NUM).map(([k, w]) => o[k] !== undefined && w + Math.round(o[k] * 100)), o.length && o.length !== 'normal' && o.length, ...Object.entries(WHO).map(([k, w]) => o[k] && w + o[k]), o.voice && 'sung' + o.voice, ...(o.mute || []).map(p => 'no' + p)].filter(Boolean).join('-');
-/** The options in a line of text, or null when there is no seed in it. Words that mean nothing are left out. genre is missing when the text names none. */
+const words = o => [o.tempo && 'bpm' + Math.round(o.tempo), o.key !== undefined && 'key' + KEYS[o.key], o.mode, ...Object.entries(NUM).map(([k, w]) => o[k] !== undefined && w + Math.round(o[k] * 100)), o.length && o.length !== 'normal' && o.length, ...Object.entries(WHO).map(([k, w]) => o[k] && w + o[k]), o.voice && 'sung' + o.voice, ...(o.mute || []).map(p => 'no' + p)].filter(Boolean);
+const encode = o => [o.genre, o.seed, ...words(o)].join('-');
+/** A station with its filter (a number wins over it: that song plays, and the filter goes on from there), what is changed in all of its songs, and where one is in it: 'station-fern-easy-lofi-sungclear-n12'. */
+const encodeStation = ({ seed, mix, keep, n }) => ['station', seed, ...(ORDER.every(g => mix.includes(g)) ? [] : ORDER.filter(g => mix.includes(g))), ...words(keep || {}), ...(n ? ['n' + n] : [])].join('-');
+/** The options in a line of text, or null when there is no seed in it. Words that mean nothing are left out. genre is missing when the text names none. For a station: { station: { seed, mix, keep, n } }. */
 function decode(text) {
-  const w = String(text).trim().replace(/^.*#/, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), o = { mute: [] }; if (w[0] in GENRES) o.genre = w.shift(); if (!w.length) return null; o.seed = w.shift().slice(0, 24);
-  for (const x of w) { let m; if ((m = /^bpm(\d+)$/.exec(x))) o.tempo = Math.min(200, Math.max(50, +m[1])); else if ((m = /^key(..?)$/.exec(x)) && KEYS.includes(m[1])) o.key = KEYS.indexOf(m[1]); else if (x in MODES) o.mode = x; else if (LENGTHS.includes(x)) o.length = x; else if (x.startsWith('sung') && SING.includes(x.slice(4))) o.voice = x.slice(4); else if ((m = /^no([a-z]+)$/.exec(x)) && m[1] in PARTS) o.mute.push(m[1]);
+  const w = String(text).trim().replace(/^.*#/, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), o = { mute: [] }, s = w[0] === 'station' && w.length > 1 && { mix: [] }; if (s) w.shift(); else if (w[0] in GENRES) o.genre = w.shift(); if (!w.length) return null; (s || o).seed = w.shift().slice(0, 24);
+  for (const x of w) { let m; if (s && ORDER.includes(x)) s.mix.push(x); else if (s && (m = /^n(\d{1,6})$/.exec(x))) s.n = Math.max(1, +m[1]); else if ((m = /^bpm(\d+)$/.exec(x))) o.tempo = Math.min(200, Math.max(50, +m[1])); else if ((m = /^key(..?)$/.exec(x)) && KEYS.includes(m[1])) o.key = KEYS.indexOf(m[1]); else if (x in MODES) o.mode = x; else if (LENGTHS.includes(x)) o.length = x; else if (x.startsWith('sung') && SING.includes(x.slice(4))) o.voice = x.slice(4); else if ((m = /^no([a-z]+)$/.exec(x)) && m[1] in PARTS) o.mute.push(m[1]);
     else { for (const [k, p] of Object.entries(NUM)) if ((m = new RegExp(`^${p}(\\d+)$`).exec(x))) o[k] = Math.min(1, m[1] / 100); for (const [k, p] of Object.entries(WHO)) if (x.startsWith(p) && (x.slice(p.length) in VOICES || ['synbass', 'upright'].includes(x.slice(p.length)))) o[k] = x.slice(p.length); } }
-  if (!o.mute.length) delete o.mute; return o;
+  if (!o.mute.length) delete o.mute; if (!s) return o; s.mix = ORDER.filter(g => !s.mix.length || s.mix.includes(g)); s.keep = Object.keys(o).length ? o : null; return { station: s };
 }
 /** Where a beat of one song lies in another version of it: the same bar of the same section, if it still has that section. */
 function place(from, to, beat) {
@@ -2297,7 +2327,7 @@ function place(from, to, beat) {
   const bars = u * s.bars, v = u > 1 ? u : s.bars === t.bars ? u : (bars % t.bars) / t.bars; return t.t + v * t.d;
 }
 
-return { encode, decode, place };
+return { encode, encodeStation, decode, place };
 })();
 // ---- radio/room.js
 const $room = (() => {
@@ -2324,7 +2354,7 @@ function room(post, { piece = 16384, rest = 0 } = {}) {
 
 return { room };
 })();
-return { ...$compose, ...$code, ...$finish, room: $room.room, SR: $src.SR };
+return { ...$compose, ...$station, ...$code, ...$finish, room: $room.room, SR: $src.SR };
 }</script>
 <script>{
 const R = radio(), $ = id => document.getElementById(id), root = document.documentElement, store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('numbers.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('numbers.' + k, JSON.stringify(v)); } catch {} } };
@@ -2338,7 +2368,16 @@ try { const w = new Worker(URL.createObjectURL(new Blob([radio.toString(), ';con
 
 // ---- the player. A deck is one song from some second on; its pieces are put one behind the other on the clock of the audio context
 let ctx = null, master, rate = R.SR, on = false, waiting = false, ids = 0, cur = null, next = null, pending = null, volume = store.get('volume', 80); const stats = { late: 0, waits: 0, quiet: 1, swaps: 0, errors: [] };
-const frames = s => Math.round(s * rate), time = () => ctx ? ctx.currentTime : 0, ahead = () => document.hidden ? 60 : 16;
+const frames = s => Math.round(s * rate), time = () => ctx ? ctx.currentTime : 0, phone = matchMedia('(pointer: coarse)').matches, ahead = () => document.hidden ? 90 : phone ? 40 : 16;   // a phone with its screen off computes slowly: be ready before
+// Android keeps a hidden page alive, with controls on the lock screen, only while a media element plays a file of more than 5 seconds; Web Audio alone does not count, nor does a MediaStream. So a hum
+// runs beside the music: 40 Hz at -60 dB, which nobody hears. Not silence, because Firefox ignores files below -72 dB. It is also what the phone stops for a call, so the music follows it.
+let hum = null;
+function humming() {
+  const R = 8000, n = R * 10, v = new DataView(new ArrayBuffer(44 + n * 2)), text = (at, s) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, s.charCodeAt(i)); }; text(0, 'RIFF'); text(8, 'WAVE'); text(12, 'fmt '); text(36, 'data'); for (const [at, x] of [[4, 36 + n * 2], [16, 16], [24, R], [28, R * 2], [40, n * 2]]) v.setUint32(at, x, true); for (const [at, x] of [[20, 1], [22, 1], [32, 2], [34, 16]]) v.setUint16(at, x, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(33 * Math.sin(i / R * 80 * Math.PI)), true); const a = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); a.loop = true; a.onpause = () => { if (on && a.paused) power(); }; a.onplay = () => { if (!on && !a.paused) power(); }; return a;
+}
+/** Tells the lock screen how far the song is. */
+function progress() { if (!cur || cur.f0 === null) return; const all = secsOf(cur.song); try { navigator.mediaSession.setPositionState({ duration: all, position: Math.min(all, Math.max(0, at(cur))), playbackRate: 1 }); } catch {} }
 function deck(opt, { song, from = 0, rank = 2, want = 3 } = {}) { song ??= R.compose(opt); const { info, ...plain } = song, d = { id: ++ids, opt, song, info, from, rank, want, chunks: [], played: [], made: 0, work: 0, f0: null, done: 0, min: 0, end: false }; d.open = { do: 'open', id: d.id, song: plain, from, rate, want, rank }; decks.set(d.id, d); post(d.open); return d; }
 function drop(d) { if (!d) return; decks.delete(d.id); post({ do: 'drop', id: d.id }); }
 const wants = (d, want, rank) => { want = Math.max(d.want, Math.ceil(want)); if (d.end || (want < d.want + 2 && rank === d.rank)) return; d.want = want; d.rank = rank; d.open.want = want; d.open.rank = rank; post({ do: 'want', id: d.id, want, rank }); };
@@ -2354,49 +2393,65 @@ function hush(d, t, secs) { if (!d?.out) return; const g = d.out.gain; g.cancelS
 function change() {
   const p = pending; if (!p || !ctx) return; const d = p.deck; let t = time() + .05, to = d.from;
   if (p.sync && cur && cur.f0 !== null) { const where = t => { const b = at(cur, t) * cur.song.bpm / 60; return R.place(cur.info, d.info, Math.max(0, b)) * 60 / d.song.bpm; }; to = where(t); if (to < d.from) { t += d.from - to; to = where(t); } if (to >= secsOf(d.song)) { to = d.from; } }
-  if (d.made - (to - d.from) < Math.min(3, Math.max(p.sync ? .5 : .35, (local ? 9 : 3) * d.work / (d.made || 1))) && !d.end) { if (to - d.from > 12) { drop(d); p.deck = deck(d.opt, { song: d.song, from: to + 2, rank: 0, want: 5 }); p.deck.fresh = d.fresh; } else wants(d, to - d.from + 5, 0); return; }
-  d.f0 = frames(t) - frames(to - d.from); d.min = frames(t); d.sync = p.sync; const g = output(d).gain; g.setValueAtTime(cur ? 0 : 1, 0); if (cur) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + (p.sync ? .07 : .03)); } hush(cur, t, p.sync ? .07 : .16); pending = null; cur = d; stats.swaps++; flush(d); if (next) unplan(next); show(d); say('');
+  if (d.made - (to - d.from) < Math.min(3, Math.max(p.sync ? .5 : .35, (local ? 9 : 3) * d.work / (d.made || 1))) && !d.end) { if (to - d.from > 12) { drop(d); p.deck = deck(d.opt, { song: d.song, from: to + 2, rank: 0, want: 5 }); p.deck.at = d.at; } else wants(d, to - d.from + 5, 0); return; }
+  d.f0 = frames(t) - frames(to - d.from); d.min = frames(t); d.sync = p.sync; const g = output(d).gain; g.setValueAtTime(cur ? 0 : 1, 0); if (cur) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + (p.sync ? .07 : .03)); } hush(cur, t, p.sync ? .07 : .16); pending = null; cur = d; stats.swaps++; flush(d); if (next) unplan(next); show(d); say(''); progress();
 }
 function tick() {
   if (!ctx) return; change(); if (!cur || cur.f0 === null) return; const t = time(), end = cur.f0 / rate + secsOf(cur.song) + AFTER - cur.from;
-  if (next && next.f0 !== null && t >= next.f0 / rate) { const old = cur; cur = next; next = null; setTimeout(() => drop(old), 3000); cur.min = 0; show(cur); return tick(); }
-  wants(cur, at(cur, t) - cur.from + ahead(), 1); if (!next && !pending) { if (left(cur) > 5 || cur.end) next = plan(); } else if (next) { const soon = next.made < 3 && left(cur) > 6; wants(next, soon ? 3 : document.hidden ? 40 : 8, soon ? 0 : 2); if (next.f0 === null && next.made > .5 && end - t < 12) { next.f0 = frames(Math.max(end, t + .05)); flush(next); } }
-  const need = left(cur); if (on && !waiting && !cur.end && need < .3) { waiting = true; stats.waits++; ctx.suspend(); say('This device needs a moment to compute the next bars.'); } else if (waiting && (need > 5 || cur.end || (cur.made + cur.from > secsOf(cur.song)))) { waiting = false; if (on) ctx.resume(); say(''); }
+  if (next && next.f0 !== null && t >= next.f0 / rate) { const old = cur; cur = next; next = null; setTimeout(() => drop(old), 3000); cur.min = 0; show(cur); progress(); return tick(); }
+  wants(cur, at(cur, t) - cur.from + ahead(), 1); if (!next && !pending) { if (left(cur) > 5 || cur.end) next = plan(); } else if (next) { const soon = next.made < 3 && left(cur) > 6; wants(next, soon ? 3 : document.hidden ? 60 : phone ? 20 : 8, soon ? 0 : 2); if (next.f0 === null && next.made > .5 && end - t < (document.hidden ? 45 : 12)) { next.f0 = frames(Math.max(end, t + .05)); flush(next); } }
+  const need = left(cur); if (on && !waiting && !cur.end && need < .3) { waiting = true; stats.waits++; ctx.suspend(); say('This device needs a moment to compute the next bars.'); } else if (waiting && (need > 5 || cur.end || (cur.made + cur.from > secsOf(cur.song)))) { waiting = false; if (on) ctx.resume(); say(''); progress(); }
 }
-setInterval(tick, 150); document.addEventListener('visibilitychange', tick);
+setInterval(tick, 150); document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !waiting && ctx.state !== 'running') ctx.resume(); tick(); });
 
 // ---- which song comes next
-let mix = store.get('mix', ALL).filter(g => ALL.includes(g)), repeat = false, carry = false, trail = [], where = -1; if (!mix.length) mix = [...ALL];
+// station: { seed, mix: genres, keep: what is changed in all of its songs, or null }. It is never altered, only replaced. trail: the songs heard and planned, { o: options, n: number in the station st, or null }
+let station = null, repeat = false, trail = [], where = -1;
 const fresh = () => Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
-function invent() { const last = trail.at(-1)?.genre, can = mix.length > 1 ? mix.filter(g => g !== last) : mix, { seed, genre, lead, chords, bass, ...mine } = carry && cur ? cur.opt : {}; return { ...mine, genre: can[Math.random() * can.length | 0], seed: fresh() }; }
-function plan() { if (repeat && cur) { const d = deck(cur.opt, { song: cur.song }); d.at = where; return d; } if (!trail[where + 1]) trail.push(invent()); const d = deck(trail[where + 1]); d.at = where + 1; return d; }
-function replan() { trail = trail.slice(0, where + 1); if (next) { drop(next); unplan(next); next = null; } tick(); }
-function begin(d, sync = false) { if (pending) drop(pending.deck); pending = { deck: d, sync }; if (!ctx || !on) { if (!ctx) { drop(cur); cur = null; first = d; pending = null; show(d); return; } } wants(d, 8, 0); if (!d.made) say(sync ? 'Composing it again' : 'Tuning in'); change(); }
-function goto(i) { if (i < 0) return; const o = trail[i]; if (!o) return; const d = next && next.at === i ? next : deck(o, { rank: 0 }); if (d === next) { unplan(next); next = null; } else if (next) { drop(next); unplan(next); next = null; } d.at = i; begin(d); }
-const skip = () => { if (repeat) { repeat = false; toggles(); if (next) { drop(next); unplan(next); next = null; } } if (!trail[where + 1]) trail.push(invent()); goto(where + 1); }, back = () => { if (cur && cur.f0 !== null && at(cur) > 5 || where <= 0) seek(0); else goto(where - 1); };
+const item = ({ n, genre, seed }) => ({ o: { ...station.keep, genre, seed }, n, st: station }), heardTo = (end = trail.length) => trail.slice(0, end).findLast(x => x.n && x.st.seed === station.seed)?.n ?? 0, invent = () => item(R.along(station.seed, heardTo() + 1, 1, station.mix));
+const opening = ({ n, ...s }) => { station = s; return item(n ? R.track(s.seed, n) : R.along(s.seed, 1, 1, s.mix)); }, changed = x => !x.n || R.encode(x.o) !== R.encode({ ...x.st.keep, ...(({ genre, seed }) => ({ genre, seed }))(R.track(x.st.seed, x.n)) });
+const stationCode = () => R.encodeStation({ ...station, n: trail[where].n ?? R.along(station.seed, heardTo(where + 1) + 1, 1, station.mix).n }), forget = () => { if (next) { drop(next); unplan(next); next = null; } }, here = () => now()?.at ?? where;
+/** The same station with another filter or other changes: the song that plays stays, the ones after it are picked again. */
+function retune(patch) { station = { ...station, ...patch }; trail = trail.slice(0, here() + 1); for (const i of new Set([where, here()])) if (trail[i]) trail[i] = { ...trail[i], st: station }; if (!repeat) forget(); toggles(); if (shown) label(); tick(); }
+function plan() { if (repeat && cur) { const d = deck(cur.opt, { song: cur.song }); d.at = where; return d; } if (!trail[where + 1]) trail.push(invent()); const d = deck(trail[where + 1].o); d.at = where + 1; return d; }
+function begin(d, sync = false) { if (pending) drop(pending.deck); pending = { deck: d, sync }; if (!ctx || !on) { if (!ctx) { drop(first); first = d; pending = null; show(d); return; } } wants(d, 8, 0); if (!d.made) say(sync ? 'Composing it again' : 'Tuning in'); change(); }
+function goto(i) { if (i < 0) return; const x = trail[i]; if (!x) return; station = x.st; const d = next && next.at === i ? next : deck(x.o, { rank: 0 }); if (d === next) { unplan(next); next = null; } else forget(); d.at = i; begin(d); }
+const skip = () => { if (repeat) { repeat = false; toggles(); forget(); } const i = here() + 1; if (!trail[i]) trail.push(invent()); goto(i); }, back = () => { if (!pending && cur && cur.f0 !== null && at(cur) > 5) return seek(0); let i = here(); if (i <= 0) { const x = trail[0], t = x.n && R.along(x.st.seed, x.n - 1, -1, x.st.mix); if (!t) return seek(0); station = x.st; trail.unshift(item(t)); where++; for (const d of decks.values()) d.at++; i = 1; } goto(i - 1); };
 const now = () => pending?.deck ?? cur ?? first;
 function seek(secs) { const c = now(); if (!c) return; const d = deck(c.opt, { song: c.song, from: secs, rank: 0 }); d.at = c.at; begin(d); }
 /** The same song with something changed, going on from the same bar. */
 function alter(patch) { const c = now(), o = { ...c.opt, ...patch }; for (const k of Object.keys(o)) if (o[k] === undefined || (k === 'mute' && !o[k].length)) delete o[k]; if (patch.genre && patch.genre !== c.opt.genre) for (const k of ['lead', 'chords', 'bass', 'tempo']) if (!(k in patch)) delete o[k];
-  const song = R.compose(o), playing = cur && cur.f0 !== null; let from = 0; if (playing) from = Math.min(secsOf(song), R.place(cur.info, song.info, at(cur, time() + (on ? .3 : 0)) * cur.song.bpm / 60) * 60 / song.bpm); trail[c.at] = o; const d = deck(o, { song, from, rank: 0 }); d.at = c.at; if (repeat && next) { drop(next); unplan(next); next = null; } begin(d, playing); marks(d); }
+  const song = R.compose(o), playing = cur && cur.f0 !== null; let from = 0; if (playing) from = Math.min(secsOf(song), R.place(cur.info, song.info, at(cur, time() + (on ? .3 : 0)) * cur.song.bpm / 60) * 60 / song.bpm); trail[c.at] = { ...trail[c.at], o }; const d = deck(o, { song, from, rank: 0 }); d.at = c.at; if (repeat) forget(); begin(d, playing); marks(d); if (station.keep) retune({ keep: keep(o) }); }
+const keep = ({ seed, genre, lead, chords, bass, ...mine }) => mine;   // instruments belong to a genre
 let first = null;
-async function power() { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; try { ctx = new A({ sampleRate: R.SR, latencyHint: 'playback' }); } catch { ctx = new A(); } master = ctx.createGain(); master.gain.value = (volume / 100) ** 2; master.connect(ctx.destination); if (ctx.sampleRate !== rate) { rate = ctx.sampleRate; const o = first; drop(first); first = deck(o.opt, { song: o.song, from: o.from, rank: 0 }); first.at = o.at; } on = true; await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 700))]); const d = first; first = null; begin(d); }
-  else { on = !on; waiting = false; if (on) await ctx.resume(); else await ctx.suspend(); } controls(); tick(); }
+async function power() { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; try { ctx = new A({ sampleRate: R.SR, latencyHint: 'playback' }); } catch { ctx = new A(); } master = ctx.createGain(); master.gain.value = (volume / 100) ** 2; master.connect(ctx.destination); if (ctx.sampleRate !== rate) { rate = ctx.sampleRate; const o = first; drop(first); first = deck(o.opt, { song: o.song, from: o.from, rank: 0 }); first.at = o.at; } on = true; hum = humming(); hum.play().catch(() => {}); await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 700))]); const d = first; first = null; begin(d); }
+  else { on = !on; waiting = false; if (on) { hum.play().catch(() => {}); await ctx.resume(); } else { hum.pause(); await ctx.suspend(); } } controls(); progress(); tick(); }
 
 // ---- what one sees
 const say = t => { $('msg').textContent = t; };
 function controls() { $('veil').hidden = !!ctx; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('playicon').setAttribute('d', on ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3v18l16-9z'); try { navigator.mediaSession.playbackState = on ? 'playing' : 'paused'; } catch {} }
-function toggles() { $('repeat').setAttribute('aria-pressed', repeat); $('carry').setAttribute('aria-pressed', carry); $('carry').textContent = 'Keep my changes for the next songs: ' + (carry ? 'yes' : 'no'); for (const b of $('air').querySelectorAll('button')) b.setAttribute('aria-pressed', mix.includes(b.dataset.g)); }
+function toggles() { $('repeat').setAttribute('aria-pressed', repeat); $('carry').setAttribute('aria-pressed', !!station.keep); $('carry').textContent = 'Keep my changes for the next songs: ' + (station.keep ? 'yes' : 'no'); for (const b of $('air').querySelectorAll('button')) b.setAttribute('aria-pressed', station.mix.includes(b.dataset.g)); }
 let shown = null, last = {};
 function show(d) {
-  const { info: I, song: s } = d, news = shown?.song !== s; shown = d; if (d.at !== undefined) where = d.at; if (!news) return; last = {}; root.style.setProperty('--g', COLOUR[I.genre]);
+  const { info: I, song: s } = d, news = shown?.song !== s; shown = d; if (d.at !== undefined) where = d.at; if (!news) return; last = {}; if (!pending) station = trail[where].st; toggles(); root.style.setProperty('--g', COLOUR[I.genre]);
   $('title').textContent = I.title; $('sub').textContent = `${I.genreName}${I.feel ? ', ' + (I.feel === 'ballad' ? 'slow' : I.feel) : ''}, in ${I.key}, ${s.bpm} beats a minute`; $('length').textContent = 'of ' + clock(secsOf(s)); $('code').value = R.encode(d.opt); document.title = I.title + ', Numbers station';
-  $('story').replaceChildren(...I.story.map(t => Object.assign(document.createElement('li'), { textContent: t }))); marks(d); motif(I); draw(); try { history.replaceState(null, '', '#' + R.encode(d.opt)); } catch {}
-  try { navigator.mediaSession.metadata = new MediaMetadata({ title: I.title, artist: 'Numbers station', album: I.genreName }); } catch {}
-  const list = store.get('log', []), code = R.encode(d.opt), same = list[0]?.code.split('-').slice(0, 2).join() === code.split('-').slice(0, 2).join(); if (same) list.shift(); if (ctx) { list.unshift({ code, title: I.title, about: `${I.genreName}, ${I.key}, ${s.bpm}`, genre: I.genre }); store.set('log', list.slice(0, 60)); } log(ctx ? list : store.get('log', []));
+  $('story').replaceChildren(...I.story.map(t => Object.assign(document.createElement('li'), { textContent: t }))); marks(d); motif(I); draw(); const code = R.encode(d.opt), st = changed(trail[where]) ? undefined : stationCode(); label();
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: I.title, artist: $('station').textContent, album: I.genreName }); } catch {}
+  const list = store.get('log', []), same = list[0]?.code.split('-').slice(0, 2).join() === code.split('-').slice(0, 2).join(); if (same) list.shift(); if (ctx) { list.unshift({ code, title: I.title, about: `${I.genreName}, ${I.key}, ${s.bpm}`, genre: I.genre, st }); store.set('log', list.slice(0, 60)); } log(ctx ? list : store.get('log', []));
 }
-function log(list) { $('empty').hidden = list.length > 0; $('log').replaceChildren(...list.slice(0, 30).map(x => { const li = document.createElement('li'), b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('b'), s = document.createElement('small'); i.style.background = COLOUR[x.genre] || ''; t.textContent = x.title; s.textContent = `${x.about}. ${x.code}`; b.append(i, t, s); b.onclick = () => { const o = R.decode(x.code); if (o) tuneTo(o); scrollTo({ top: 0, behavior: 'smooth' }); }; li.append(b); return li; })); }
-function tuneTo(o) { o.genre ??= mix[[...o.seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % mix.length]; trail = [...trail.slice(0, where + 1), o]; if (next) { drop(next); unplan(next); next = null; } const d = deck(o, { rank: 0 }); d.at = trail.length - 1; begin(d); }
+function log(list) { $('empty').hidden = list.length > 0; $('log').replaceChildren(...list.slice(0, 30).map(x => { const li = document.createElement('li'), b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('b'), s = document.createElement('small'); i.style.background = COLOUR[x.genre] || ''; t.textContent = x.title; s.textContent = `${x.about}. ${x.st ?? x.code}`; b.append(i, t, s); b.onclick = () => { const o = R.decode(x.st ?? x.code); if (o) tuneTo(o); scrollTo({ top: 0, behavior: 'smooth' }); }; li.append(b); return li; })); }
+/** Plays what a code stands for, a song or a station, after what has been heard so far. */
+function tuneTo(o) { const past = trail.slice(0, here() + 1); let x; if (o.station) x = opening(o.station); else { const { mix } = station; o.genre ??= mix[[...o.seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % mix.length]; x = { o, n: null, st: station }; } trail = [...past, x]; forget(); const d = deck(x.o, { rank: 0 }); d.at = past.length; begin(d); }
+
+/** Which station this is, and its songs around the one that plays. */
+let rows = [], rowsOf = '';
+function label() {
+  const x = trail[where], own = changed(x), code = stationCode(); $('station').textContent = `Station ${station.seed}` + (x.n ? `, song ${x.n}` + (own ? ', changed' : '') : `, next: song ${R.decode(code).station.n}`); $('listname').textContent = 'Playlist of station ' + station.seed; if (document.activeElement !== $('stationcode')) $('stationcode').value = code;
+  try { history.replaceState(null, '', '#' + (own ? R.encode(x.o) : code)); } catch {}
+  const { seed, mix } = station, n = x.n ?? heardTo(where + 1), key = seed + mix; if (key !== rowsOf || (x.n && !rows.some(t => t.n === n))) { rowsOf = key; rows = x.n ? [R.track(seed, n)] : []; for (let i = 0; i < 2; i++) before(); if (!rows.length) rows = [R.along(seed, n + 1, 1, mix)]; } while (rows.filter(t => t.n > n).length < 9) after(); lines();
+}
+const before = () => { const t = R.along(station.seed, (rows[0]?.n ?? heardTo(where + 1) + 1) - 1, -1, station.mix); if (t) rows.unshift(t); return t; }, after = () => rows.push(R.along(station.seed, rows.at(-1).n + 1, 1, station.mix));
+function lines() { const n = trail[where].n; $('earlier').hidden = !R.along(station.seed, rows[0].n - 1, -1, station.mix); $('list').replaceChildren(...rows.map(R.named).map(t => { const li = document.createElement('li'), b = document.createElement('button'), [no, i, name, s] = ['span', 'i', 'b', 'small'].map(e => document.createElement(e)); no.className = 'no'; no.textContent = t.n; i.style.background = COLOUR[t.genre]; name.textContent = t.title; s.textContent = t.genreName; if (t.n === n) { b.setAttribute('aria-current', 'true'); s.textContent += ', tuned in'; } b.append(no, i, name, s); b.onclick = () => { tuneTo({ station: { ...station, n: t.n } }); scrollTo({ top: 0, behavior: 'smooth' }); }; li.append(b); return li; })); }
 
 /** The whole song on the glass of the dial. */
 function draw() {
@@ -2426,22 +2481,30 @@ function marks(d) { const I = d.info, g = R.GENRES[I.genre], S = { ...I.set, gen
 
 // ---- every frame: the needle and what is going on
 const put = (id, t) => { if (last[id] !== t) { last[id] = t; $(id).textContent = t || '\u00a0'; } };
-function frame() { requestAnimationFrame(frame); const d = shown; if (!d) return; const s = d.song, pos = d === cur && d.f0 !== null ? Math.min(Math.max(d.from, at(d) - (ctx.outputLatency || 0)), secsOf(s)) : d.from, b = pos * s.bpm / 60, I = d.info; $('needle').style.transform = `translateX(${b / s.beats * $('dial').clientWidth}px)`; put('clock', clock(pos)); const find = L => { let x = L[0]; for (const y of L) { if (y.t > b + .05) break; x = y; } return x; }, c = find(I.chords), x = find(I.sections); put('chord', c.name); put('section', x.name);
+// How late the loudspeaker is. Never ask Firefox: it waits for its sound process on this thread, now and then forever, and the page freezes
+const behind = /Firefox\//.test(navigator.userAgent) ? () => 0 : () => ctx.outputLatency || 0;
+function frame() { requestAnimationFrame(frame); const d = shown; if (!d) return; const s = d.song, pos = d === cur && d.f0 !== null ? Math.min(Math.max(d.from, at(d) - behind()), secsOf(s)) : d.from, b = pos * s.bpm / 60, I = d.info; $('needle').style.transform = `translateX(${b / s.beats * $('dial').clientWidth}px)`; put('clock', clock(pos)); const find = L => { let x = L[0]; for (const y of L) { if (y.t > b + .05) break; x = y; } return x; }, c = find(I.chords), x = find(I.sections); put('chord', c.name); put('section', x.name);
   const m = I.marks.findLast(m => m.t <= b + .05 && m.t + m.d > b), how = m ? m.how[0].toUpperCase() + m.how.slice(1) : 'Resting'; put('how', how); if (last.on !== !!m) { last.on = !!m; $('motif').classList.toggle('on', !!m); }
   if (last.sec !== x) { last.sec = x; const L = I.chords.filter(c => c.t >= x.t - .1 && c.t < x.t + x.d - .1).slice(0, 16); $('proglab').textContent = 'Chords of this section: ' + x.name.toLowerCase(); $('prog').replaceChildren(...L.map(c => Object.assign(document.createElement('span'), { textContent: c.name }))); last.list = L; last.c = null; }
   if (last.c !== c) { last.c = c; const L = last.list, i = L.findIndex((y, n) => y === c || (y.t <= c.t && (L[n + 1]?.t ?? 1e9) > c.t)), more = I.chords.indexOf(c) - I.chords.indexOf(L[0]); [...$('prog').children].forEach((e, n) => e.classList.toggle('now1', n === (more >= 0 && more < L.length ? more : more % L.length))); } }
 
 // ---- hands on
-for (const g of ALL) { const b = document.createElement('button'); b.className = 'pill'; b.dataset.g = g; b.textContent = R.GENRES[g].name; b.onclick = () => { mix = mix.includes(g) ? mix.filter(x => x !== g) : [...mix, g]; if (!mix.length) { mix = [g]; say('One genre has to stay on the air.'); } store.set('mix', mix); toggles(); if (!repeat) replan(); }; $('air').append(b); }
-$('start').onclick = $('play').onclick = () => power(); $('skip').onclick = () => skip(); $('prev').onclick = () => back(); $('repeat').onclick = () => { repeat = !repeat; toggles(); if (next) { drop(next); unplan(next); next = null; } tick(); }; $('carry').onclick = () => { carry = !carry; toggles(); replan(); };
+for (const g of ALL) { const b = document.createElement('button'); b.className = 'pill'; b.dataset.g = g; b.textContent = R.GENRES[g].name; b.onclick = () => { const mix = ALL.filter(x => (x === g) !== station.mix.includes(x)); if (!mix.length) return say('One genre has to stay on the air.'); store.set('mix', mix); retune({ mix }); }; $('air').append(b); }
+$('start').onclick = $('play').onclick = () => power(); $('skip').onclick = () => skip(); $('prev').onclick = () => back(); $('repeat').onclick = () => { repeat = !repeat; toggles(); forget(); tick(); }; $('carry').onclick = () => retune({ keep: station.keep ? null : keep(now().opt) });
 $('reset').onclick = () => { const c = now(); alter({ ...Object.fromEntries(Object.keys(c.opt).map(k => [k, undefined])), genre: c.opt.genre, seed: c.opt.seed }); }; $('volume').value = volume; $('volume').oninput = e => { volume = +e.target.value; store.set('volume', volume); if (master) master.gain.setTargetAtTime((volume / 100) ** 2, time(), .02); };
 $('tune').onsubmit = e => { e.preventDefault(); const o = R.decode($('code').value); if (!o) return say('Type a genre and a word or number, such as trance-fern.'); tuneTo(o); }; $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('code').value); say('Copied.'); } catch { $('code').select(); say('Press Ctrl+C to copy it.'); } };
+$('tunestation').onsubmit = e => { e.preventDefault(); const t = $('stationcode').value.trim(), o = /^#?station\b/i.test(t) ? R.decode(t) : R.decode(ALL.includes(t.split(/[^a-z0-9]/i)[0].toLowerCase()) ? t : 'station-' + t); if (!o) return say('Type any word, such as rainy.'); $('stationcode').blur(); tuneTo(o); scrollTo({ top: 0, behavior: 'smooth' }); };
+$('copystation').onclick = async () => { const t = stationCode(); try { await navigator.clipboard.writeText(t); say(`Copied ${t}`); } catch { say(`The code is ${t}`); } }; $('newstation').onclick = () => tuneTo({ station: { ...station, seed: fresh() } }); $('tolist').onclick = () => $('playlist').scrollIntoView({ behavior: 'smooth' });
+$('earlier').onclick = () => { for (let i = 0; i < 10; i++) before(); lines(); }; $('more').onclick = () => { for (let i = 0; i < 10; i++) after(); lines(); };
 $('dial').onclick = e => { if (!shown || e.target.closest('button')) return; const r = $('dial').getBoundingClientRect(); seek(Math.max(0, Math.min(.985, (e.clientX - r.left) / r.width)) * secsOf(shown.song)); };
 addEventListener('keydown', e => { if (e.target.closest('input,select,button,textarea') || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === ' ') { e.preventDefault(); power(); } else if (e.key === 'ArrowRight') skip(); else if (e.key === 'ArrowLeft') back(); });
-try { for (const [a, f] of [['play', () => !on && power()], ['pause', () => on && power()], ['nexttrack', skip], ['previoustrack', back]]) navigator.mediaSession.setActionHandler(a, f); } catch {}
+try { for (const [a, f] of [['play', () => !on && power()], ['pause', () => on && power()], ['nexttrack', () => skip()], ['previoustrack', () => back()], ['seekto', e => seek(Math.min(e.seekTime, secsOf(now().song) * .985))]]) navigator.mediaSession.setActionHandler(a, f); } catch {}
 const size = new ResizeObserver(() => draw()); size.observe($('roll')); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => draw()); const theme = new MutationObserver(() => draw()); theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] }); document.fonts?.ready.then(() => draw());
-function boot(was) { const hash = R.decode(decodeURIComponent(location.hash.slice(1))), o = was?.code ? R.decode(was.code) : location.hash.length > 1 && hash?.genre ? hash : null; if (was?.mix) mix = was.mix; repeat = !!was?.repeat; carry = !!was?.carry; trail = [o ?? invent()]; where = 0; toggles(); controls(); first = deck(trail[0], { rank: 0, want: 8, from: was?.pos || 0 }); first.at = 0; show(first); frame(); }
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ code: shown && R.encode(shown.opt), pos: cur && cur.f0 !== null ? at(cur) : 0, mix, repeat, carry })); if (hot?.ready) hot.ready(d => boot(d)); else boot(hot?.data);
-window.__radio = { state: () => ({ on, waiting, local, rate, stats, where, trail: trail.length, cur: cur && { title: cur.info.title, code: R.encode(cur.opt), pos: cur.f0 === null ? null : at(cur), left: left(cur), secs: secsOf(cur.song), made: cur.made }, next: next && { title: next.info.title, made: next.made, planned: next.f0 !== null }, pending: !!pending, decks: decks.size, time: time() }), tap: () => { const a = ctx.createAnalyser(); a.fftSize = 2048; master.connect(a); return a; }, seek, R };
+const inHash = () => { try { const o = R.decode(decodeURIComponent(location.hash.slice(1))); return o?.station || o?.genre ? o : null; } catch { return null; } };
+addEventListener('hashchange', () => { const o = inHash(), x = trail[where]; if (o && ![stationCode(), R.encode(x.o)].includes(o.station ? R.encodeStation(o.station) : R.encode(o))) tuneTo(o); });
+function boot(was) { const o = was?.code ? R.decode(was.code) : inHash(), mix = (was?.mix ?? store.get('mix', ALL)).filter(g => ALL.includes(g)); let x = opening((was?.st && R.decode(was.st)?.station) || o?.station || { seed: fresh(), mix: mix.length ? mix : [...ALL], keep: null }); if (o && !o.station) x = { o, n: was?.n ?? null, st: station };
+  repeat = !!was?.repeat; trail = [x]; where = 0; toggles(); controls(); first = deck(x.o, { rank: 0, want: 8, from: was?.pos || 0 }); first.at = 0; show(first); frame(); }
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ code: shown && R.encode(shown.opt), pos: cur && cur.f0 !== null ? at(cur) : 0, n: trail[where]?.n, st: trail[where] && stationCode(), repeat })); if (hot?.ready) hot.ready(d => boot(d)); else boot(hot?.data);
+window.__radio = { state: () => ({ on, waiting, local, rate, stats, where, trail: trail.length, station: stationCode(), n: trail[where].n, hum: !!hum && !hum.paused, sound: ctx?.state, cur: cur && { title: cur.info.title, code: R.encode(cur.opt), pos: cur.f0 === null ? null : at(cur), left: left(cur), secs: secsOf(cur.song), made: cur.made }, next: next && { title: next.info.title, made: next.made, planned: next.f0 !== null }, pending: !!pending, decks: decks.size, time: time() }), hum: () => hum, tap: () => { const a = ctx.createAnalyser(); a.fftSize = 2048; master.connect(a); return a; }, seek, R };
 }</script>
 </body></html>

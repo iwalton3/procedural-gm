@@ -60,9 +60,11 @@ that everything runs in the browser and people can demo the application off a st
 ## The procedural radio, "Numbers station" (asked and built 2026-12-24)
 Izzie: "A procedural "radio" generator that works off a random seed and generates random music in a few genres: synth pop, dance pop, trance, easy listening, lofi hip-hop, ... potentially others."
 Private artifact https://claude.ai/artifact/XthU8gLNFzcWzcioA43XRR (slug `fa2a07ff-2b7e-49a7-863b-34cba0f0e4e0`), source in `radio/`, built by a subagent, checked, merged and rebuilt with the faster engine.
-Seven genres (two extras: liquid drum and bass, arcade), 2 to 4.5% of real time. Izzie has not judged it yet.
+Seven genres (two extras: liquid drum and bass, arcade), 2 to 4.5% of real time. Izzie: "Oh this is so cool, it genuinely made me smile", "Have always been underwhelmed by procedurally generated music in the past, but this scratches an itch."
+- Asked for next, both built (2026-12-24): background playback on Android (Chrome is enough, Izzie tests it on a phone), and a master seed for a whole playlist with a filter for genres: `station-rainy-easy-lofi-n12`. Izzie saves these codes, so songs must not change: see `radio/README.md`
+- Waiting for Izzie: does it go on with the screen off, for longer than 5 minutes, and do the lock screen's buttons work
 - Codes to start with: `lofi-m2`, `easy-m0`, `trance-m1`. To ask: do the tunes stay in the head, do ten songs in a row differ enough, are the drums too loud in dance pop and trance
-- Weak: trance has two forms and is nearly always 3 minutes; the singer's level is a guess; not tried on a real phone. A rare stall in headless Firefox (2 of 45 runs) did not come back in 12 with the new engine
+- Weak: trance has two forms and is nearly always 3 minutes; the singer's level is a guess; not tried on a real phone. The rare stall in Firefox is explained and gone: `outputLatency` blocked the page. mrepo-web reads it too, in `frontend/components/channel-view.js` (not changed)
 - Run `radio/test/sound.test.js` alone: it starts a worker per instrument, and seven at once brought the machine to a load of 300
 
 ## In progress: a synth-heavy anime pop song (asked 2026-12-24)

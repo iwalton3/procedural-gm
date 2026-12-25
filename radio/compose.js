@@ -56,7 +56,7 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
   const all = voice(secs.flatMap(s => s.list), { n: 4, mid: genre === 'lofi' || genre === 'easy' ? 60 : 61 }); for (const s of secs) s.V = all.filter(c => c.t >= s.at - 1e-6 && c.t < s.at + s.len - 1e-6);
 
   // ---- the players
-  const B = band({ bpm, bar, seed: G('hands').int(1, 1e6), r: G('slips'), swing: swung, grid, steps: bar * 4 }), marks = [], said = new Map(); B.near = (p, k) => nearest(p, k); B.at = t => during(all, t - 1e-3);
+  const B = band({ bpm, bar, seed: G('hands').int(1, 1e6), r: G('slips'), swing: swung, grid, steps: bar * 4 }), marks = [], said = new Map(); B.how = {}; B.near = (p, k) => nearest(p, k); B.at = t => during(all, t - 1e-3);
   const verses = [], lex = SINGERS[singer] && lexicon(G('words'), M.notes); let lines = 0;
   const write = (s, what, V, { bars = s.bars, shift = 0, closed = s.closed, climb, vary } = {}) => {
     const out = [], mid = V.solo && isMinor(mode) ? V.mid - 1 : V.mid, base = nearest(tonic + s.up, mid + .5, V.lo, V.hi), chunk = 8 * bar;
@@ -86,7 +86,7 @@ export function compose({ seed = 'a', genre = 'synthpop', tempo, energy, key, mo
   // ---- time, and what the page wants to know
   const list = all.map(c => ({ t: c.t, d: c.d, name: c.name, notes: c.full })), sections = secs.map(s => ({ t: s.at, d: s.len, role: s.role, name: OWN[genre]?.[s.role] ?? NAME[s.role], n: s.n, bars: s.bars, last: s.last, e: s.e })), ring = g.ring ?? { arcade: 1.3, easy: 2.6, lofi: 3 }[genre] ?? 3.4, tail = genre === 'arcade' ? all.at(-1).t + ring * bpm / 60 : Math.max(beats, all.at(-1).t + ring * bpm / 60), slow = genre === 'easy' ? [[0, 1], [beats - 2.2 * bar, 1], [beats - bar, .8], [tail, .72]] : null;
   const { notes: written, beats: length2 } = B.finish(tail, { slow, words: verses, objects: [...list, ...sections, ...marks] });
-  const fixed = new Set([lead && inst.lead, box && inst.chords, bass && inst.bass].filter(Boolean)), { notes, how, to, family } = cast(written, { genre, G, inst, fixed, bpm, turn }), used = new Set(notes.map(n => n.ch)), fx = rewire(g.fx ? g.fx(secs, inst, G) : { glue: { above: -14, ratio: 1.6 } }, to, used, !!family), heard = x => used.has(x) ? x : to[x] ?? x;
+  const fixed = new Set([lead && inst.lead, box && inst.chords, bass && inst.bass].filter(Boolean)), { notes, how: dealt, to, family } = cast(written, { genre, G, inst, fixed, bpm, turn }), how = Object.fromEntries([...new Set([...Object.keys(B.how), ...Object.keys(dealt)])].map(ch => [ch, { ...B.how[ch], ...dealt[ch] }])), used = new Set(notes.map(n => n.ch)), fx = rewire(g.fx ? g.fx(secs, inst, G) : { glue: { above: -14, ratio: 1.6 } }, to, used, !!family), heard = x => used.has(x) ? x : to[x] ?? x;
   const duck = new Set(fx.duck?.by), off = new Set(mute), kept = off.size ? notes.flatMap(n => !off.has(n.p === 'double' ? 'tune' : n.p) ? [n] : duck.has(`${n.ch}.${n.key}`) ? [{ ...n, vel: 1 }] : []) : notes;
   const mix = balance(kept, raw ? {} : { ...BALANCE.any, ...BALANCE[genre], ...BALANCE[genre + ' ' + feel] });
   const first = said.get(secs.find(s => s.role === (kind === 'c' ? 'c' : 'a'))).N.slice(0, M.notes.length), jumps = first.slice(1).map((n, i) => n.key - first[i].key), when = t => { const s = Math.round(t * 60 / bpm); return `${s / 60 | 0}:${String(s % 60).padStart(2, 0)}`; }, peak = sections.find(s => s.last), stated = marks.filter(m => m.what === 'theme').length;

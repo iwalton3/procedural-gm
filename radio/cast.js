@@ -56,7 +56,7 @@ function slur(notes, ch, bpm) {
 /** What the desk does with an instrument it now does with the one that took its place. */
 export function rewire(fx, to, used, racked) {
   const pairs = [...Object.entries(to), ...(racked ? [['dance', 'rack'], ['drums', 'rack']] : [])], table = t => { if (!t) return t; const o = { ...t }; for (const [a, b] of pairs) if (a in o && !(b in o)) o[b] = o[a]; for (const [a] of Object.entries(to)) if (!used.has(a)) delete o[a]; return o; }, f = { ...fx };
-  for (const k of ['sweep', 'drive', 'wide', 'send', 'waver']) if (f[k]) f[k] = table(f[k]); for (const k of ['echo', 'space', 'reverse']) if (f[k]?.send) f[k] = { ...f[k], send: table(f[k].send) };
+  for (const k of ['sweep', 'drive', 'wide', 'send', 'waver', 'side', 'dry']) if (f[k]) f[k] = table(f[k]); if (f.halls) f.halls = Object.fromEntries(Object.entries(f.halls).map(([k, h]) => [k, { ...h, send: table(h.send) }])); for (const k of ['echo', 'space', 'reverse']) if (f[k]?.send) f[k] = { ...f[k], send: table(f[k].send) };
   if (f.duck) { const more = (L, add) => [...new Set([...L, ...add])]; f.duck = { ...f.duck, on: more(f.duck.on, pairs.filter(([a]) => f.duck.on.includes(a)).map(p => p[1])), by: more(f.duck.by, racked ? f.duck.by.map(x => x.replace(/^(dance|drums)\./, 'rack.')) : []) }; } return f;
 }
 /** What a listener can choose from for a part: what the composer picks from, and who may take over. */

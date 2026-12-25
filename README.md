@@ -63,6 +63,7 @@
     node tools/compare-engine.mjs <older version> <song.js ...>  a change that must not be heard: largest difference and time of whole songs
     node tools/ab.mjs <older version> <song.js> <from> <secs>    a change that should be heard: before and after in one mp3, equally loud
     node tools/profile.mjs <song.js>   where the computing time of a song goes. tools/effort.mjs says how much it is
+    node tools/browsers/engine.mjs, tools/browsers/play.mjs  the built demo in Firefox and Chrome: speed of the engine, and playing with little processor time
     node tools/lyrics.mjs <song.js>    the words with their translation, to proofread
     node tools/credits.mjs             the licences of the borrowed pieces against their source pages
     node tools/voice-only.mjs <song.js> <out.wav> [voice] [settings]  the singer alone, to feed these:

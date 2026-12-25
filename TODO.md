@@ -32,7 +32,11 @@ that everything runs in the browser and people can demo the application off a st
       approved and pushed the same evening. The separate commits: `cleanup-rebase-backup-static-demo` (local). `signed-streams` still points at the old `main` (local, everything in it is in `main`).
       To update it: `node tools/library.mjs` here; in mrepo-web `node tools/build-demo.mjs --library <dist/library> --out <folder> --base /mrepo-web/`; replace the files in a clone of `gh-pages`
       (`git add -A -f`, keep `.nojekyll`), commit, push after asking. GitHub needs about half a minute. `tests/demo/site.js` and `returning-visitor.js` before that.
-- [ ] Try it on a real phone, in the background too: it is online now
+- [x] Izzie on a real phone, 2026-12-24: The Crossing After the Last Train is "brutal on mobile Firefox, but seems to work fine in mobile Chrome. Skipping ahead while locked doesn't work well"
+- [ ] Firefox short of processor time. `tools/browsers/play.mjs`, 35% of one core: Firefox played 14 of 30 s, Chrome 27 of 30; a light song (Coin Laundry) 30 of 30 in Firefox. NOT the cause: the engine
+      (60 s of the song: 12.1 s in Firefox, 12.7 s in Chrome) and repeated requests (one in each). Not found yet why. Helps in any case: fewer notes at once, or a lighter opening
+- [ ] Next while locked: the player loads the next song 30 s before the end (`PRELOAD_LEAD_S`), so an earlier Next computes from nothing, in the background. Idea, for `demo/worker.js` only:
+      when the current song is far enough ahead, compute the first seconds of the next one and keep them
 - [ ] Faults found in mrepo-web while porting it, reported on 2026-12-24 to the session in /working/vdx-web, which puts them to Izzie. After a reload the
       seek bar is dead until play (`player-store.js:499`, `:589` restore a song without its length). In the radio and the search: one song in the queue makes radio fail; an old rolling
       seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path

@@ -11,13 +11,13 @@ const steel = (o, r, f, B, top, T, dull, a, rise) => together([o], () => { for (
 export function ebass(key, vel, take = 0) {
   const f = hz(key), v = vel / 127, r = rng(48000 + key + take * 977), secs = clamp(6 * 2 ** (-(key - 32) / 32), 2.2, 6), l = buf(secs), hit = lerp(.27, .13, v) + .02 * (r() - .5), top = lerp(700, 2700, v ** 1.4);
   steel(l, r, f, 7e-5, 6000, secs * 1.2, lerp(520, 1000, v), (h, fr) => Math.abs(Math.sin(Math.PI * h * hit)) * Math.abs(Math.sin(Math.PI * h * .21) + .55 * Math.sin(Math.PI * h * .1)) / h ** .85 / (1 + (fr / top) ** 2), lerp(.004, .0008, v));
-  const knock = noise(r, .05, .02); biquad(knock, 'bp', lerp(420, 2300, v), .8); mix(l, knock, lerp(.12, .4, v)); biquad(l, 'peak', 110, .8, 2); for (let i = 0; i < l.length; i++) l[i] = Math.tanh(l[i] * 1.3); return { l, r: l.slice(), release: .07 };
+  const knock = noise(r, .05, .02); biquad(knock, 'bp', lerp(420, 2300, v), .8); mix(l, knock, lerp(.12, .4, v)); biquad(l, 'peak', 110, .8, 2); for (let i = 0; i < l.length; i++) l[i] = Math.tanh(l[i] * 1.3); return { l, r: l, release: .07 };
 }
 /** An electric guitar that nobody has distorted yet, through a warm amplifier. */
 export function clean(key, vel, take = 0) {
   const f = hz(key), v = vel / 127, r = rng(49000 + key + take * 977), secs = clamp(6.5 * 2 ** (-(key - 44) / 30), 2, 6), l = buf(secs), hit = .17 + .05 * (r() - .5), top = lerp(1500, 4600, v);
   steel(l, r, f, 5e-5, 8000, secs * 1.25, lerp(1100, 1900, v), (h, fr) => Math.abs(Math.sin(Math.PI * h * hit)) * (Math.abs(Math.sin(Math.PI * h * .24)) + .12) / h ** .8 / (1 + (fr / top) ** 2), .0012);
-  const pick = noise(r, .02, .008); biquad(pick, 'bp', 3000, .7); mix(l, pick, .22 * v); biquad(l, 'peak', 2900, 1, 3.5); biquad(l, 'hp', 90, .6); for (let i = 0; i < l.length; i++) l[i] = Math.tanh(l[i] * 1.5) + .06 * l[i] * l[i]; biquad(l, 'lp', 5200, .7); biquad(l, 'hp', 40, .7); return { l, r: l.slice(), release: .09 };
+  const pick = noise(r, .02, .008); biquad(pick, 'bp', 3000, .7); mix(l, pick, .22 * v); biquad(l, 'peak', 2900, 1, 3.5); biquad(l, 'hp', 90, .6); for (let i = 0; i < l.length; i++) l[i] = Math.tanh(l[i] * 1.5) + .06 * l[i] * l[i]; biquad(l, 'lp', 5200, .7); biquad(l, 'hp', 40, .7); return { l, r: l, release: .09 };
 }
 
 /** Two squares that do not agree, a drum machine's cowbell, tuned by the lower one. */

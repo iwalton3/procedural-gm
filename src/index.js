@@ -76,9 +76,9 @@ export function render(name, key, vel = 100, variant = 0, held = Infinity, how) 
   if (name === 'dance') return dance(key, vel, variant, how);
   if (name === 'hands') return hands(key, vel, variant);
   if (name === 'chops') return chops(key, vel, variant, how);
-  const n = I[name](key, vel, variant, held, how), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1); let pk = 0;
-  for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
-  if (pk > .98) for (const b of [n.l, n.r]) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;
-  if (!n.loop) for (const b of [n.l, n.r]) { const f = Math.min(b.length >> 2, SR * .3 | 0); for (let i = 0; i < f; i++) b[b.length - 1 - i] *= i / f; }
+  const n = I[name](key, vel, variant, held, how), g = dB(BANK[name].level) / (loudness(n.l, n.r) || 1), sides = n.r === n.l ? [n.l] : [n.l, n.r]; let pk = 0;   // a mono sound may give one buffer for both
+  for (const b of sides) for (let i = 0; i < b.length; i++) pk = Math.max(pk, Math.abs(b[i] *= g));
+  if (pk > .98) for (const b of sides) for (let i = 0; i < b.length; i++) b[i] *= .98 / pk;
+  if (!n.loop) for (const b of sides) { const f = Math.min(b.length >> 2, SR * .3 | 0); for (let i = 0; i < f; i++) b[b.length - 1 - i] *= i / f; }
   return n;
 }

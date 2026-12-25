@@ -20,7 +20,7 @@ export function axe(key, vel, take = 0, held = 6, { apart = 3, long = 1, neck = 
   biquad(l, 'peak', tone, 2, 6); biquad(l, 'lp', 5600, .8); biquad(l, 'hp', 55, .7);
   const up = 12 * v * v / 1731 * .25 * SR, o = mute ? l : bent(l, t => -up * (1 - Math.exp(-t / .25)));                 // a string struck hard starts sharp
   if (rise) for (let i = 0; i < o.length; i++) o[i] *= 1 - Math.exp(-((i / SR / rise) ** 2) * 3);
-  return { l: o, r: o.slice(), release: rise ? .25 : .07 };
+  return { l: o, r: o, release: rise ? .25 : .07 };
 }
 
 const tables = new Map();

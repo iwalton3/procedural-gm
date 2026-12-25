@@ -1,7 +1,6 @@
 // The second batch of later genres: house, sovietwave, breakcore, phonk, post rock, shoegaze, witch house. As in genres2.js, what play() returns are sentences for "What it did".
 import { CHOP } from '../src/garage.js';
 import { FOUR, STACK, curve, desk, many, rub, soft } from './desk.js';
-import { shape, strokes } from './guitars.js';
 import { clamp, nearest, pc } from './theory.js';
 import { drone, shape, strokes } from './guitars.js';
 import { ARM, stringOf } from '../src/guitars.js';

@@ -28,13 +28,11 @@ that everything runs in the browser and people can demo the application off a st
 - [x] The demo of mrepo-web, on branch `static-demo` in the worktree `/working/mrepo-web-demo`, NOT pushed. `demo/README.md` there explains it. Its tests:
       `tests/demo/site.js` (needs NODE_PATH=/working/mrepo-web/tests/node_modules) and `tests/demo-backend.test.js`. A copy to open by hand:
       `python3 -m http.server 8766 -d /working/mrepo-web-demo/demo-dist`
-- [ ] **Ready to publish (2026-12-24, evening).** Izzie: "I think we can finalize the main branch for pushing and demo deploy once tests are passing", the demo code goes into `main` too.
-      Branch `main-candidate` in mrepo-web = `origin/main` + 10 commits: the 21 unpushed ones of `main` and all of `static-demo`, folded with `git-regroup`; tree identical to
-      `static-demo`. Backup of the 29 separate commits: `cleanup-rebase-backup-static-demo`; `signed-streams` still points at the old `main`.
-      After Izzie's yes to the clean history and the push: `git branch -f main main-candidate`, `git push origin main`; build with `--base /mrepo-web/`, commit the built files to an orphan branch
-      `gh-pages` in a temporary clone, push it, then `gh api -X POST repos/iwalton3/mrepo-web/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'`, set the repository's homepage, open the site and play a song.
-      Updates later: build, replace the files on `gh-pages`, push. `tests/demo/returning-visitor.js` tells whether earlier visitors get it.
-- [ ] Try it on a phone once it is online (service workers need https or localhost)
+- [x] **The demo is online (2026-12-24): https://iwalton3.github.io/mrepo-web/**, from the branch `gh-pages` of mrepo-web. `main` there is `9cd44ff`: the 21 unpushed commits and the demo as 10,
+      approved and pushed the same evening. The separate commits: `cleanup-rebase-backup-static-demo` (local). `signed-streams` still points at the old `main` (local, everything in it is in `main`).
+      To update it: `node tools/library.mjs` here; in mrepo-web `node tools/build-demo.mjs --library <dist/library> --out <folder> --base /mrepo-web/`; replace the files in a clone of `gh-pages`
+      (`git add -A -f`, keep `.nojekyll`), commit, push after asking. GitHub needs about half a minute. `tests/demo/site.js` and `returning-visitor.js` before that.
+- [ ] Try it on a real phone, in the background too: it is online now
 - [ ] Faults found in mrepo-web while porting it, reported on 2026-12-24 to the session in /working/vdx-web, which puts them to Izzie. After a reload the
       seek bar is dead until play (`player-store.js:499`, `:589` restore a song without its length). In the radio and the search: one song in the queue makes radio fail; an old rolling
       seed leaks into a new radio; the start song is queued again; rolling seed does not keep a radio from a playlist going; `f:` searches the path

@@ -1,7 +1,7 @@
 # Procedural GM
 
 An experiment in how far sound can get with code alone: a General MIDI bank and singing voices, in plain JavaScript.
-README.md has the file map and every command. This file is what those don't tell you.
+docs/DEVELOPING.md has the file map and every command. This file is what those don't tell you.
 
 ## Ground rules
 

@@ -57,12 +57,18 @@ that everything runs in the browser and people can demo the application off a st
 - [ ] The artifact page still has the old 24 instruments and 7 tunes. Show the new six there once Izzie approves them
 - Ideas: ReplayGain values per song, so that the app's own feature evens out radio; a burst for G before back vowels that is heard as G
 
-## Before the repository goes public (it is private, `iwalton3/procedural-gm`; Izzie reviews it first)
-No recordings, soundfonts or keys were ever committed. To decide:
+## The repository is public (Izzie made it so on 2026-12-25)
+No recordings, soundfonts or keys were ever committed. The list from before, for whenever Izzie wants to change something:
 - every commit has Izzie's name and email address, and most end with a link to a private Claude session
 - `TODO.md` and `CLAUDE.md` quote Izzie, name real artists (the section on the anime pop song) and have local paths
 - eight borrowed pieces are CC BY-SA or CC BY: `songs/CREDITS.md`
-- then the radio, the instrument page and the demo can link to the source
+- the website of the radio links to the source. The artifact does not, because that puts Izzie's user name on it: ask first
+
+## The radio as a website and as a media player (asked 2026-12-25)
+Izzie: "let's make a GitHub pages version of this artifact on the repo, to make the tool more accessible. It may also be a good idea to restyle the artifact so it has a more media player like UX with the main track visualization still preserved. Options would go in a separate pane the user can bring up on mobile." Then: "Making it PWA-installable would also be good", "offline support would be really cool", and a README for users that links to it.
+- [x] New layout, website, app, offline, README. The old README is `docs/DEVELOPING.md`
+- To update the website: commit, `tools/pages.sh`, ask, `git push origin gh-pages`, then `node radio/check-site.mjs https://iwalton3.github.io/procedural-gm/`
+- To ask: does the app keep playing with the screen off like the page does, is the sheet the right height on a real phone
 
 ## Batch `b` of the radio: done 2026-12-25, NOT FROZEN, waiting for Izzie's ears
 Izzie, 2026-12-25: "They're interesting, will listen more, but so far it's very interesting. Consider these genres unfrozen for the moment until I listen more." So their notes, levels, effects and the sounds only they use may change until Izzie says otherwise. Their numbers (which song is 1b) stay, and so do the eleven older genres.

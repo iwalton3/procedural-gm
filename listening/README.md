@@ -11,7 +11,7 @@ and copies all answers as text. The answers, quoted, are in `TODO.md`.
 | 3 | hisses only, rebuilt warm voice, three dulcimers, the whole last chorus | new warm voice, dulcimer "C is perfect!", "That's it" |
 | 4 | the creak in low notes | folds that open slowly |
 | gaze | shoegaze guitars: longer strings, a tail made of the chord, a real tremolo arm, all of it, or as before | arm first, long strings close behind, the old one good; all of it "somewhat strange sounding, maybe muffled", tuned "too muffled for foreground guitar, sounds more like a choir" |
-| gaze, round two | the arm, the long strings, or both | waiting for Izzie |
+| gaze, round two | the arm, the long strings, or both | "all sound good": both together stay |
 
 The page is private: https://claude.ai/artifact/5TDwQMCiz6NN7Ksyh71Z4w. A new round replaces it: copy the last folder, change the groups, render, look at it
 in a browser at 1080 and 400 wide, then update the artifact. `*-old.txt` and `clear-heard.txt` are voice settings from before a change, to go back to.

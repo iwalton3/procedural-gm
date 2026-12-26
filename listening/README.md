@@ -10,6 +10,7 @@ and copies all answers as text. The answers, quoted, are in `TODO.md`.
 | 2 | air in the hisses, warm voices, four dulcimers, brass, percussion | open hisses lose, single-oscillator brass, "dance floor" percussion |
 | 3 | hisses only, rebuilt warm voice, three dulcimers, the whole last chorus | new warm voice, dulcimer "C is perfect!", "That's it" |
 | 4 | the creak in low notes | folds that open slowly |
+| gaze | shoegaze guitars: longer strings, a tail made of the chord, a real tremolo arm, all of it, or as before | waiting for Izzie |
 
 The page is private: https://claude.ai/artifact/5TDwQMCiz6NN7Ksyh71Z4w. A new round replaces it: copy the last folder, change the groups, render, look at it
 in a browser at 1080 and 400 wide, then update the artifact. `*-old.txt` and `clear-heard.txt` are voice settings from before a change, to go back to.

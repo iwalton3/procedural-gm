@@ -82,8 +82,16 @@ Order they asked for: 1. the app remembers station, song and place. 2. Instrumen
   - d. the tremolo arm as a function of the time since the stroke (`n.arm`): down only, home again, every string by another amount
   - e. the break: `how.dance.room` (less of the room that is baked into the samples) and a short envelope after the squash
   - f. the 808 gets dealt settings: knock, slide, dirt
-- [ ] 4. Then subagents in worktrees, each only its own function and entry in `radio/genres3.js` and its row in `cast.js`: sovietwave, breakcore, post rock, shoegaze, witch house (phonk by hand). Numbers in `docs/research/electronic-instruments.md` section 6 and `space-and-guitars.md` sections 1 to 5. Shoegaze guitars: three candidates for a blind page (longer strings, a tuned tail, a better arm), because Izzie is "not sure quite how to describe" it
-- [ ] 5. Calibrate, `tools/prints.py`, sound test, page checks, artifact, then ask to push
+- [x] 4 and 5 done on `casting` (2026-12-25), in the beta artifact (version `1798243230-9fc7`). All tunes are note for note as before (60 of 60 in each of the six genres). NOBODY HAS HEARD IT YET. Listen in station `0`: 2b shoegaze, 3b phonk, 4b breakcore, 5b post rock, 6b witch house, 7b sovietwave
+  - Phonk: bass opens to the sides two bars after a drop, rolls left and right, claps in a plate
+  - Breakcore: snare tail -8 / -19 dB (was -1 / -7), drums in the middle, only 12 to 16 hits a song go into the hall. Ask: too dry now? sharp on earphones?
+  - Post rock: four loud guitars with an amplifier each, wall -5 dB wet (was -13), bells in 25% of the songs, climb of 14 dB (was 11). Ask: wall too loud against the tune? do the bowed leads sing or whine?
+  - Shoegaze: strings that ring, rooms fed by the clean strings, tremolo arm; `fantasy` 87 -> 4% of songs. Ask: are the dives too much? Blind page with five versions, private: https://claude.ai/artifact/5TDwQMCiz6NN7Ksyh71Z4w, made by `listening/gaze/make.mjs <folder with commit 111faea>`
+  - Witch house: chopped chords hang in a 7 s hall; one voice a song: slowed singer 60%, choir as a chopped record 23%, organ 17%. Ask: does the choir work as a record? is the drone too much?
+  - Sovietwave: space leads and string machine instead of violin and bell pad, two sequencers, cold hall, snare in a plate or a gate. Ask: is the gated snare too eighties? are two sequencers too busy?
+  - Next: Izzie's answers. When they like it: merge `casting` into `main`, `tools/pages.sh`, ask to push. The plan as it was:
+- [x] 4. Then subagents in worktrees, each only its own function and entry in `radio/genres3.js` and its row in `cast.js`: sovietwave, breakcore, post rock, shoegaze, witch house (phonk by hand). Numbers in `docs/research/electronic-instruments.md` section 6 and `space-and-guitars.md` sections 1 to 5. Shoegaze guitars: three candidates for a blind page (longer strings, a tuned tail, a better arm), because Izzie is "not sure quite how to describe" it
+- [x] 5. Calibrate, `tools/prints.py`, sound test, page checks, artifact, then ask to push
 
 ## The repository is public (Izzie made it so on 2026-12-25)
 No recordings, soundfonts or keys were ever committed. The list from before, for whenever Izzie wants to change something:

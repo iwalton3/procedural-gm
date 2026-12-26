@@ -3,7 +3,7 @@
 //   longer   strings that ring as long as real ones and two takes a few cents apart, a cloud of guitars under the chords, a guitar that never dies along with the tune, a room of six and a half seconds
 //   tuned    low and high strings in amplifiers of their own, both rooms fed by the clean strings and not by the distortion, keynote and fifth swelling in the room
 //   arm      the tremolo arm goes down after every other beat and home again, each string by another amount, instead of a wobble that never rests; the backwards room is short and in time
-// The older code: git archive 111faea | tar -x -C <folder>
+// The older code: git archive 111faea | tar -x -C <folder>. This script itself belongs to commit ff42e3e: afterwards the guitars were rebuilt from the two that won, see again.mjs
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { compose } from '../../radio/compose.js'; import { arm, sway } from '../../radio/genres3.js'; import { dice } from '../../radio/theory.js'; import { Stream } from '../../src/stream.js'; import { biquad, SR } from '../../src/dsp.js'; import { writeWav } from '../../tools/wav.mjs';
 const SEED = 'gaze136', song = { genre: 'shoegaze', seed: SEED }, folder = process.argv[2]; if (!folder) { console.error('which folder has the older code? See the first lines of this file'); process.exit(1); }
 const old = await import(new URL(`file://${fs.realpathSync(folder)}/radio/compose.js`)), was = await import(new URL(`file://${fs.realpathSync(folder)}/src/stream.js`)), OUT = new URL('./audio/', import.meta.url).pathname; fs.mkdirSync(OUT, { recursive: true });

@@ -5,7 +5,7 @@
 //   sweep: { supersaw: { lp: [[0, 400], [16, 9000]], res: .3 } }                       lp or hp, [beat, Hz], straight on a log scale between the points
 //   drive: { crunch: { by: 28, cab: 1 }, dance: { by: 5 } }                            distortion of everything that instrument plays at once. cab: through a guitar speaker,
 //                                                                                   out: dB after it, since the level before it is what decides how dirty it gets
-//                                                                                   eq: filters after it, as in tone. cab: 2: a loudspeaker with more character, cone: which one
+//                                                                                   eq: filters after it, as in tone. cab: 2: a darker loudspeaker for guitars at the back, cone: which one. In front it sounds muffled
 //                                                                                   mix: .4: only so much of it, beside the clean sound. above: distort only what lies over so many Hz
 //   echo:  { beats: .75, feedback: .4, cut: 3600, send: { lead: -9, voice: -17 } }     from ear to ear
 //   glue:  { above: -20, ratio: 2 }                                                    the compressor, against the level before the song's own volume
@@ -47,7 +47,7 @@ const soft = x => { const a = Math.abs(x); return a + Math.log1p(Math.exp(-2 * a
 /** Distortion without the whistling of folded-back harmonics: each sample is the average of the curve between two inputs, not the curve at one. */
 class Drive {
   constructor({ by = 6, cab = 0, cone = 1, out = 0, eq = [], bias = cab ? .15 : 0, mix = 1, above }) { this.mix = mix; this.over = above && [0, 1].map(() => [new Fixed('hp', above, .54), new Fixed('hp', above, 1.3)]); this.cone = cab === 2 && new Cabinet(cone); this.g = amp(by); this.back = (cab ? .32 : 1 / Math.tanh(this.g * .5) * .5) * amp(out); this.bias = bias; this.x = [bias, bias]; this.pre = [0, 1].map(() => cab ? [new Fixed('hp', 110), new Fixed('peak', 750, .7, 5)] : []);
-    this.post = [0, 1].map(c => this.cone ? [new Fixed('hp', 78), new Fixed('peak', 420, .9, -2), ...eq.map(f => new Fixed(...f))] : cab ? [new Fixed('hp', 85), new Fixed('peak', 2300 + 260 * c, 1.1, 5), new Fixed('peak', 420, .9, -3), new Fixed('lp', 4700 - 350 * c, .8), new Fixed('lp', 5600, .7)] : [new Fixed('hp', 18), ...eq.map(f => new Fixed(...f))]); }
+    this.post = [0, 1].map(c => this.cone ? [new Fixed('hp', 78), new Fixed('peak', 420, .9, -2), ...eq.map(f => new Fixed(...f))] : cab ? [new Fixed('hp', 85), new Fixed('peak', 2300 + 260 * c, 1.1, 5), new Fixed('peak', 420, .9, -3), new Fixed('lp', 4700 - 350 * c, .8), new Fixed('lp', 5600, .7), ...eq.map(f => new Fixed(...f))] : [new Fixed('hp', 18), ...eq.map(f => new Fixed(...f))]); }
   run(chans) { const plain = this.mix < 1 && chans.map(x => x.slice()); if (this.over) chans.forEach((x, c) => { for (const f of this.over[c]) f.run(x); }); chans.forEach((x, c) => { for (const f of this.pre[c]) f.run(x); let a = this.x[c], A = soft(a); const { g, back, bias } = this; for (let i = 0; i < x.length; i++) { const b = x[i] * g + bias, B = soft(b), d = b - a; x[i] = (Math.abs(d) > 1e-4 ? (B - A) / d : Math.tanh((a + b) / 2)) * back; a = b; A = B; } this.x[c] = a; for (const f of this.post[c]) f.run(x); }); if (this.cone) this.cone.run(chans); if (plain) chans.forEach((x, c) => { const p = plain[c], m = this.mix; for (let i = 0; i < x.length; i++) x[i] = p[i] * (1 - m) + x[i] * m; }); }
 }
 class Echo {

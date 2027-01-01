@@ -1,0 +1,322 @@
+[
+[
+"on W Y",
+"g00wet",
+"I saw the wet again.",
+"I saw the yet again.",
+"wet",
+"yet"
+],
+[
+"on W Y",
+"g01wield",
+"I think the wield is here.",
+"I think the yield is here.",
+"wield",
+"yield"
+],
+[
+"on W Y",
+"g02woke",
+"I saw the woke again.",
+"I saw the yolk again.",
+"woke",
+"yolk"
+],
+[
+"on W R",
+"g03wait",
+"I think the wait is here.",
+"I think the rate is here.",
+"wait",
+"rate"
+],
+[
+"on W R",
+"g04west",
+"I saw the west again.",
+"I saw the rest again.",
+"west",
+"rest"
+],
+[
+"on W R",
+"g05wing",
+"Wing was the word.",
+"Ring was the word.",
+"wing",
+"ring"
+],
+[
+"on W R",
+"g06white",
+"It was the white at night.",
+"It was the right at night.",
+"white",
+"right"
+],
+[
+"on W L",
+"g07wait",
+"Wait was the word.",
+"Late was the word.",
+"wait",
+"late"
+],
+[
+"on W L",
+"g08wine",
+"I think the wine is here.",
+"I think the line is here.",
+"wine",
+"line"
+],
+[
+"on W L",
+"g09week",
+"I saw the week again.",
+"I saw the leak again.",
+"week",
+"leak"
+],
+[
+"on W L",
+"g10white",
+"White was the word.",
+"Light was the word.",
+"white",
+"light"
+],
+[
+"on L R",
+"g11light",
+"I think the light is here.",
+"I think the right is here.",
+"light",
+"right"
+],
+[
+"on L R",
+"g12lock",
+"I saw the lock again.",
+"I saw the rock again.",
+"lock",
+"rock"
+],
+[
+"on L R",
+"g13lane",
+"Lane was the word.",
+"Rain was the word.",
+"lane",
+"rain"
+],
+[
+"on L R",
+"g14long",
+"I think the long is here.",
+"I think the wrong is here.",
+"long",
+"wrong"
+],
+[
+"on L Y",
+"g15less",
+"I saw the less again.",
+"I saw the yes again.",
+"less",
+"yes"
+],
+[
+"on L Y",
+"g16lung",
+"Lung was the word.",
+"Young was the word.",
+"lung",
+"young"
+],
+[
+"on R Y",
+"g17rung",
+"I think the rung is here.",
+"I think the young is here.",
+"rung",
+"young"
+],
+[
+"mid L R",
+"g18alive",
+"I saw the alive again.",
+"I saw the arrive again.",
+"alive",
+"arrive"
+],
+[
+"mid L R",
+"g19belly",
+"I think the belly is here.",
+"I think the berry is here.",
+"belly",
+"berry"
+],
+[
+"mid L R",
+"g20pilot",
+"I think the pilot is here.",
+"I think the pirate is here.",
+"pilot",
+"pirate"
+],
+[
+"mid W R",
+"g21away",
+"I saw the away again.",
+"I saw the array again.",
+"away",
+"array"
+],
+[
+"mid W L",
+"g22away",
+"I think the away is here.",
+"I think the allay is here.",
+"away",
+"allay"
+],
+[
+"on K L R",
+"g23clown",
+"I saw the clown again.",
+"I saw the crown again.",
+"clown",
+"crown"
+],
+[
+"on K L R",
+"g24glass",
+"I think the glass is here.",
+"I think the grass is here.",
+"glass",
+"grass"
+],
+[
+"on K L R",
+"g25cloud",
+"Cloud was the word.",
+"Crowd was the word.",
+"cloud",
+"crowd"
+],
+[
+"on K W L",
+"g26sweet",
+"I think the sweet is here.",
+"I think the sleet is here.",
+"sweet",
+"sleet"
+],
+[
+"on K W L",
+"g27swing",
+"I saw the swing again.",
+"I saw the sling again.",
+"swing",
+"sling"
+],
+[
+"L 0",
+"g28whale",
+"I saw the whale again.",
+"I saw the way again.",
+"whale",
+"way"
+],
+[
+"L 0",
+"g29feel",
+"I think the feel is here.",
+"I think the fee is here.",
+"feel",
+"fee"
+],
+[
+"L 0",
+"g30bowl",
+"I saw the bowl again.",
+"I saw the bow again.",
+"bowl",
+"bow"
+],
+[
+"L 0",
+"g31rail",
+"I think the rail is here.",
+"I think the ray is here.",
+"rail",
+"ray"
+],
+[
+"0 W",
+"g32wear",
+"I think the wear is here.",
+"I think the air is here.",
+"wear",
+"air"
+],
+[
+"0 W",
+"g33wage",
+"Wage was the word.",
+"Age was the word.",
+"wage",
+"age"
+],
+[
+"0 Y",
+"g34year",
+"I saw the year again.",
+"I saw the ear again.",
+"year",
+"ear"
+],
+[
+"0 Y",
+"g35yeast",
+"I think the yeast is here.",
+"I think the east is here.",
+"yeast",
+"east"
+],
+[
+"0 L",
+"g36lake",
+"I think the lake is here.",
+"I think the ache is here.",
+"lake",
+"ache"
+],
+[
+"0 L",
+"g37land",
+"I saw the land again.",
+"I saw the and again.",
+"land",
+"and"
+],
+[
+"0 R",
+"g38rage",
+"I think the rage is here.",
+"I think the age is here.",
+"rage",
+"age"
+],
+[
+"0 R",
+"g39rowed",
+"I saw the rowed again.",
+"I saw the ode again.",
+"rowed",
+"ode"
+]
+]

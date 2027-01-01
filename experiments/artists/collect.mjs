@@ -1,0 +1,9 @@
+// node experiments/artists/collect.mjs <out.json> [genres] [artists] [albums] [songs per album] [parts]   composes, renders 25 seconds of each song, and writes its features. identity.mjs reads the file.
+// `none` is the same song numbers without anybody: today's radio, for scale and for chance.
+import { Worker, isMainThread, parentPort } from 'node:worker_threads'; import fs from 'node:fs'; import { compose } from '../../radio/v2/compose.js'; import { ofNotes, ofSound, window } from './features.mjs'; import { PARTS, album, artist, only } from './people.mjs';
+if (!isMainThread) parentPort.on('message', ({ genre, who, n, k, part, sound }) => { const a = artist('maker' + who), song = compose({ genre, seed: `${genre}${who}-${n}-${k}`, ...(part !== 'none' && { who: { taste: only(album(a, n), part) } }) }), w = window(song); parentPort.postMessage({ genre, who, n, k, part, f: { ...ofNotes(song, w), ...(sound && { sound: ofSound(song, w), kit: ofSound(song, w, ['drums']), lead: ofSound(song, w, ['tune']) }) }, whole: ofNotes(song, [0, song.beats]) }); });
+else {
+  const [out, genres = 'synthpop', people = 12, albums = 3, songs = 2, parts = ['none', ...PARTS].join()] = process.argv.slice(2), jobs = [], got = [], t0 = Date.now(); for (const part of parts.split(',')) for (const genre of genres.split(',')) for (let who = 0; who < +people; who++) for (let n = 1; n <= +albums; n++) for (let k = 0; k < +songs; k++) jobs.push({ genre, who, n, k, part, sound: !process.env.NOTES }); const total = jobs.length;
+  await Promise.all([0, 1, 2, 3].map(() => new Promise((done, no) => { const w = new Worker(new URL(import.meta.url)), go = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } }; w.on('message', r => { got.push(r); go(); }); w.on('error', no); go(); })));
+  fs.writeFileSync(out, JSON.stringify(got)); console.log(total, 'songs in', ((Date.now() - t0) / 1000).toFixed(0), 's');
+}

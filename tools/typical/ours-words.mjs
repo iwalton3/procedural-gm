@@ -1,0 +1,7 @@
+// node tools/typical/ours-words.mjs <dir> [now,styled,typical]   K, T, CH, SH and S before front vowels, each between two vowels, sung by both voices as today and in the styles: material for consonants.py, because songs have too few of them.
+import fs from 'node:fs'; import { VOICES } from '../../src/index.js'; import { sing } from '../../src/singer.js'; import { typical, wear, STYLES } from '../../src/styles.js'; import { SR } from '../../src/dsp.js'; import { writeWav } from '../wav.mjs';
+const [dir] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true });
+for (const name of ['clear', 'natural']) for (const how of process.argv[3]?.split(',') ?? ['now', 'styled']) for (let who = 1; who <= 10; who++) {
+  const base = { ...VOICES[name], seed: who * 13, size: VOICES[name].size * (1 + ((who * 7) % 5 - 2) * .012) }, v = how === 'now' ? base : wear(how === 'typical' ? { ...typical(base), seed: base.seed } : base, Object.keys(STYLES)[who % 6], who, 1), key = (how === 'now' ? 65 : 60) + who % 5, notes = [], marks = []; let t = .6;
+  for (const c of ['K', 'T', 'CH', 'SH', 'S']) for (const w of ['IY', 'IH', 'EY', 'EH']) { notes.push({ ph: 'AH', key, t, d: .4 }, { ph: `${c} ${w}`, key: key + (notes.length % 3), t: t + .4, d: .45 }); marks.push([c, t + .4]); t += 1.25; }
+  const r = sing(notes, v), f = `${dir}/${name}-${how}-${who}`; writeWav(f + '.wav', r.x.map(x => x * .6), r.x.map(x => x * .6)); fs.writeFileSync(f + '.json', JSON.stringify(marks)); }

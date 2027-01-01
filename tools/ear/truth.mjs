@@ -1,0 +1,7 @@
+// node tools/ear/truth.mjs genre,genre songs   what our own songs really are in the 80 seconds that ours.py keeps: the answers against which hear.py is tested
+import { compose } from '../../radio/compose.js'; const [genres, n = 12] = process.argv.slice(2), out = {};
+for (const genre of genres.split(',')) for (let i = 0; i < +n; i++) { const s = compose({ genre, seed: 'ear' + i }), b = 60 / s.bpm, long = +(process.argv[4] ?? 0) || s.beats * b, a = Math.max(0, long / 2 - 40), z = Math.min(a + 80, long), N = s.notes.filter(q => q.t * b >= a && q.t * b < z && q.vel > 25), drums = N.filter(q => /drum|dance|kit|rack|break/i.test(q.ch));
+  const off = (D, u) => { const v = D.map(q => (q.t / u) % 1).filter(p => p > .4 && p < .74).sort((x, y) => x - y); return v.length > 12 ? +(v[v.length >> 1] * 100).toFixed(1) : null; }, times = [...new Set(N.map(q => Math.round(q.t * b * 25)))];
+  const C = s.info.chords.filter(c => (c.t + c.d) * b > a && c.t * b < z), tri = c => [...c.notes].slice(0, 3).join(), changes = C.filter((c, k) => k && tri(c) !== tri(C[k - 1])).length;
+  out[`${genre}/ear${i}`] = { bpm: s.bpm, swing16: off(drums.length > 30 ? drums : N, .5), swing8: off(drums.length > 30 ? drums : N, 1), hits: +(times.length / (z - a)).toFixed(2), chords: +(changes / (z - a) * 10).toFixed(2), beats: +(C.reduce((q, c) => q + c.d, 0) / C.length).toFixed(2), key: s.info.key }; }
+console.log(JSON.stringify(out));

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Read by nobody</title>
+<meta name="description" content="Type any English text and hear it read aloud by one of four voices that nobody has. Computed in your browser, with no recordings.">
+<!--SITE HEAD-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110e);--ink:light-dark(#1f1308,#f7ede3);--dim:light-dark(#6d5a49,#b7a493);--line:light-dark(#dccfc3,#3d322a);--lcd:#ff9c33;--lk:#2b1300;--hot:#c4161c}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.4vw,44px) max(4vw,16px)}.in{max-width:900px;margin:auto}.lcd{background:var(--lcd);color:var(--lk)}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.04;font-weight:700;font-stretch:115%;margin:0 0 8px}h2{font-size:24px;line-height:1.2;font-stretch:110%;margin:30px 0 8px}p{margin:0 0 14px;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;min-height:46px;cursor:pointer;border:0;background:none;touch-action:manipulation}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#said{font-size:clamp(23px,4vw,40px);line-height:1.22;font-weight:600;margin:20px 0 0;max-width:none;min-height:2.5em}#said span{opacity:.6}#said .now,#said .past{opacity:1}#said .now{color:#8d0a0f}
+textarea{width:100%;font:inherit;font-size:18px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px 14px;resize:vertical;display:block}label.t{font-weight:600;display:block;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:14px}#sayers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,46%),1fr));gap:8px;margin-top:14px}
+#sayers button{text-align:left;padding:9px 14px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);line-height:1.25}#sayers b{display:block;font-weight:600}#sayers small{font-size:14px;color:var(--dim)}#sayers [aria-pressed=true]{background:var(--ink);color:var(--bg)}#sayers [aria-pressed=true] small{color:inherit;opacity:.8}
+#talk{background:var(--hot);color:#fff;font-weight:600;border-radius:4px;padding:0 30px;min-width:130px}.ex button{text-decoration:underline;text-underline-offset:3px;padding:0 2px}
+.row label{display:flex;align-items:center;gap:10px;min-height:44px}input[type=range]{accent-color:var(--hot);width:130px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+</style></head><body>
+<div class="band lcd"><div class="in"><h1>Read by nobody</h1><p>Type something, and somebody who does not exist reads it to you. No two readings are the same.</p><p id="said" lang="en" aria-hidden="true"></p></div></div>
+<div class="band"><div class="in">
+<label class="t" for="say">What to read</label><textarea id="say" rows="4" maxlength="3000">Good evening. I have never been recorded, because there was nobody to record. Would you like to hear a secret? I have not decided yet how to say it.</textarea>
+<div id="sayers" role="group" aria-label="Who reads"></div>
+<div class="row"><button id="talk">Read it</button><span id="msg" role="status"></span></div>
+<div class="row"><label for="pace">Speed <input type="range" id="pace" min="60" max="150" value="100"></label><label for="pitch">Pitch <input type="range" id="pitch" min="-7" max="7" value="0"></label><label for="tune">Melody <input type="range" id="tune" min="0" max="180" value="100"></label><label for="hush"><input type="checkbox" id="hush"> Whisper</label></div>
+<div class="row ex"><span>Or try:</span><button data-ex="0">A letter</button><button data-ex="1">The weather</button><button data-ex="2">A bedtime story</button></div>
+<h2>How it works</h2>
+<p><b>The voice is formulas.</b> Every opening of the vocal folds is worked out one by one, and shaped by a throat and a mouth that are always on their way to the next sound. There are no recordings in this page.</p>
+<p><b>The reading is rules</b>, about a hundred of them, most with a single number. They say how long a sound lasts, where the voice rises and falls, how loud it is and where it pauses. A question with "who" starts high and falls at the end; one you can answer with yes or no dips on its last important word and climbs from there. Most of these rules were read off a small neural network, which had learned them from people that a speech model had made up. The rest were mended by ear. Nobody reads a sentence the same way twice, so there are dice in it too: every time you get another reading.</p>
+<p><b>No neural network is left in this page.</b> Until New Year’s Day 2027 a small one moved the mouth of Bright, Soft and Deep. Then formulas won the blind test.</p>
+<p>It all runs in your browser: what you type stays here, and it works without a network once the page is open. It knows English only. Common words come from a dictionary, all others from spelling rules, so a rare name may come out wrong.</p>
+<!--SITE FOOT-->
+</div></div>
+<script type="text/plain" id="synth">/*SYNTH*/</script>
+<script>{
+const $ = i => document.getElementById(i), VOICES = /*VOICES*/, WHO = { warm: ['Warm', 'a woman, close to you', 56, { kind: 1 }], bright: ['Bright', 'a woman with a high voice', 62, { kind: 2 }], soft: ['Soft', 'a woman who speaks softly', 56, { kind: 1 }], deep: ['Deep', 'a man', 45, { kind: 0 }] };
+const TEXTS = ['Dear neighbour, thank you for the soup. The pot is outside your door. I washed it twice, and I still smell the thyme. If you ever feel like making too much again, please do.',
+  'And now the weather. Fog in the valleys until noon, then sunshine, mostly. Tonight it may rain in the west. Will it snow? Not before Friday. Take a scarf anyway.',
+  'Once there was a lighthouse that was afraid of the dark. Every evening it turned on its lamp, looked all the way around, and thought: so far, so good. The ships never knew. They only saw somebody who was always awake.'];
+// ---- readings and phrases are computed in background workers
+const url = URL.createObjectURL(new Blob([$('synth').textContent + '\nonmessage=e=>{const[i,n,k,v,x]=e.data;try{if(n==="made")postMessage([i,recited(null,k,v)]);else{const u=utter(k,v,x);postMessage([i,{l:u.x,at:u.at}],[u.x.buffer])}}catch(x){postMessage([i,null,String(x)])}}'], { type: 'text/javascript' })), wait = {};
+const pool = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) }, () => { const w = new Worker(url); w.busy = 0; w.onmessage = e => { const [i, o, err] = e.data; w.busy--; if (err) console.error(err); wait[i](o); delete wait[i]; }; return w; }); let seq = 0;
+const ask = job => new Promise(ok => { const w = pool.reduce((a, b) => b.busy < a.busy ? b : a), i = seq++; w.busy++; wait[i] = ok; w.postMessage([i, ...job]); });
+let ctx, out, on = null, who = 'warm', times = 4, list = null, text = '', drawn = null;
+function boot() { if (!ctx) { ctx = new AudioContext(); out = ctx.createGain(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .1; out.connect(lim); lim.connect(ctx.destination); } ctx.resume(); }
+function hushed() { const me = on; on = null; if (me) for (const s of me.live) try { s.stop(ctx.currentTime + .03); } catch {} $('talk').textContent = 'Read it'; $('msg').textContent = ''; }
+async function read() {
+  hushed(); boot(); const me = on = { live: [], t0: null }, whisper = $('hush').checked, [, , key, how] = WHO[who]; text = $('say').value; $('talk').textContent = 'Stop'; $('msg').textContent = 'Thinking about it'; drawn = null;
+  const L = await ask(['made', text, { ...how, person: 5, rate: $('pace').value / 100, lively: $('tune').value / 100, seed: ++times }]); if (on !== me) return; if (!L?.length) { hushed(); $('msg').textContent = 'There is nothing to read'; return; }
+  list = L; const jobs = [], next = k => jobs[k] ??= ask(['utter', L[k], VOICES[who], { key: key + +$('pitch').value, whisper, joins: true, taps: true, tip: true, level: true, beside: who === 'warm' || { rims: true } }]); show(L[0]); let gain;
+  for (let k = 0; k < L.length; k++) {
+    for (let j = k; j < Math.min(L.length, k + pool.length + 1); j++) next(j); const u = await next(k); jobs[k] = 0; if (on !== me) return; if (!u) continue;
+    if (gain === undefined) { let e = 0, n = 0; for (const x of u.l) if (Math.abs(x) > 1e-3) { e += x * x; n++; } gain = .13 / Math.sqrt(e / (n || 1) + 1e-9); me.t0 = ctx.currentTime + .1 - L[0].t0; $('msg').textContent = ''; }
+    const b = new AudioBuffer({ length: u.l.length, sampleRate: 44100 }), s = ctx.createBufferSource(), g = ctx.createGain(); b.copyToChannel(u.l, 0); s.buffer = b; g.gain.value = gain; s.connect(g); g.connect(out);
+    const late = ctx.currentTime + .02 - (me.t0 + L[k].t0); if (k && late > 0) me.t0 += late; const at = me.t0 + u.at; s.start(Math.max(at, ctx.currentTime), Math.max(0, ctx.currentTime - at)); me.live.push(s); me.end = me.t0 + L[k].t0 + L[k].secs + .5;
+    while (on === me && ctx.currentTime < me.t0 + L[k].t0 - 12) await new Promise(r => setTimeout(r, 200));
+  }
+  me.done = true;
+}
+/** The words of the phrase that is being read, as they were typed. */
+function show(p) { if (drawn === p || !p.words.length) return; drawn = p; const W = p.words; $('said').replaceChildren(...W.flatMap((w, i) => { if (i && W[i - 1].from === w.from) return []; const s = document.createElement('span'), next = W.find(x => x.from >= w.to)?.from; s.textContent = text.slice(w.from, next ?? w.to + (text.slice(w.to).match(/^[^\s\w]{1,3}/)?.[0].length ?? 0)); s.t0 = w.t0; s.t1 = W.filter(x => x.from === w.from).at(-1).t1; return [s]; })); }
+(function follow() { requestAnimationFrame(follow); if (!on || on.t0 === null) return; const t = ctx.currentTime - on.t0; show(list.findLast(p => p.t0 - .1 <= t) ?? list[0]); for (const s of $('said').children) s.className = s.t0 > t ? '' : t < s.t1 ? 'now' : 'past'; if (on.done && ctx.currentTime > on.end) hushed(); })();
+const faces = () => { $('sayers').innerHTML = Object.entries(WHO).map(([k, [name, what]]) => `<button data-who="${k}" aria-pressed="${k === who}"><b>${name}</b><small>${what}</small></button>`).join(''); }; faces();
+$('talk').onclick = () => on ? hushed() : read(); $('sayers').onclick = e => { const b = e.target.closest('button'); if (!b) return; who = b.dataset.who; faces(); document.querySelector(`[data-who=${who}]`).focus(); if (on) read(); };
+document.querySelector('.ex').onclick = e => { const b = e.target.closest('button'); if (b) { $('say').value = TEXTS[b.dataset.ex]; read(); } }; $('say').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) read(); }; for (const k of ['pace', 'pitch', 'tune', 'hush']) $(k).onchange = () => on && read();
+window.__talk = { read, state: () => ({ on: !!on, t: on?.t0 == null ? null : ctx.currentTime - on.t0, now: document.querySelector('#said .now')?.textContent ?? '', phrases: list?.length ?? 0, who }) };
+}</script></body></html>

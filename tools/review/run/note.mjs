@@ -1,0 +1,3 @@
+// node run/note.mjs <instrument> <midi key> <velocity> <seconds> <out.wav>   one note. Without arguments: all instruments
+import { BANK, render } from '../src/index.js'; import { writeWav } from '../tools/wav.mjs'; const [ch, key, vel = 90, secs = 2, out] = process.argv.slice(2); if (!ch) { for (const [k, b] of Object.entries(BANK)) console.log(k.padEnd(12), b.title, '|', b.engine); process.exit(); }
+const n = render(ch, +key, +vel, 0, +secs); let e = 0; for (const v of n.l) e += v * v; console.log(`${n.l.length} samples at 44100 Hz, rms ${Math.sqrt(e / n.l.length).toFixed(4)}, loop ${n.loop ?? 'none'}, release ${n.release ?? '-'}`); if (out) writeWav(out, n.l, n.r);

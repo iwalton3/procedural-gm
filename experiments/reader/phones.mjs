@@ -1,0 +1,3 @@
+// node experiments/reader/phones.mjs <texts.json> <out.json>   what src/read.js makes of every text: words with their sounds, stress, whether they are small, and the sign after them. The model learns with the same eyes that read for it later
+import fs from 'node:fs'; import { clauses } from '../../src/read.js';
+const [from, to] = process.argv.slice(2); fs.writeFileSync(to, JSON.stringify(JSON.parse(fs.readFileSync(from)).map(t => clauses(t).flatMap(c => c.words.map((w, i) => ({ t: w.text.toLowerCase(), s: w.small ? 1 : 0, y: w.syl.map(s => [s.heavy, ...s.ph]), e: i === c.words.length - 1 ? c.end : '', ...(c.wh && { w: 1 }) }))))));

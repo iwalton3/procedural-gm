@@ -1,0 +1,15 @@
+import { orchestra, strings, shakes, bowed, later } from '../../tools/old-music.mjs';
+export const TITLE = 'Eine kleine Nachtmusik, Allegro', ARTIST = 'Wolfgang Amadeus Mozart', ABOUT = 'The first movement of the Serenade in G, K. 525, for strings. The first part is repeated, the second is not.', BPM = 138, BAR = 4, WET = 1.7;
+export const CREDIT = { composer: 'Wolfgang Amadeus Mozart', by: 'Mike Blackstock', source: 'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2230', licence: 'Public Domain' };
+const G = [7, 9, 11, 0, 2, 4, 6], D = [2, 4, 6, 7, 9, 11, 1], beats = (list, q) => list.map(b => (b - 1) * 4 + q), file = b => b > 110 ? b - 55 : (b - 1) % 55 + 1, turn = { turn: [0, 1, 0], rate: 7 };
+const FIRST = '1 92 5 84 9 < 10.9 94 11 60 14 66 17.9 62 18 86 18.6 60 19 86 19.6 62 20 < 22 96 27 98 28 60 32 56 34 62 35 58 39.4 62 39.5 88 43.3 58 47.4 62 47.5 90 51 62 52.4 < 53.4 92 54 88', AGAIN = later(FIRST, 55, -3);
+const SECOND = '56 94 58 90 60.3 58 64 62 65 66 66 70 67 64 68 60 70 58 70.3 < 72.7 84 73 62 73.1 < 74 86 74.2 > 75.9 58 76 92 80 84 84 < 85.9 94 86 60 89 66 92.9 62 93 86 93.6 60 94 86 94.6 62 95 < 97 96 100 98 101 60 105 56 107 62 108 58 112.4 62 112.5 88 116.3 58 120.4 62 120.5 90 124 62 125.4 < 126.4 90 127 76 129 66 130 < 131 96 136 104';
+const P = orchestra({
+  midi: new URL('./midi/nachtmusik.mid', import.meta.url), bpm: BPM, bar: 4, seed: 525, form: [[0, 220], [0, 220], [220, 548]],
+  fix: T => { for (const i of [1, 2]) { shakes(T[i], beats([51, 52], 3), D, turn); shakes(T[i], beats([124, 125], 3), G, turn); shakes(T[i], [...beats([18, 19, 93, 94], 2.5)], G, { turn: [0, 1], rate: 8 }); }
+    shakes(T[1], beats([6, 8, 81, 83, 109, 110, 111, 112, 117, 118, 119, 120, 61, 62, 63, 64, 68], 0), G, turn); shakes(T[1], beats([36, 37, 38, 39, 44, 45, 46, 47], 0), D, turn); shakes(T[1], beats([65, 66, 67, 69, 70], 0), [2, 4, 5, 7, 9, 10, 11, 0], turn); shakes(T[1], beats([53, 126], 1), G, { turn: [0, 1, 0], rate: 7 }); shakes(T[1], beats([75], 2), G, { rate: 5.5 }); },
+  phrases: '1 5 9 11 15 18 20 22 24 28 31.5 35.375 39.5 43.375 47.5 51 54 56 60.375 62.375 64.375 66.375 68.375 70.375 74 76 80'.split(' ').flatMap(b => +b < 56 ? [+b, +b + 55] : [+b + 55]).concat([84, 86, 90, 93, 95, 97, 99, 101, 104.5, 108.375, 112.5, 116.375, 120.5, 124, 127, 129, 132].map(b => b + 55)).sort((a, b) => a - b), rubato: .012, arc: 4,
+  tempo: '1 136 11 134 20 138 27 ~ 27.9 130 28 132 35 136 55 ~ 55.99 126 56 136 82 ~ 82.9 130 83 132 90 136 110 ~ 110.99 126 111 138 129 ~ 130.9 126 131 137 155 ~ 155.9 128 156 131 163 137 189 ~ 191.9 112', holds: { 55.7: .1, 110.7: .1 },
+  level: FIRST + ' ' + AGAIN + later(SECOND, 55), parts: strings([1, 2, 3, 4, 4], [{ db: 2.4, touch: bowed }, { db: -3.4, touch: bowed }, { db: -3.2, touch: bowed }, { db: -1.2, touch: bowed }, { db: -2.6, up: -12, touch: bowed }]).map(p => ({ ...p, accent: n => { const b = file(n.bar); return [18, 19, 93, 94].includes(b) && n.pos < .02 && n.d > 2 ? 10 : [1, 3, 76, 78].includes(b) && n.pos % 2 < .02 ? 4 : 0; } })), after: 1,
+});
+export const BEATS = P.beats, song = () => structuredClone(P.notes);

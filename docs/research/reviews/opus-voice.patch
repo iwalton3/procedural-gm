@@ -1,0 +1,11 @@
+--- code/src/pulse-voice.js	2026-12-26 18:37:47.694135929 -0500
++++ work-voice/proto/src/pulse-voice.js	2026-12-26 18:45:51.330679784 -0500
+@@ -60,7 +60,7 @@
+ 
+   /** The mouth at sample i: magnitude, and the matching phase of a real resonating tube (via the cepstrum). Steady vowels hit the cache. */
+   const cache = new Map(), lights = new Map(), sung = ring && Float64Array.from(F, f => ring * Math.exp(-(((f - 2800 * size) / (520 * size)) ** 2))); function shape(i) {
+-    const f0 = 440 * 2 ** ((at(P.pitch, i) - 69) / 12), fn = 440 * 2 ** ((at(calm, i) - 69) / 12), nn = Math.round(at(P.nasal, i) * 16) / 16, q = (x, s) => Math.round(x / s) * s, f1 = q(Math.max(at(P.F[0], i) * size, fn * 1.03), 10), f2 = q(at(P.F[1], i) * size, 15), f3 = q(at(P.F[2], i) * size * .985, 25), zf = q(lerp(270, at(P.zero, i), nn) * size, 20), fl = light ? 2 ** (Math.round(Math.log2(fn) * 24) / 24) : 0, id = f1 + '|' + f2 + '|' + f3 + '|' + nn + '|' + zf + '|' + fl;
++    const f0 = 440 * 2 ** ((at(P.pitch, i) - 69) / 12), fn = 440 * 2 ** ((at(calm, i) - 69) / 12), nn = Math.round(at(P.nasal, i) * 16) / 16, q = (x, s) => Math.round(x / s) * s, f1 = q(Math.max(at(P.F[0], i) * size, Math.max(fn * 1.03, Math.min(fn * (globalThis.R1 ?? 1.03), 1050))), 10), f2 = q(at(P.F[1], i) * size, 15), f3 = q(at(P.F[2], i) * size * .985, 25), zf = q(lerp(270, at(P.zero, i), nn) * size, 20), fl = light ? 2 ** (Math.round(Math.log2(fn) * 24) / 24) : 0, id = f1 + '|' + f2 + '|' + f3 + '|' + nn + '|' + zf + '|' + fl;
+     let s = cache.get(id); if (!s) {
+       const mag = new Float64Array(HALF + 1), tube = new Float64Array(HALF + 1), oral = hum && nn ? new Float64Array(HALF + 1) : mag; const [r1, r2, r3, rn, rz, o1, o2, o3] = [curve(f1, lerp(85, 150, nn)), curve(f2, lerp(115, 190, nn)), curve(f3, lerp(160, 230, nn)), curve(270 * size, 110), curve(zf, lerp(110, 280, nn)), curve(f1, 85), curve(f2, 115), curve(f3, 160)];
+       for (let k = 0; k <= HALF; k++) { tube[k] = r1[k] * r2[k] * r3[k] * mouth[k] * rn[k] / rz[k]; mag[k] = tube[k] * source[k] * lift[k]; if (oral !== mag) oral[k] = o1[k] * o2[k] * o3[k] * mouth[k] * source[k] * lift[k]; }

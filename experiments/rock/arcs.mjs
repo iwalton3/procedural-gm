@@ -1,0 +1,13 @@
+// node experiments/rock/arcs.mjs <genre> [songs] [feel or 'old' for version 1]   -> how loudness moves over whole songs, second by second, as experiments/rock/arcs.py measures it in recordings.
+// SAVE=<file> writes the curves for arcs.py to draw.
+import fs from 'node:fs'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { listen } from '../../radio/measure.mjs'; import { compose as old } from '../../radio/compose.js'; import { compose } from '../../radio/v2/compose.js';
+const write = ({ old: v1, ...o }) => v1 ? old(o) : compose(o);
+if (!isMainThread) { const song = write(workerData), m = listen(song, { tone: true }); parentPort.postMessage({ ear: m.ear, peak: m.peak, loud: m.loud, busy: m.busy, secs: m.secs, bands: m.bands, S: song.info.sections.map(s => [s.role, s.t * 60 / song.bpm]), feel: song.info.feel }); }
+else {
+  const [genre, n = 8, feel] = process.argv.slice(2), todo = Array.from({ length: +n }, (_, i) => ({ genre, seed: 'arc' + i, ...(feel === 'old' ? { old: true } : feel && { feel }) })), out = []; let at = 0;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (at < todo.length) { const i = at++; out[i] = await new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: todo[i] }); w.on('message', ok); w.on('error', no); }); } }));
+  const db = x => 10 * Math.log10(x + 1e-12), mean = a => a.reduce((x, y) => x + y, 0) / a.length, q = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, a.length * p | 0)], curves = [];
+  for (const [i, m] of out.entries()) { const L = []; for (let t = 0; t + 10 <= m.ear.length; t += 10) L.push(db(mean(m.ear.slice(t, t + 10)))); const top = q(L, .95), s = L.map((_, t) => mean(L.slice(Math.max(0, t - 2), t + 3)) - top), body = s.slice(3, -6), T = body.length, eight = Array.from({ length: 8 }, (_, a) => q(body.slice(T * a / 8 | 0, T * (a + 1) / 8 | 0), .5)), steps = body.slice(12, -12).map((_, k) => mean(body.slice(k + 16, k + 24)) - mean(body.slice(k, k + 12)));
+    curves.push(s); console.log(`${genre} ${todo[i].seed} ${(m.feel ?? '').padEnd(8)} ${m.secs.toFixed(0)} s  range ${(q(body, .95) - q(body, .08)).toFixed(0).padStart(3)}  jump ${Math.max(...steps).toFixed(0).padStart(3)} fall ${Math.min(...steps).toFixed(0).padStart(4)}  eighths ${eight.map(x => x.toFixed(0).padStart(4)).join('')}  loud ${(20 * Math.log10(m.loud)).toFixed(1)} peak ${m.peak.toFixed(2)}  ${(100 * m.busy / m.secs).toFixed(1)}%  bands ${m.bands.join(' ')}`); }
+  if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, JSON.stringify(curves.map((c, i) => ({ name: todo[i].seed + ' ' + (out[i].feel ?? ''), c, S: out[i].S }))));
+}

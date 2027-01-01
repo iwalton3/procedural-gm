@@ -1,0 +1,4 @@
+// node radio/v2/fingerprint.mjs [> file]   200 artists with their albums, and what 12 stations play, one line each: compare before and after a change that should move nobody. As it must be since 27 December: node radio/v2/fingerprint.mjs | cmp - radio/v2/fingerprint.txt Songs are not composed
+import { createHash } from 'node:crypto'; import { artist } from './artist.js'; import { disc, neighbours, somebody, track } from './catalogue.js'; const print = x => createHash('md5').update(JSON.stringify(x)).digest('hex').slice(0, 12);
+for (let i = 0; i < 200; i++) { const id = 'print' + i, a = artist(id); console.log(id, a.name, print(a), print(somebody(id)), print(a.albums.slice(0, 3).map(x => disc(id, x.n))), i % 10 ? '' : print(neighbours(id))); }
+for (const s of ['0', 'rainy', 'fern', 'm2', 'k7', 'night', 'vox', 'tea', 'blue', 'x9', 'late', 'one']) console.log('station2', s, print(Array.from({ length: 40 }, (_, n) => track(s, n + 1))));

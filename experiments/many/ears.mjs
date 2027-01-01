@@ -1,0 +1,14 @@
+// OLD=<folder> node experiments/many/ears.mjs <part> <of> [songs, 156]   renders songs out of songs.*.jsonl (songs.mjs), spread evenly over the stations as the page opens them, and measures every half second: ears.<part>.jsonl with { code, F: [[dB of seven bands, dB of the side against the middle], ...] }
+// About ten seconds a song: for p in 0 1 2 3 4 5; do OLD=... node experiments/many/ears.mjs $p 6 & done; wait      four to five minutes. What it says about the detectors: agree.mjs
+import fs from 'node:fs'; import path from 'node:path';
+globalThis.SINGERS = globalThis.STYLES = globalThis.TYPICAL = true;
+const { compose } = await import('../../radio/v2/compose.js'), { piece } = await import('../../radio/v2/catalogue.js'), { Stream } = await import('../../src/stream.js'), { FFT, SR } = await import('../../src/dsp.js');
+export const EDGES = [120, 250, 500, 2000, 5000, 10000, 20000];
+const [part = 0, of = 1, many = 156] = process.argv.slice(2).map(Number), OUT = process.env.OLD ?? '.', all = fs.readdirSync(OUT).filter(f => /^songs\.\d+\.jsonl$/.test(f)).flatMap(f => fs.readFileSync(path.join(OUT, f), 'utf8').trim().split('\n').map(l => JSON.parse(l))).filter(x => x.list === 'random').sort((a, b) => a.station < b.station ? -1 : a.station > b.station ? 1 : a.n - b.n), step = all.length / many;
+const N = 4096, HOP = 22050 / 6, fft = new FFT(N), W = Float64Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N)), at = EDGES.map(f => Math.min(N / 2, Math.round(f * N / SR))), file = fs.openSync(path.join(OUT, `ears.${part}.jsonl`), 'w');
+for (let i = part; i < many; i += of) try {
+  const x = all[Math.floor((i + .5) * step)], [, id, d, n] = /^(.*)-(\d+)-(\d+)$/.exec(x.at), s = compose(piece(id, +d, +n).options), st = new Stream(s, { from: 0 }), secs = s.beats * 60 / s.bpm, F = []; let hist = [new Float32Array(N), new Float32Array(N)], P = new Float64Array(7), mid = 0, side = 0, k = 0;
+  for (let t = 0; t < secs * SR; t += HOP) { const o = st.read(HOP); if (!o) break; hist = hist.map((h, c) => { const y = new Float32Array(N); y.set(h.subarray(HOP)); y.set(o[c], N - HOP); return y; }); const [l, r] = hist, re = new Float64Array(N), im = new Float64Array(N); for (let j = 0; j < N; j++) { re[j] = l[j] * W[j]; im[j] = r[j] * W[j]; } for (let j = 0; j < HOP; j++) { const a = o[0][j] + o[1][j], b = o[0][j] - o[1][j]; mid += a * a; side += b * b; }
+    fft.forward(re, im); let b = 0; for (let j = 1; j < N / 2; j++) { while (j >= at[b]) b++; const m = N - j; P[b] += re[j] ** 2 + im[j] ** 2 + re[m] ** 2 + im[m] ** 2; } if (++k % 6 === 0) { F.push([...P].map(p => Math.round(10 * Math.log10(p / 6 + 1e-9))).concat(Math.round(10 * Math.log10((side + 1e-9) / (mid + 1e-9))))); P.fill(0); mid = side = 0; } }
+  fs.writeSync(file, JSON.stringify({ code: x.code, station: x.station, n: x.n, F }) + '\n');
+} catch (e) { console.log(`${all[Math.floor((i + .5) * step)].code} cannot be rendered: ${e.message}`); }

@@ -1,0 +1,20 @@
+// node experiments/mood/pairs.mjs <folder> [levers] [scale]   two blind pairs for the moods of version 2, equally loud, as <pair>-a.wav and -b.wav. Which is which stands in <folder>/key.json and not on the screen. Why: docs/research/mood.md
+//   levers: one song in major. Once with no mood at all, once dark by everything but the scale: slower, lower, duller, more minor chords, one borrowed chord
+//   scale:  a dark song as the radio had it until 2026-12-28, in dorian, and as it has it now, in minor
+import fs from 'node:fs'; import { biquad, SR } from '../../src/dsp.js'; import { Stream } from '../../src/stream.js'; import { Limiter } from '../../radio/finish.js'; import { writeWav } from '../../tools/wav.mjs'; import { piece } from '../../radio/v2/catalogue.js'; import { compose } from '../../radio/v2/compose.js'; import { kindOf } from '../../radio/v2/genres.js'; import { dice } from '../../radio/v2/theory.js'; import { beyond, inMood } from '../../radio/v2/temper.js';
+/** A song of an album in another scale and another mood. more: what everything but the scale does for the mood, as in record.js; 0 is nothing. */
+export function moodier(at, { mode, more, lent }) {
+  const o = piece(...at).options, { lent: _, ...rec } = o.who.record, [lo, hi] = kindOf(o.genre, o.feel).tempo, artist = o.who.taste, plain = { ...artist, taste: { ...artist.taste, chords: { ...artist.taste.chords, minor: 0 } } };
+  return { ...o, voice: undefined, mode, tempo: Math.round((lo + hi) / 2 + (hi - lo) * .225 * more), density: +(.56 + .07 * more).toFixed(2), who: { ...o.who, taste: inMood(plain, more, 0), record: { ...rec, lyrics: undefined, mood: { light: more, near: 0, crisp: 0 }, ...(lent && { lent }) } } };
+}
+const PAIRS = {
+  levers: { at: ['_amateur_pumping_station_choir', 3, 1], secs: 50, ways: { 'no mood': { mode: 'major', more: 0 }, 'dark, and still in major': { mode: 'major', more: beyond(-.7, 'major'), lent: -1 } } },
+  scale: { at: ['_platform_nine_understudies', 1, 6], secs: 50, ways: { 'as it was, dorian': { mode: 'dorian', more: -.51 }, 'as it is now, minor': { mode: 'minor', more: beyond(-.48, 'minor') } } },
+};
+const loud = (l, r) => { const f = [l, r].map(b => biquad(biquad(b.slice(), 'hp', 100, .6), 'peak', 3000, .7, 4)), e = []; for (let i = 0; i + 8820 < l.length; i += 8820) { let q = 0; for (const b of f) for (let j = i; j < i + 8820; j++) q += b[j] ** 2; e.push(q); } e.sort((a, b) => b - a); const n = Math.ceil(e.length / 2); return Math.sqrt(e.slice(0, n).reduce((a, b) => a + b, 0) / n / 17640); };
+if (process.argv[1] === new URL(import.meta.url).pathname) { const [folder, ...only] = process.argv.slice(2), key = {}; fs.mkdirSync(folder, { recursive: true });
+  for (const [name, { at, secs, ways }] of Object.entries(PAIRS)) { if (only.length && !only.includes(name)) continue; const W = dice('order of ' + name).shuffle(Object.entries(ways)), songs = W.map(([, w]) => compose(moodier(at, w)));
+    // from four bars before the second chorus: there both have everything that differs
+    const from = s => { const C = s.info.sections.filter(x => x.role === 'c'), c = C[1] ?? C[0]; return Math.max(0, c.t - 4 * s.info.bar) * 60 / s.bpm; }, P = songs.map(s => new Limiter().run(...new Stream(s, { from: from(s) }).read(Math.round(secs * SR)))), L = P.map(p => loud(...p)); let peak = 0; P.forEach((p, i) => { for (const c of p) for (const v of c) peak = Math.max(peak, Math.abs(v) / L[i]); }); const to = Math.min(.1, .95 / peak);
+    P.forEach((p, i) => writeWav(`${folder}/${name}-${'ab'[i]}.wav`, ...p.map(c => c.map((v, k) => v * to / L[i] * Math.min(1, k / 900, (c.length - k) / (1.2 * SR)))))); key[name] = Object.fromEntries(W.map(([says], i) => ['ab'[i], `${says}: ${songs[i].info.key}, ${songs[i].bpm} beats a minute, chorus ${songs[i].info.chords.filter(c => c.t >= songs[i].info.sections.find(x => x.role === 'c').t).slice(0, 8).map(c => c.name).join(' ')}`])); console.log(`${name}: ${folder}/${name}-a.wav and -b.wav, ${secs} s, ${songs[0].info.genreName}`); }
+  fs.writeFileSync(`${folder}/key.json`, JSON.stringify(key, null, 1) + '\n'); }

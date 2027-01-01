@@ -1,0 +1,47 @@
+# The singing voice: a review from outside
+
+I read `src/pulse-voice.js`, `src/plan.js`, `src/hiss.js` and the radio's `styles.js` first, rendered eleven radio songs alone (six singers) and looked at spectrograms, and only then read your notes. Nothing here was heard by anyone. "Measured" means I ran it in my copy; "seen" means a spectrogram; "literature" is from memory, not looked up today. While skimming `TODO.md` I passed the key lines of the three unanswered pages; nothing below depends on them or says which clip is which.
+
+## What is good
+
+The split between "what to sing" (`plan.js`) and "what it sounds like" (`pulse-voice.js`) is the best decision in here: every experiment I ran was one JSON argument. Stamping one pulse per cycle from a drawn spectrum is fast (24 s of voice in under a second) and does not whistle. `tools/typical/away.py` with `ours-now.mjs` is an excellent instrument: sixteen singers scored against pooled people in about twenty seconds, without a recording. The notes are honest about what failed ("usual is not good", the two machine judges that judge nothing).
+
+Your "looking at voices" list matches what I saw before I read it: blocks, walls at the ends of vowels, a band from 2.7 to 5 kHz in every vowel, drizzle above 5 kHz. So the diagnosis is sound. What I can add is mostly about why three of those are there.
+
+## Three things I measured that I do not think you know
+
+**1. For the bright women, the treble is pinned.** `CLEAR` in `radio/v2/styles.js:24` adds 10 dB at 2.9 kHz and 11 dB at 6.5 kHz (`body`), and in the same line `glare: -10` forbids 2 to 6.5 kHz to hold more than a tenth of a vowel's energy (`pulse-voice.js:99`). The comment says glare "holds back the vowels that have most of it anyway". I counted: in five bright singers the limit is engaged in 48 to 79% of all voiced cycles, by 7 to 12 dB on average; in seven warm ones 7 to 41%, by 2 to 9 dB. So most of the time the boost pushes into the limit, and that band sits at exactly the same share of the sound whatever the vowel, note or effort. That is the "table, then a cliff", and probably much of "a curtain in every vowel".
+
+It has a second consequence. `folds`, `light`, `keep`, `thin`, `closing`, `root`, `hole` and `body` are all applied before the limit (lines 80 and 93 to 97), so while it is engaged it takes back part of whatever they do to the treble. I tried letting the treble fall before the voice stops: at the edge it fell by 2 dB more than now with the limit on, and by 4 dB with it off (one song, nine endings). Any listening answer about such a setting on a bright singer was given with the treble partly held. With `glare: 0` and a `body` of 2 and 4 dB, "1 dB louder makes 2.5-5 kHz gain" goes from 1.30 to 0.72 (people 0.82), and the curtain number from -2.0 to -5.1 (people -10 / -8).
+
+**2. "Everything equally loud" is two settings, and nothing else.** With `evens: 0` and `steady: 0` the share of a phrase within 3 dB of its loudest goes from .65 to .27 (people .34 / .23) and loud third over soft third from 2.6 to 5.8 dB (people 5.7 / 5.8). The voice underneath already has the dynamics of people, exactly. Both levellers were chosen by Izzie's ear, so I would not undo them; I would take that give-away off the list. It measures a studio, and the people it is compared with were not in one.
+
+**3. Breath in the right place needs no new code.** The breath that follows the vowel begins only above `from`, 1800 to 2000 Hz (`pulse-voice.js:76`), and what is audible is `air()`, a fixed noise above 3800 Hz times `size` that knows nothing of the vowel (`hiss.js:20`). With `{"as":{"from":300,"husky":0.15,"veiled":0.0004}}` voice over noise at 1-2 kHz goes from 44 to 34 dB (trained women 36) and noise at 5-7.5 over 1-2 kHz from +1 to -22 dB (people -15 / -10; a little more `veiled` would close that). Earlier breath lost by ear; whether this placement does is open, but the drizzle is a choice of three numbers, not a limit of the engine.
+
+To repeat any of these: four runs of `node tools/typical/ours-now.mjs <folder> 4 <0 to 3> '<json>'` with `ONLY=bright`, then `python3 -I tools/typical/away.py <folder>`. My renders, same file names in each, are in `a scratch folder that is gone (`tell/`)` (`now`, `g0b` without the limit, `e0s0` without levellers, `c1` breath); the glare count is `glare.mjs` there, with the small probe it needs in `pulse-voice.probed.js`. That folder is temporary, so copy what you want to keep. Your `src/` is as it was, and the singer tests pass.
+
+## Things I saw that your notes have no word for
+
+**Everything above 3 kHz is one stencil.** Resonances 4 and up are fixed numbers times `size`, built once per phrase (`pulse-voice.js:71, 75`), as are the notch (`hollow`), `body` and `air()`. In the warm singer I drew, two stripes at about 4.1 and 4.8 kHz run unchanged through every vowel. Your own tube program on the published throat shapes (`node experiments/singing/larynx.mjs`) puts the 4th resonance between 3280 Hz ("uh") and 4170 ("a" of "back") and the 5th between 4280 and 5080, so in a throat they move by a fifth to a quarter of their value from vowel to vowel. A voice whose lower half changes while its upper half stays is, to my eye, a mouth in front of a fixed pipe. I would guess this is part of "speaking tube" and "that one physical robotic mouth". I could not measure it: none of your tools looks for it. The table for a trial already exists in that program's output.
+
+**One movement of a body is five separate tracks here.** When folds open, loudness falls, treble falls first, breath rises and the first resonance widens, together. Here these are `voiced`, the tilt, `puff`, the widths and pitch, each wired by its own setting (`letgo`, `sink`, `tail`, `airy`). At nine vowel endings of one song the treble currently rises 1 to 2 dB against the low partials from 30 to 10 ms before the voice stops, the opposite of a person. `P.thin` already does tilt and breath together (`pulse-voice.js:97, 127`); driving it from the voicing track, a little ahead of it, is a three-line trial (`plan.probed.js` in my folder). Literature: work on synthetic women's voices (Klatt and Klatt 1990, Karlsson 1992) found that fixed source settings were not enough and that the source had to change through the syllable. That fits your finding that single moments pass for a woman, and I think it is Izzie's "missing dimension": no slider can hold it, because it is how the settings move together in time.
+
+**F is nearly as loud as S.** Over eleven renders F sits 14.8 dB under the vowels and S 11.3. In people F and TH are some 10 dB or more weaker than S and SH (literature). `much: { F: 2.3, V: 2.5 }` in `src/styles.js:37` came from the recognizer. A recognizer rewards every consonant being as detectable as possible; a person may hear that as over-pronounced. A guess, and cheap to ask.
+
+## How you are finding out
+
+There is a chain in the notes: thinner folds were "muffled", so 10 dB of treble came back; then E and A glared, so a limit; then important words were "abnormally loud", so two levellers; and now the measurements report a curtain, a flat phrase and colour that does not follow effort. Each step won its test. Together they are fixes on fixes, and the one-change-per-page method cannot see that, because each change is judged with all the earlier ones held. Your notes show the same from the other side: voices "picked as they were four times" sounded muffled beside a mended one. I would test undoing (1) as a group before adding any of the new settings.
+
+The yardstick and the ear aim at different things. The pooled people are dry, mostly amateur, uncompressed. Izzie's ear knows finished records. Where the two disagree about level, brightness or evenness, that is the likely reason, and the ear is right for a radio. Breath placement, notes that stand still, switched endings and M and N do not depend on production; I would trust the numbers there.
+
+`manner()` (`radio/v2/styles.js:40`) now has five branches, each frozen by the test it won. "Bright", "warm" and "idol" read like kinds of singer, but they are two base voices that differ mainly in throat size, plus test history. I would be wary of reading "no one recipe suits every singer" as a fact about singers.
+
+Two small additions to the pages: now and then repeat an old pair with the letters swapped, to learn how stable a pick on a subtle pair is; and carry one fixed old clip on every page, since three days of listening move anyone's standard.
+
+## Am I saying you are working on the wrong thing?
+
+Partly. The static side (throat size, fold tables, who is "usual") has had most of the effort and, by your own results, is not where the gap is. I would stop adding static settings, try the voice without the pinning in (1), and put the next effort into how things move together in time. I would not rebuild the engine or go to speech first.
+
+## Not looked at
+
+The first engine (`low`, `high`), men, Japanese words, harmony and doubled takes, the page and the WebAssembly path, `inflect.js` and `taught.js` beyond reading their call sites, the consonant bench in depth, how words are fitted to tunes, and the three unanswered pages themselves. I read the singer sections of `TODO.md`, `looking-at-voices.md`, the first half of `hearing-voices.md` and the headings of the two earlier reviews; the other notes only by searching them. No recording of a person and nothing under `refs/` was opened.

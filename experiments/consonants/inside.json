@@ -1,0 +1,194 @@
+[
+[
+"N D V",
+"d00wind",
+"The wind is over there.",
+"The win is over there.",
+"wind",
+"win"
+],
+[
+"N D V",
+"d01band",
+"The band is very old.",
+"The ban is very old.",
+"band",
+"ban"
+],
+[
+"N D V",
+"d02land",
+"The land is all I see.",
+"The lan is all I see.",
+"land",
+"lan"
+],
+[
+"and V",
+"d03andi",
+"You and I are here.",
+"You an I are here.",
+"and",
+"an"
+],
+[
+"and C",
+"d04andme",
+"You and me are here.",
+"You an me are here.",
+"and",
+"an"
+],
+[
+"and C",
+"d05andyou",
+"Me and you are here.",
+"Me an you are here.",
+"and",
+"an"
+],
+[
+"N D C",
+"d06wind",
+"The wind was very cold.",
+"The win was very cold.",
+"wind",
+"win"
+],
+[
+"N D C",
+"d07band",
+"The band may play again.",
+"The ban may play again.",
+"band",
+"ban"
+],
+[
+"N D C",
+"d08hand",
+"The hand looks very old.",
+"The han looks very old.",
+"hand",
+"han"
+],
+[
+"D V",
+"d09road",
+"The road is over there.",
+"The row is over there.",
+"road",
+"row"
+],
+[
+"D V",
+"d10loud",
+"The loud umbrella fell.",
+"The lao umbrella fell.",
+"loud",
+"lao"
+],
+[
+"D V",
+"d11side",
+"The side is very cold.",
+"The sigh is very cold.",
+"side",
+"sigh"
+],
+[
+"D W R Y",
+"d12road",
+"The road was very long.",
+"The row was very long.",
+"road",
+"row"
+],
+[
+"D W R Y",
+"d13made",
+"They made Rita stay.",
+"They may Rita stay.",
+"made",
+"may"
+],
+[
+"D W R Y",
+"d14said",
+"We said you can stay.",
+"We say you can stay.",
+"said",
+"say"
+],
+[
+"D quiet",
+"d15id",
+"I'd know the way home.",
+"I know the way home.",
+"i'd",
+"i"
+],
+[
+"D quiet",
+"d16good",
+"The good bread is here.",
+"The goo bread is here.",
+"good",
+"goo"
+],
+[
+"D quiet",
+"d17side",
+"The side may be cold.",
+"The sigh may be cold.",
+"side",
+"sigh"
+],
+[
+"D quiet",
+"d18road",
+"The road looks very long.",
+"The row looks very long.",
+"road",
+"row"
+],
+[
+"D quiet",
+"d19red",
+"The red door is here.",
+"The ray door is here.",
+"red",
+"ray"
+],
+[
+"D in",
+"d20ladder",
+"The ladder is over there.",
+"The latter is over there.",
+"ladder",
+"latter"
+],
+[
+"D in",
+"d21shadow",
+"The shadow is over there.",
+"The shallow is over there.",
+"shadow",
+"shallow"
+],
+[
+"D in",
+"d22window",
+"The window is over there.",
+"The winner is over there.",
+"window",
+"winner"
+],
+[
+"D in",
+"d23nobody",
+"Nobody came along.",
+"Nowhere came along.",
+"nobody",
+"nowhere"
+]
+]

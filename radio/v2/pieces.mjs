@@ -1,0 +1,3 @@
+// node radio/v2/pieces.mjs <genre> [songs] [from]   addresses of songs of version 2 in a genre, each by another artist who lives there, from different albums and places on them
+import { anybody, disc } from './catalogue.js'; import { artist, homeOf } from './artist.js';
+const [genre, n = 12, from = 0] = process.argv.slice(2); let k = 0; for (let i = 0; k < +from + +n; i++) { const id = anybody(genre, 'ear', i); if (homeOf(id) !== genre) continue; const a = 1 + i % artist(id).albums.length, S = disc(id, a).songs.filter(s => s.genre === genre); if (k++ >= +from) console.log(`${id}-${a}-${S[i % S.length].n}`); }

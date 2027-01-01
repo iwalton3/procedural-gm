@@ -1,0 +1,5 @@
+// node experiments/instruments/shaker.mjs <folder>   writes our shakers as wavs for shaker.py: the old one, and the new one (a small, a middle and a large one, forth and back, soft and hard)
+import fs from 'node:fs'; import { render, SR } from '../../src/index.js'; import { shaker } from '../../src/shaker.js'; import { writeWav } from '../../tools/wav.mjs';
+const dir = process.argv[2]; fs.mkdirSync(dir, { recursive: true }); const put = (name, o) => writeWav(`${dir}/${name}.wav`, ...[o.l, o.r].map(x => { const y = new Float32Array(x.length + SR / 5); y.set(x, SR / 10); return y; }));
+for (const vel of [35, 95]) for (const take of [0, 1]) put(`old_${vel}_${take}`, render('hands', 70, vel, take));
+for (const [name, size] of [['small', .1], ['middle', .45], ['large', .9]]) for (const back of [0, 1]) for (const vel of [35, 95]) for (const take of [0, 1]) put(`new_${name}_${back ? 'back' : 'forth'}_${vel}_${take}`, shaker(vel, { size, back, take })), put(`in_${name}_${back ? 'back' : 'forth'}_${vel}_${take}`, shaker(vel, { size, back, take, inside: 1 }));

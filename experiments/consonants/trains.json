@@ -1,0 +1,98 @@
+[
+[
+"on T D",
+"tr1",
+"I saw the train again.",
+"I saw the drain again.",
+"train",
+"drain"
+],
+[
+"on T D",
+"tr2",
+"It was a trunk at night.",
+"It was a drunk at night.",
+"trunk",
+"drunk"
+],
+[
+"on T D",
+"tr3",
+"I think the trip is here.",
+"I think the drip is here.",
+"trip",
+"drip"
+],
+[
+"on T D",
+"tr4",
+"It was a try at night.",
+"It was a dry at night.",
+"try",
+"dry"
+],
+[
+"on T CH",
+"tc1",
+"I saw the train again.",
+"I saw the chain again.",
+"train",
+"chain"
+],
+[
+"on T CH",
+"tc2",
+"I think the trip is here.",
+"I think the chip is here.",
+"trip",
+"chip"
+],
+[
+"on T CH",
+"tc3",
+"It was a trick at night.",
+"It was a chick at night.",
+"trick",
+"chick"
+],
+[
+"on T SH",
+"ts1",
+"I think the tree is here.",
+"I think the she is here.",
+"tree",
+"she"
+],
+[
+"on T SH",
+"ts2",
+"I think the trip is here.",
+"I think the ship is here.",
+"trip",
+"ship"
+],
+[
+"on T SH",
+"ts3",
+"It was a tray at night.",
+"It was a shay at night.",
+"tray",
+"shay"
+],
+[
+"on R 0",
+"t01",
+"It was a tray at night.",
+"It was a tay at night.",
+"tray",
+"tay"
+],
+[
+"on R 0",
+"t02",
+"I think the try is here.",
+"I think the tie is here.",
+"try",
+"tie"
+]
+]

@@ -1,0 +1,21 @@
+"""python3 experiments/singing/judge.py [model] [pairs|who|words]   does a model that can hear (local, Ollama) agree with the answers from the blind listening pages? pairs: 40 pairs in which one clip was clearly preferred, asked in both orders, so that a habit of always naming the first counts nothing. who: single clips that were called a man, a woman, helium and so on. Only our own clips are played to it, on this machine. Right by chance: 50%."""
+import base64, json, pathlib, subprocess, sys, urllib.request, collections
+ROOT = pathlib.Path(__file__).resolve().parents[2]; model = sys.argv[1] if len(sys.argv) > 1 else 'gemma4:e4b'; what = sys.argv[2] if len(sys.argv) > 2 else 'pairs'
+PAIRS = """weight/weight b a|weight/other b a|weight/warm a b|weight/slow b a|weight/clear d c|weight/clear d a|weight/bright a b|women/five a b|one-person/whole b c|one-person/another a b|one-person/warm a b|throats/easy b a|throats/haze a b|throats/long a c|throats/long a b|awake/sleepy c a|awake/soft a b|basement/way c b|endings/endings b a|endings/rested b a|other/other a b|stage/stage a b|missing/ice b a|one-word/chorus b a|one-word/verse b a|one-word/ladies a b|night/neighbours b a|way/way1 a c|way/way1 a b|way/joined b a|way/lost a b|open/moon c a|open/moon c b|open/es a b|open/room b a|one-thing/vowels b a|one-thing/step a b|one-thing/folds b a|found/mirror2 b a|found/mirror2 b c|found/sack b a|found/mast a b""".split('|')
+def sound(p): return base64.b64encode(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(p), '-ac', '1', '-ar', '16000', '-t', '28', '-f', 'wav', '-'], capture_output=True, check=True).stdout).decode()
+def ask(files, text, n=60, seed=1, temp=0.0):
+    m = {'model': model, 'stream': False, 'think': False, 'options': {'temperature': temp, 'seed': seed, 'num_predict': n}, 'messages': [{'role': 'user', 'content': text, 'images': [sound(f) for f in files]}]}; r = json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/chat', json.dumps(m).encode(), {'Content-Type': 'application/json'}), timeout=300).read()); return r['message']['content'].strip()
+clip = lambda g, x: ROOT/'listening'/(g.split('/')[0])/'audio'/f"{g.split('/')[1]}-{x}.mp3"
+if __name__ == '__main__' and what == 'pairs':
+    Q = 'You hear two recordings of the same short song phrase, sung by a computer voice in two versions. Which one sounds more like a real, healthy human singer: the first or the second? Answer with one word: FIRST or SECOND.'
+    good = first = n = both = 0; rows = []
+    for p in PAIRS:
+        g, x, y = p.split(); a, b = clip(g, x), clip(g, y)
+        if not a.exists() or not b.exists(): print('missing', p); continue
+        r = [ask([a, b], Q, 8).upper(), ask([b, a], Q, 8).upper()]; ok = ['FIRST' in r[0], 'SECOND' in r[1]]; good += sum(ok); first += ('FIRST' in r[0])+('FIRST' in r[1]); n += 2; both += all(ok); rows.append((p, sum(ok))); print(p.ljust(26), r, 'agrees' if all(ok) else 'against' if not any(ok) else 'depends on the order', flush=True)
+    print(f'{model}: agrees {good}/{n} = {100*good/n:.0f}%, said FIRST {100*first/n:.0f}% of the time; same answer in both orders and with the listener {both}, against {sum(k == 0 for _, k in rows)}, depends on the order {sum(k == 1 for _, k in rows)}')
+if __name__ == '__main__' and what == 'who':
+    C = [('solo/man', 'man'), ('solo/bright', 'woman'), ('solo/warm', 'woman'), ('solo/soft', 'woman'), ('solo/lively', 'woman'), ('solo/far', 'woman'), ('women/five-a', 'woman'), ('women/five-e', 'man'), ('women/five-b', 'low and strange'), ('one-person/kind-b', 'man'), ('open/moon-c', 'closest to expected'), ('open/moon-b', 'chipmunk'), ('found/mirror2-a', 'androgynous, breath'), ('found/mirror2-b', 'partly feminine'), ('found/mirror2-c', 'stuck in the throat'), ('found/sack-b', 'falsetto at times')]
+    for f, said in C:
+        q = ROOT/'listening'/f.split('/')[0]/'audio'/(f.split('/')[1]+'.mp3')
+        if q.exists(): print(f.ljust(20), said.ljust(22), '|', ask([q], 'This is a singing voice. In a few words: who is singing (woman, man, girl, boy, man in falsetto, robot, cartoon character)? Then: what sounds wrong or unnatural about the voice, if anything?', 70).replace('\n', ' ')[:330], flush=True)

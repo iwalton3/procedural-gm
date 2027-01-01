@@ -1,0 +1,10 @@
+import {P,SR,db,stats,row,BANDS} from './lib.mjs'; const {compose}=await import(P+'radio/compose.js'),{Stream}=await import(P+'src/stream.js'),{FFT}=await import(P+'src/dsp.js');
+{const N=131072,f=new FFT(N),re=new Float64Array(N),im=new Float64Array(N);re[1]=1;f.forward(re,im);let e=0;for(let k=0;k<N;k++)e=Math.max(e,Math.abs(re[k]-Math.cos(2*Math.PI*k/N)));console.log('FFT of 131072: largest error',e.toFixed(3),'(65536 is fine:',(()=>{const N=65536,f=new FFT(N),re=new Float64Array(N),im=new Float64Array(N);re[1]=1;f.forward(re,im);let e=0;for(let k=0;k<N;k++)e=Math.max(e,Math.abs(re[k]-Math.cos(2*Math.PI*k/N)));return e.toExponential(1)})()+')')}
+const run=(genre,seed,ch,mod)=>{const s=compose({genre,seed,length:'short'}),sec=s.info.sections.find(x=>x.last);if(ch)s.notes=s.notes.filter(n=>ch.includes(n.ch));mod?.(s);return new Stream(s,{from:sec.t*60/s.bpm+1}).read(10*SR)};
+const wet=(g,ch,mod)=>['q1','q2','q3'].map(seed=>{const [a]=run(g,seed,ch,mod),[b]=run(g,seed,ch,s=>{mod?.(s);s.wet=1e-6;delete s.fx.space;delete s.fx.reverse;delete s.fx.echo});let d=0,e=0;for(let i=0;i<a.length;i++){d+=(a[i]-b[i])**2;e+=b[i]**2}return db(d/e).toFixed(1)}).join(' ');
+for(const v of [-17,-11,-8,-5])console.log('postrock crunch space send',v,'-> wet re dry',wet('postrock',['crunch'],s=>{s.fx.space.send.crunch=v}));
+for(const v of [-14,-10,-6])console.log('postrock acoustic send',v,wet('postrock',['acoustic'],s=>{s.fx.space.send.acoustic=v}));
+for(const v of [null,-12,-8,-4])console.log('witchhouse supersaw send',v,wet('witchhouse',['supersaw'],s=>{if(v!==null)s.fx.space.send.supersaw=v}));
+row('band to Hz',BANDS.map(b=>String(b[1])));
+for(const w of [1.7,1.2,1,.8]){const L=['q1','q2','q3'].map(seed=>stats(...run('witchhouse',seed,['supersaw','halo','organ','choir'],s=>{s.fx.wide={...s.fx.wide,supersaw:w,halo:Math.min(w,1.4)}})));row('witch pads wide '+w,BANDS.map((_,i)=>L.reduce((a,x)=>a+x[i].corr,0)/3))}
+for(const w of [1.25,1,.8]){const L=['q1','q2','q3'].map(seed=>stats(...run('shoegaze',seed,['crunch'],s=>{s.fx.wide={...s.fx.wide,crunch:w}})));row('gaze crunch wide '+w,BANDS.map((_,i)=>L.reduce((a,x)=>a+x[i].corr,0)/3))}

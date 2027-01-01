@@ -1,0 +1,114 @@
+[
+[
+"N D V",
+"a00wind",
+"The wind is over there.",
+"The win is over there.",
+"wind",
+"win"
+],
+[
+"N D V",
+"a01band",
+"The band is over there.",
+"The ban is over there.",
+"band",
+"ban"
+],
+[
+"N D V",
+"a02mind",
+"My mind is over there.",
+"My mine is over there.",
+"mind",
+"mine"
+],
+[
+"N D C",
+"a03wind",
+"The wind was very late.",
+"The win was very late.",
+"wind",
+"win"
+],
+[
+"N D C",
+"a04band",
+"The band came very late.",
+"The ban came very late.",
+"band",
+"ban"
+],
+[
+"N D C",
+"a05find",
+"They find the little house.",
+"They fine the little house.",
+"find",
+"fine"
+],
+[
+"N D C",
+"a06mind",
+"My mind was very late.",
+"My mine was very late.",
+"mind",
+"mine"
+],
+[
+"N D C",
+"a07bend",
+"They bend the metal bar.",
+"They ben the metal bar.",
+"bend",
+"ben"
+],
+[
+"D V",
+"a08road",
+"The road is over there.",
+"The row is over there.",
+"road",
+"row"
+],
+[
+"D V",
+"a09bed",
+"We made it over there.",
+"We may it over there.",
+"made",
+"may"
+],
+[
+"D C",
+"a10road",
+"The road was very late.",
+"The row was very late.",
+"road",
+"row"
+],
+[
+"D C",
+"a11seed",
+"The seed came very late.",
+"The sea came very late.",
+"seed",
+"sea"
+],
+[
+"D C",
+"a12bread",
+"The good bread is here.",
+"The goo bread is here.",
+"good",
+"goo"
+],
+[
+"D C",
+"a13side",
+"The side may be late.",
+"The sigh may be late.",
+"side",
+"sigh"
+]
+]

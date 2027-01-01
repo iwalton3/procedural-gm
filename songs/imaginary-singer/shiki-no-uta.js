@@ -1,0 +1,1 @@
+export const TITLE = '数式のうた (Song of a Formula)', LANG = 'ja', VOICE = 'idol', VOX = .85, BAND = .55, ABOUT = 'A voice born from a formula sings for the first time.'; export { song, lyrics, harmony, BPM, BEATS } from '../../src/formula.js';

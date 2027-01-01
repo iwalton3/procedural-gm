@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { plan, TUNE_POP } from '../src/plan.js';
+/** How loud the voice is at .1, .5 and .9 of the consonants before a vowel at 1 s, alone or after another vowel. */
+const heard = (ph, tune, after) => { const P = plan([...(after ? [{ ph: after, key: 60, t: .5, d: .4 }] : []), { ph, key: 60, t: 1, d: .5 }], { tune: { ...TUNE_POP, travel: 1, ...tune } }), a = P.segs.filter(s => !s.vow && s.t1 <= 1.001 && s.t0 > .7)[0].t0; return [.1, .5, .9].map(u => P.voiced[Math.round((a + (1 - a) * u) * 1000)]); };
+test('with tune.course TH in "the" is silent after a pause and then opens at once', () => { const x = heard('DH AH', { course: true }), was = heard('DH AH', {}); assert.ok(x[0] < .03 && x[0] < was[0], `begins at ${x[0]}`); assert.ok(x[2] > .6, `ends at ${x[2]}`); });
+test('and without it nothing is different', () => { assert.deepEqual(heard('DH AH', {}), heard('DH AH', { course: undefined })); assert.notDeepEqual(heard('V AH', {}, 'AA'), heard('V AH', { course: true }, 'AA')); });

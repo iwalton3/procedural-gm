@@ -1,0 +1,9 @@
+"""python3 -I experiments/made-up/sharp.py <folder> <start> <space.pt>   how far the peaks and valleys of a mouth stand out, dB, by region: people as measured, the same moments fitted freely with the 32 numbers of the page, the rules as those people. A fit that only looks at the mean miss makes them flat, as a wide peak is never quite wrong."""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]; sys.argv = sys.argv[:4]+["0"]; from beyond import *
+F_ = torch.load(PT.replace(".pt", "-free.pt")); i = F_["i"].to(dev)[::4]; lin = np.arange(150, 9000, 50); wh = np.searchsorted(HZ, lin).clip(1, 119); u_ = T((lin-HZ[wh-1])/(HZ[wh]-HZ[wh-1])); wh = L(wh); G_ = T(np.exp(-((lin[:, None]-lin[None])/700.)**2)); G_ = G_/G_.sum(1, keepdim=True)
+def stand(Y): Y = Y[..., wh-1]*(1-u_)+Y[..., wh]*u_; return Y-Y@G_.T
+bands = [(200, 1200), (1200, 2500), (2500, 4000), (4000, 6000), (6000, 8800)]
+def show(name, Y): r = stand(Y); print(f"{name:28s}", "  ".join(" ".join(f"{float(r[KD_ == k][..., (T(lin) >= a) & (T(lin) < b)].pow(2).mean().sqrt()):4.1f}" for k in range(3)) for a, b in bands), flush=True)
+if __name__ == "__main__":
+    KD_ = kd[i]; print(f"{'':28s}", "  ".join(f"{a}-{b}".ljust(14) for a, b in bands)); print(f"{'man warm high':28s}"); show("people", Yt[i]); show("one moment, free", draw((F_["x0"]+F_["d"]).to(dev)[::4], i)); show("rules as this person", draw(rules(i), i)); x = rules(i); show("  widths x 0.7", draw(torch.cat([x[..., :7], x[..., 7:14]+4*np.log2(.7), x[..., 14:]], -1), i)); show("  widths x 0.5", draw(torch.cat([x[..., :7], x[..., 7:14]+4*np.log2(.5), x[..., 14:]], -1), i))
+    X0m = x.mean((0, 1)); print("widths of the rules, Hz:", *(2**(X0m[7:14]/4)).cpu().numpy().round(0), " free:", *(2**((F_["x0"]+F_["d"])[..., 7:14].mean((0, 1))/4)).numpy().round(0), " mouths.json:", *(2**(T(J["mid"])[:, 7:14].mean(0)/4)).cpu().numpy().round(0))

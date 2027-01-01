@@ -1,0 +1,5 @@
+// node experiments/breath/ours.mjs [instrument,...]   our phrases of one note, today's and with marks, soft and loud, as files for measure.py and shapes.py in out/breath
+import fs from 'node:fs'; import { phrase } from '../../src/index.js'; import { writeWav } from '../../tools/wav.mjs';
+const OUT = new URL('../../out/breath/', import.meta.url).pathname, KEYS = { violin: [55, 64, 72, 79], cello: [43, 50, 57], trumpet: [60, 65, 70, 74], clarinet: [52, 58, 62, 70], flute: [69, 76, 81], oboe: [62, 70, 77], horn: [48, 58, 62] }; fs.mkdirSync(OUT, { recursive: true });
+const WHAT = { short: [.15, ''], long: [2, ''], dot: [.2, '.'], accent: [1.2, '>'], new: [1.2, '-'], from: [2, '<'], to: [2, 'o'] };
+for (const name of process.argv[2]?.split(',') ?? Object.keys(KEYS)) for (const key of KEYS[name]) for (const [v, vel] of [['soft', 50], ['loud', 112]]) for (const [what, [d, m]] of Object.entries(WHAT)) { const n = phrase(name, [{ t: 0, d, key, vel, ...(m && { m }) }], 3); writeWav(`${OUT}${name}_${what}_${key}_${v}.wav`, n.l, n.r); }

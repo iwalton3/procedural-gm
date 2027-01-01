@@ -1,0 +1,43 @@
+// How a song grows. 468 of 477 songs kept something back for the last chorus, always at about 70% of the song (docs/research/reviews/fable-music.md), and not every song should do the same. So a song is asked, by dice that know its genre and its artist:
+//   kept   as it was: one thing waits for the last chorus                          none   nothing waits, the last chorus is one more chorus
+//   open   everything is there at once: the first chorus is played like the last   grow   the players come in one after the other, and nobody waits for the end
+//   leave  the other way round: in the last chorus they leave one after the other, and do not come back
+// Only for artists who are found by name, and not where a kind of song has an order of its own (house that is put together, songs made of one cell). What is said about it is checked in the notes. docs/research/form.md
+import { dice } from './theory.js';
+import { hush } from './artist.js';
+import { isName } from './names.js';
+/** globalThis.RISE, for tests and to compare with: false is how it was, 'open' and so on asks for one of them wherever it can be. */
+const asking = () => globalThis.RISE ?? true;
+const WAYS = { kept: .35, none: .08, open: .17, grow: .26, leave: .14 };
+const GENRE = { trance: { leave: 0, none: .6 }, acid: { leave: .5, open: .5 }, house: { leave: 0, grow: .5 }, dancepop: { leave: .2, open: 1.5 }, hard: { leave: .5 }, arcade: { open: 1.6, leave: .4 }, breakcore: { leave: .5 }, liquid: { leave: .6 }, phonk: { none: 1.4 }, anime: { leave: .3 }, easy: { leave: 1.8, open: 1.2 }, lofi: { leave: 1.4, none: 1.6, open: .6 }, ambient: { leave: 1.5, open: .4 }, shoegaze: { leave: 1.4 }, sovietwave: { leave: 1.5 }, altrock: { none: 1.4 }, jtrance: { leave: 0, open: .7 } }, PULL = [0, .4, 1.1, 1.8];
+/** Who may come late or leave early. The older genres say nothing on the page about their players, so there it can be anybody. The newer ones count strokes and tell what the drums do, and that has to stay true: there only these. */
+const EASY = ['synthpop', 'anime', 'dancepop', 'trance', 'easy', 'liquid', 'arcade'], ALL = ['arp', 'perc', 'pads', 'chords', 'answer', 'drums', 'bass', 'double'], SOME = { acid: ['perc', 'pads', 'answer', 'chords', 'drums', 'bass'], citypop: ['perc', 'pads'], sovietwave: ['perc', 'answer', 'double', 'pads'], shoegaze: ['answer', 'double', 'perc'], phonk: ['pads', 'answer'], breakcore: ['pads', 'answer', 'double'], altrock: ['answer', 'double'], lofi: ['perc', 'answer', 'pads', 'double'], hard: ['perc', 'pads', 'answer'], jtrance: ['arp', 'perc', 'answer', 'double'], house: ['perc', 'answer', 'pads'], 'ambient tides': ['answer', 'pads', 'arp', 'double'] }, OPEN = [...EASY, 'acid', 'lofi', 'ambient tides', 'jtrance'];
+const WHO = { arp: ['the arpeggio', 'comes'], perc: ['the percussion', 'comes'], drums: ['the drums', 'come'], bass: ['the bass', 'comes'], pads: ['the pads', 'come'], chords: ['the chords', 'come'], answer: ['the answers', 'come'], double: ['the second voice', 'comes'] }, NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
+const list = L => L.length < 2 ? L.join('') : `${L.slice(0, -1).join(', ')} and ${L.at(-1)}`;
+
+/** Asked by compose.js once the form is known, or null. free: the band plays as the genre says. rough: the album was recorded in a hurry, so percussion and second voices may stay at home (record.js). */
+export function rising({ id, genre, feel, held, choices, G, form, free, rough }) {
+  const ask = asking(), choruses = form.split(' ').filter(x => x[0] === 'c').length; if (!ask || !isName(id) || !free || !choruses || held === 'none') return null; const D = dice(`rise|${id}`), kind = `${genre} ${feel}`, may = EASY.includes(genre) ? ALL : SOME[kind] ?? SOME[genre] ?? [], can = k => k === 'open' ? choruses > 1 && [genre, kind].some(x => OPEN.includes(x)) : !['grow', 'leave'].includes(k) || may.length > 1, L = Object.entries(WAYS).map(([k, w]) => [k, can(k) ? w * (GENRE[genre]?.[k] ?? 1) : 0]), fav = D.weigh(L), pull = D.pick(PULL), r = G('rise');
+  let way = r.weigh(L.map(([k, w]) => [k, w * Math.exp(k === fav ? pull : 0)])); if (typeof ask === 'string') way = L.find(x => x[0] === ask)?.[1] ? ask : 'kept'; if (way === 'kept') return null;
+  const extra = choices.filter(x => ['octave', 'answer', 'counter', 'perc'].includes(x)), told = []; let all = null;
+  return {
+    get way() { return way; }, held: way === 'open' ? extra.includes(held) ? held : extra.length ? r.pick(extra) : 'none' : 'none',
+    /** Around the players: every chorus is the last one for as long as they write. */
+    before: secs => { if (way === 'open') { all = secs.filter(s => s.role === 'c').map(s => [s, s.last]); for (const [s] of all) s.last = true; } }, after: () => { for (const [s, x] of all ?? []) s.last = x; },
+    /** When everybody has written. */
+    band: ({ B, secs, bar }) => {
+      const N = B.N, inside = (n, s) => n.t >= s.at - .06 && n.t < s.at + s.len - .06, plays = (p, s, least = 3) => N.filter(n => n.p === p && inside(n, s)).length >= least, end = secs.findLast(s => s.role === 'c' && s.last), called = s => s.role === 'a' ? 'verse' : s.role === 'c' ? 'chorus' : s.role === 'l' ? 'build' : 'part in the middle', firm = ['chords', 'pads'], gone = p => rough && ['perc', 'double'].includes(p); if (!end) return;
+      if (way === 'grow') {
+        const S = secs.filter(s => ['a', 'c', 'l', 'b'].includes(s.role) && s.at < end.at), late = []; for (const p of r.shuffle(['arp', 'perc', 'pads', 'chords', 'answer', 'drums', 'bass', 'arp', 'perc'])) { if (!may.includes(p) || late.length > 2 || late.some(x => x.p === p) || gone(p)) continue; if (firm.includes(p) && !firm.some(q => q !== p && !late.some(x => x.p === q) && S.every(s => !plays(p, s) || plays(q, s)))) continue;   // somebody has to say what the chords are
+          const from = S.findIndex(s => plays(p, s)); if (from < 0) continue; const to = S.slice(from + 1).find(s => plays(p, s) && !late.some(x => x.to === s) && s.at - S[from].at >= 7.9 * bar && (!['drums', 'bass'].includes(p) || s.role === 'c' && s.n === 1 && S[from].role === 'a')); if (!to || secs[0].role !== 'in' && ['drums', 'bass'].includes(p)) continue; late.push({ p, to }); }
+        if (late.length) { for (const { p, to } of late) { for (let i = N.length - 1; i >= 0; i--) if (N[i].p === p && N[i].t < to.at - (p === 'drums' ? 1.1 : .06) && !['thrown', 'record'].includes(N[i].desk)) N.splice(i, 1); }
+        late.sort((a, b) => a.to.at - b.to.at); const [one] = late; told.push(late.length < 2 ? `${WHO[one.p][0].replace(/^t/, 'T')} wait${WHO[one.p][1] === 'comes' ? 's' : ''} for the ${NTH[one.to.n] ?? 'next'} ${called(one.to)}.` : `The players come in one after the other: ${list(late.map(({ p, to }) => `${WHO[p][0]} with the ${NTH[to.n] ?? 'next'} ${called(to)}`))}.`); } }
+      if (way === 'leave' && end.bars >= 8) {
+        const steps = end.bars >= 16 ? [.5, .625, .75] : [.5, .75]; const at = steps.map(q => end.at + Math.round(q * end.bars) * bar), here = ['perc', 'double', 'arp', 'answer', 'drums', 'bass', 'pads']  .filter(p => may.includes(p) && !gone(p) && N.some(n => n.p === p && n.t >= at[0] && n.t < end.at + end.len) && N.some(n => n.p === p && n.t >= end.at - .06 && n.t < at[0] - .3) && (p !== 'pads' || plays('chords', end))), last = ['drums', 'bass'].filter(p => here.includes(p)), first = here.filter(p => !['bass'].includes(p) && !last.includes(p)), go = steps.length > 2 ? [first.slice(0, 2), first.slice(2), last.slice(0, 1)] : [first, last.slice(0, 1)], out = [];
+        if (first.length + last.length > 1) go.forEach((P, i) => { if (!P.length) return; hush(N, at[i], 1e6, n => !P.includes(n.p)); if (P.includes('drums')) for (let k = N.length - 1; k >= 0; k--) if (N[k].p === 'air' && N[k].ch !== 'gust' && N[k].t >= at[i]) N.splice(k, 1); out.push(...P); }); if (out.length > 1) told.push(`In the last chorus they leave one after the other: first ${WHO[out[0]][0]}, then ${list(out.slice(1).map(p => WHO[p][0]))}.`); }
+      if (['grow', 'leave'].includes(way) && !told.length) way = 'none';
+      if (way === 'open' || way === 'none') { const who = s => new Set(N.filter(n => inside(n, s) && n.p !== 'air').map(n => `${n.p} ${n.ch}`)), first = secs.find(s => s.role === 'c'), before = way === 'open' ? who(first) : new Set(secs.filter(s => s.at < end.at).flatMap(s => [...who(s)])); if (first !== end && [...who(end)].every(x => before.has(x))) told.push(way === 'open' ? 'Nothing is kept for the end: the first chorus has everybody that the last one has.' : 'Nothing is kept for the end: whoever plays in the last chorus has been there before.'); }
+    },
+    told: () => told, did: () => way,
+  };
+}

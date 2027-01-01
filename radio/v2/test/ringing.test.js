@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { speak, ringing } from '../spoken.js';
+const as = w => ringing(speak(w, true).map(s => ({ ph: s.ph.join(' '), text: s.text + ' ' }))).map(x => x.ph).join(' | ');
+test('song and think ring at the back of the mouth, strange and window do not', () => { for (const [w, ph] of [['song', 'S AO NG'], ['singing', 'S IH | NG IH NG'], ['think', 'TH IH NG K'], ['longer', 'L AO NG | G ER'], ['morning', 'M AO R | N IH NG'], ['strange', 'S T R EY N JH'], ['window', 'W IH N | D OW'], ['once', 'W AH N S']]) assert.equal(as(w), ph, w); });
+test('held notes are passed over and nothing that was given is changed', () => { const w = [{ ph: 'S IH', text: 'sing' }, { ph: 'IH', text: '- ', held: true }, { ph: 'NG IH N', text: '' }], b = structuredClone(w); ringing(w); assert.deepEqual(w, b); });

@@ -1,0 +1,58 @@
+{
+ "R1": {
+  "S01": "dancepop: _five_museum_guards_and_a_goldfish-6-6",
+  "S02": "easy: _seaside_swimming_pool_department-7-1",
+  "S03": "phonk: _evening_class_in_unattended_door_handles-1-4",
+  "S04": "acid: _upper_emergency_exit_ensemble-3-1",
+  "S05": "citypop: _bureau_of_left_helpings-4-2",
+  "S06": "synthpop: version 1, synthpop-reviewer",
+  "S07": "sovietwave: spoiled _left_luggage_dance_band-1-2",
+  "S08": "liquid: _temporary_cloakroom_dance_band-7-7",
+  "S09": "hard: _unofficial_lost_property_understudies-3-8",
+  "S10": "altrock: _second_ice_rink_orchestra-4-3",
+  "S11": "breakcore: _winter_night_ferry_singers-3-5"
+ },
+ "R2": {
+  "S01": "shoegaze: _five_substitute_organists_and_an_umbrella-1-3",
+  "S02": "synthpop: version 1, synthpop-reviewer",
+  "S03": "postrock: _four_tea_ladies_and_a_spirit_level-3-5",
+  "S04": "pulse: _sorting_office_evening_shift-1-3",
+  "S05": "easy: _seaside_swimming_pool_department-7-1",
+  "S06": "breakcore: _winter_night_ferry_singers-3-5",
+  "S07": "anime: _upper_emergency_exit_department-6-1",
+  "S08": "trance: _ice_rink_committee-4-2",
+  "S09": "sovietwave: spoiled _left_luggage_dance_band-1-2",
+  "S10": "liquid: _temporary_cloakroom_dance_band-7-7",
+  "S11": "house: _staff_kitchen_string_section-1-4"
+ },
+ "R3": {
+  "S01": "easy: spoiled _seaside_swimming_pool_department-7-1",
+  "S02": "sovietwave: _left_luggage_dance_band-1-2",
+  "S03": "synthpop: version 1, synthpop-reviewer",
+  "S04": "hard: _unofficial_lost_property_understudies-3-8",
+  "S05": "ambient: _upper_lost_property_subcommittee-3-3",
+  "S06": "postrock: _four_tea_ladies_and_a_spirit_level-3-5",
+  "S07": "trance: _ice_rink_committee-4-2",
+  "S08": "acid: _upper_emergency_exit_ensemble-3-1",
+  "S09": "arcade: _bowls_club_auxiliary-2-4",
+  "S10": "house: _staff_kitchen_string_section-1-4",
+  "S11": "phonk: _evening_class_in_unattended_door_handles-1-4"
+ },
+ "R4": {
+  "S01": "ambient: _upper_lost_property_subcommittee-3-3",
+  "S02": "synthpop: version 1, synthpop-reviewer",
+  "S03": "easy: spoiled _seaside_swimming_pool_department-7-1",
+  "S04": "sovietwave: _left_luggage_dance_band-1-2",
+  "S05": "anime: _upper_emergency_exit_department-6-1",
+  "S06": "dancepop: _five_museum_guards_and_a_goldfish-6-6",
+  "S07": "shoegaze: _five_substitute_organists_and_an_umbrella-1-3",
+  "S08": "altrock: _second_ice_rink_orchestra-4-3",
+  "S09": "arcade: _bowls_club_auxiliary-2-4",
+  "S10": "pulse: _sorting_office_evening_shift-1-3",
+  "S11": "citypop: _bureau_of_left_helpings-4-2"
+ },
+ "pairs": {
+  "P1": "A after, B before; the listener: A \"more interesting\"",
+  "P2": "A after, B before; the listener: B \"seems more interesting\", A \"a little repetitive I think\""
+ }
+}

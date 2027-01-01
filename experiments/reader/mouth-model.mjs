@@ -1,0 +1,6 @@
+// node experiments/reader/mouth-model.mjs   writes src/mouth-model.js: only the second network of src/reader-model.js, the one that moves the mouth, with the same numbers. Since the pages read by rules (src/reader-rules.js) they need no more than that; test/mouth-model.test.js
+import fs from 'node:fs'; import { READER as M } from '../../src/reader-model.js';
+const raw = Buffer.from(M.data, 'base64'), at = {}, parts = []; let n = 0;
+for (const [name, [from, ...shape]] of Object.entries(M.at)) { if (!name.startsWith('m.')) continue; const rows = shape.length > 1 ? shape[0] : 1, all = shape.reduce((a, b) => a * b, 1), size = 4 * rows + all, b = Buffer.alloc(Math.ceil(size / 4) * 4); raw.copy(b, 0, from, from + size); at[name] = [n, ...shape]; parts.push(b); n += b.length; }
+const text = `// Made by experiments/reader/mouth-model.mjs, do not edit. A small network that learned from made-up people how the sound of a mouth moves (docs/research/small-reader.md)\nexport const MOUTH = ${JSON.stringify({ at, md: M.md, ml: M.ml, data: Buffer.concat(parts).toString('base64') })};\n`;
+fs.writeFileSync(new URL('../../src/mouth-model.js', import.meta.url), text); console.log(Object.keys(at).length, 'tables,', n, 'bytes,', (text.length / 1024).toFixed(0), 'KB');

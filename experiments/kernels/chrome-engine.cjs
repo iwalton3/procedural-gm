@@ -1,0 +1,1 @@
+globalThis.self = globalThis; require('./bench.cjs'); bench(require('fs').readFileSync(__dirname + '/../../out/kernels.wasm')).then((o) => console.log(['Chrome\'s engine (node)', ...o].join('\n  ')));

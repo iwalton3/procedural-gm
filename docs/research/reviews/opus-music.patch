@@ -1,0 +1,16 @@
+--- code/radio/v2/melody.js	2026-12-26 18:37:47.702135939 -0500
++++ work-music/try/radio/v2/melody.js	2026-12-26 18:43:39.138537370 -0500
+@@ -92,10 +92,10 @@
+     const c = heard(n), heavy = n.d >= .9 || n.t % bar === 0 || (bar === 4 && n.t % 2 === 0 && n.d >= .5), beat = n.t % 1 === 0, target = want(n.s), next = [], hot = avoid.filter(a => a.t < n.t + n.d - .1 && a.t + a.d > n.t + .1 && Math.min(a.t + a.d, n.t + n.d) - Math.max(a.t, n.t) >= .7), later = during(list, n.t + n.d - .3);
+     for (let k = lo; k <= hi; k++) {
+       const p = pc(k); if (!c.scale.includes(p)) continue; const mine = c.full.includes(p), rub = c.tones.some(x => x !== p && pc(p - x) === 1), under = c.tones.some(x => x !== p && pc(x - p) === 1); let q = Math.abs(k - target) * .62;
+-      if (!mine) q += (heavy ? 60 : beat ? 3.2 : .7) * firm; if (rub && n.d >= .5) q += n.d >= .9 ? 40 : 5; if (under && n.d >= .9) q += p === c.root ? 9 : 3; if (n.d >= .7 && rubs(c, k) || n.d >= .7 && later !== c && rubs(later, k)) q += 25; if (later !== c && later.t > c.t && !later.full.includes(p)) q += n.t + n.d - later.t >= .7 ? 30 : 5;
++      const LN = globalThis.LEAN, nx = notes[i + 1], lean = !!LN && !mine && heavy && !n.last && nx && nx.t - n.t <= 2.01 && nx.t - n.t - n.d < .6 && n.d <= 2; if (!mine) q += (lean ? LN.cost : heavy ? 60 : beat ? 3.2 : .7) * firm; if (rub && n.d >= .5) q += lean ? LN.rub : n.d >= .9 ? 40 : 5; if (under && n.d >= .9) q += p === c.root ? 9 : 3; if (n.d >= .7 && rubs(c, k) || n.d >= .7 && later !== c && rubs(later, k)) q += lean ? LN.rub : 25; if (later !== c && later.t > c.t && !later.full.includes(p)) q += n.t + n.d - later.t >= .7 ? 30 : 5;
+       for (const a of hot) if ([1, 13].includes(Math.abs(a.key - k))) q += 25; if (n.last) q += end === 'home' ? (p === pc(tonic) ? 0 : 40) : p === pc(tonic) ? ({ away: 40, never: 200 }[end] ?? 6) : 0; if (n.top) q -= (k - lo) * .3;
+-      let from = -1; if (row) { let best = 1e9; const gap = n.t - notes[i - 1].t - notes[i - 1].d, w = n.s - notes[i - 1].s; for (const [j, b] of row.entries()) { const d = k - b.k, a = Math.abs(d); let x = b.q + Math.abs(d - (want(n.s) - want(notes[i - 1].s))) * .55; if (gap < 1.5) { if (w === 0 ? d !== 0 : d * w < 0) x += 5.5; if (w && !d) x += 5; if (a > 9) x += 3; if (a > 12) x += 30; if (a === 6 || a === 10 || a === 11) x += 3; if (!b.mine && a > 2) x += 6; if (!mine && a > 2) x += 3; } else if (a > 14) x += 8; if (x < best) { best = x; from = j; } } q += best; }
+-      next.push({ k, q, mine, from });
++      let from = -1; if (row) { let best = 1e9; const gap = n.t - notes[i - 1].t - notes[i - 1].d, w = n.s - notes[i - 1].s; for (const [j, b] of row.entries()) { const d = k - b.k, a = Math.abs(d); let x = b.q + Math.abs(d - (want(n.s) - want(notes[i - 1].s))) * (globalThis.LEAN?.step ?? .55); if (b.lean) x += a === 0 || a > 2 || !mine ? 60 : d < 0 ? 0 : 1.2; if (gap < 1.5) { if (w === 0 ? d !== 0 : d * w < 0) x += 5.5; if (w && !d) x += 5; if (a > 9) x += 3; if (a > 12) x += 30; if (a === 6 || a === 10 || a === 11) x += 3; if (!b.mine && a > 2) x += 6; if (!mine && a > 2) x += 3; } else if (a > 14) x += 8; if (x < best) { best = x; from = j; } } q += best; }
++      next.push({ k, q, mine, from, lean });
+     }
+     if (!next.length) throw Error('no note fits'); back.push(next); row = next;
+   }

@@ -1,0 +1,2 @@
+// STUB=1 TTS=<scratch folder> marks.mjs <out.json>   what marks() of src/speak.js says about every syllable of q.json and lines.json, for rules.py
+import fs from 'node:fs'; const { speech } = await import('./say.mjs'), read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))); fs.writeFileSync(process.argv[2], JSON.stringify({ names: speech.MARKS, stretch: speech.STRETCH, q: read('q.json').map(speech.marked), l: read('../made-up/lines.json').map(speech.marked) }));

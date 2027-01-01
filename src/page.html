@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procedural sound module</title>
+<meta name="claude:search" content="A playable General MIDI style sound module with four computed singers, where every sound is computed by code, with no recordings. Type any English text and hear it spoken by a computed voice (text to speech), hear Daisy Bell, an original song for three voices or an original Japanese synth-pop tune sung with follow-along lyrics, hear Bach on a modelled piano, an original orchestral piece and a synth one, play two dozen instruments on a piano keyboard or drum pads, or mute parts of a tune. Orange LCD piano roll over a plain panel, like a 1990s synth module. Also called a web synthesizer, vocal synth or procedural soundfont.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110e);--ink:light-dark(#1f1308,#f7ede3);--dim:light-dark(#6d5a49,#b7a493);--line:light-dark(#dccfc3,#3d322a);--lcd:#ff9c33;--lk:#2b1300;--hot:#c4161c;--key:light-dark(#fff,#f4ebe2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.lcd{background:var(--lcd);color:var(--lk)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;font-stretch:115%;margin:0 0 6px}h2{font-size:26px;line-height:1.15;margin:0 0 6px;font-stretch:110%}p{margin:0 0 14px;max-width:68ch}
+canvas{display:block;width:100%;height:clamp(200px,34vh,330px);margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+button{font:inherit;color:inherit;min-height:44px;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tunes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,45%),1fr));gap:8px;margin:4px 0 14px}.tune{display:flex;flex-direction:column;text-align:left;padding:10px 14px;line-height:1.25;border-radius:4px;box-shadow:inset 0 0 0 2px var(--lk)}.tune b,.tune small{display:block}.tune b{font-weight:600}.tune small{font-size:14px}.tune.on{background:var(--lk);color:#fff}
+.seg{display:inline-flex;flex-wrap:wrap;box-shadow:inset 0 0 0 1px var(--lk);border-radius:4px}.seg button{padding:0 14px}.seg [aria-pressed=true]{background:var(--lk);color:#fff;border-radius:4px}
+#older{margin-top:6px}summary{cursor:pointer;width:max-content;min-height:44px;line-height:44px;font-size:15px}summary:focus-visible{outline:3px solid var(--lk);outline-offset:2px}#dials{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 24px;align-items:end}#shape label{display:block;min-height:0;font-weight:600;font-size:15px}#shape label small{display:flex;justify-content:space-between;font-weight:400;font-size:13px}#shape input{width:100%;margin:0;display:block}#shape .do{display:flex;gap:16px}#shape button{padding:0;text-decoration:underline;text-underline-offset:3px;font-size:15px}
+#words{font-size:clamp(20px,3.2vw,34px);line-height:1.2;font-weight:600;margin:14px 0 0;max-width:none}#lyric{min-height:104px}#gloss{margin:4px 0 0;font-size:17px}#words span{opacity:.5}#words .now,#words .past{opacity:1}#words .now{color:#8d0a0f}
+.lcd button:focus-visible{outline-color:var(--lk)}
+label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=range]{width:120px;accent-color:var(--hot);min-height:44px}.lcd input{accent-color:var(--lk)}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.part{border-right:1px solid var(--line);display:flex;flex-direction:column}.part{border-top:1px solid var(--line)}
+.pick{display:flex;flex-direction:column;text-align:left;padding:10px 12px 8px;line-height:1.25;flex:1}.pick b{display:block;font-weight:600}.pick small{font-size:13px;color:var(--dim);display:block}
+.part.on .pick{background:var(--lcd);color:var(--lk)}.part.on small{color:var(--lk)}
+.mute{font-size:14px;color:var(--dim);text-align:left;padding:0 12px}.mute[aria-pressed=true]{color:var(--hot);font-weight:600;text-decoration:line-through}
+.meter{height:5px;background:var(--line)}.meter i{display:block;height:100%;width:100%;background:var(--hot);transform-origin:0 0;transform:scaleX(0)}
+.scroll{overflow-x:auto}
+.keys{position:relative;height:210px;min-width:900px;user-select:none;-webkit-user-select:none;touch-action:pan-x}
+.k{position:absolute;top:0;border:1px solid #8a7868;border-radius:0 0 5px 5px;background:var(--key);height:100%;color:#7b6857;font-size:13px;display:flex;align-items:end;justify-content:center;padding-bottom:6px}
+.k.b{background:#1f1712;height:62%;z-index:1;border-color:#1f1712}.k.dn{background:var(--lcd)}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;user-select:none;-webkit-user-select:none}.pad{border:1px solid var(--line);border-radius:5px;min-height:62px;padding:8px 10px;text-align:left;line-height:1.2;touch-action:manipulation}.pad small{color:var(--dim);display:block;font-size:13px}.pad.dn{background:var(--lcd);color:var(--lk)}
+[hidden]{display:none!important}
+.score{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:6px 16px;align-items:center;margin-top:16px}.bar{height:15px;display:flex;align-items:center;gap:8px;font-size:14px;margin:3px 0;white-space:nowrap}.bar i{height:100%;background:var(--hot)}.bar+.bar i{background:var(--lcd)}
+#msg,#tmsg{font-weight:600}
+#talkbox{border-radius:4px;padding:14px 18px 16px;margin:14px 0}#said{font-size:clamp(20px,3vw,32px);line-height:1.2;font-weight:600;margin:0;max-width:none;min-height:2.4em}#said span{opacity:.5}#said .now,#said .past{opacity:1}#said .now{color:#8d0a0f}
+#say{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;resize:vertical;display:block}#say:focus-visible{outline:3px solid var(--hot);outline-offset:2px}#sayers{box-shadow:inset 0 0 0 1px var(--line)}#sayers [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#talk{background:var(--hot);color:#fff;font-weight:600;border-radius:4px;padding:0 22px;min-width:104px}#hush{width:20px;height:20px;accent-color:var(--hot)}
+@media(max-width:820px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.part{border-bottom:1px solid var(--line)}}
+@media(max-width:460px){.score{grid-template-columns:minmax(0,1fr);gap:2px}.score>div:nth-child(odd){margin-top:12px;font-weight:600}.pick{padding:8px 8px 6px}.mute{padding:0 8px}.pick b{font-size:15px}}
+</style></head><body>
+<div class="band lcd"><div class="in">
+<h1>Procedural sound module</h1>
+<p>Instruments, drums and four singers, all computed by code. There are no recordings in this page.</p>
+<div class="tunes" id="tunes" role="group" aria-label="Tunes"></div>
+<div class="row"><span class="seg" id="voices" role="group" aria-label="Voice"></span><label for="rev">Reverb <input type="range" id="rev" min="0" max="100" value="28"></label><label for="vol">Volume <input type="range" id="vol" min="0" max="100" value="90"></label><span id="msg" role="status"></span></div>
+<details id="older"><summary>Earlier voices</summary><span class="seg" id="was" role="group" aria-label="Earlier voices"></span></details>
+<details id="shape" hidden><summary>Shape this voice</summary><div id="dials"></div></details>
+<canvas id="roll" role="img" aria-label="Piano roll of the current tune"></canvas>
+<div id="lyric"><p id="words"></p><p id="gloss"></p></div>
+</div></div>
+<div class="band"><div class="in">
+<div class="parts" id="parts"></div>
+<div class="scroll" id="kwrap"><div class="keys" id="keys"></div></div><div class="pads" id="pads" hidden></div>
+<div class="row" style="margin-top:12px"><label for="vel">How hard you play <input type="range" id="vel" min="20" max="127" value="96"></label><button id="odn" class="mute" style="padding:0">Octave down</button><button id="oup" class="mute" style="padding:0">Octave up</button><button id="midi" class="mute" style="padding:0" hidden>Connect a MIDI keyboard</button><span style="color:var(--dim);font-size:14px">Computer keys A to K play too</span></div>
+</div></div>
+<div class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>Make them talk</h2>
+<p>Type anything in English, and one of the singers says it. Common words come from a dictionary and all others from spelling rules, both made from the CMU Pronouncing Dictionary. The voice is computed like the singers. How the text is read is up to about a hundred rules and some dice, so every reading is a new one: how long each sound lasts, where the voice goes up, where it pauses. No neural network is in this page. All of it runs here in your browser. What you type stays here.</p>
+<label for="say" style="font-weight:600;min-height:0;margin-bottom:6px">What to say</label><textarea id="say" rows="3" maxlength="1500">Good evening. I have never been recorded, because there was nobody to record. Would you like to hear a secret? Every voice on this page is made of numbers.</textarea>
+<div class="row" style="margin-top:12px"><span class="seg" id="sayers" role="group" aria-label="Who says it"></span><button id="talk">Say it</button><span id="tmsg" role="status"></span></div>
+<div class="row"><label for="pace">Speed <input type="range" id="pace" min="60" max="150" value="100"></label><label for="pitch">Pitch <input type="range" id="pitch" min="-7" max="7" value="0"></label><label for="tune">Melody <input type="range" id="tune" min="0" max="180" value="100"></label><label for="hush"><input type="checkbox" id="hush"> Whisper</label></div>
+<div class="lcd" id="talkbox"><p id="said" lang="en"></p></div>
+</div></div>
+<div class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How close is it to sampled instruments?</h2>
+<p>Average spectrogram difference in decibels, so shorter is closer. The second bar shows how far two sampled soundfonts, FluidR3 and SGM, are from each other. The three synth sounds are left out, since no real instrument sets the standard for them, and so is the glockenspiel, which both soundfonts sound more than two octaves above the key you press. The rest were tuned while looking at these same references or at recordings of real instruments, and no score tells you whether something sounds good.</p>
+<div class="score" id="score"></div>
+<h2 style="margin-top:36px">Can you understand the singers?</h2><p>There are four of them: a bright voice, a warm one, a soft one and a deep one. Each is somebody, with a throat of their own size, vocal folds of their own weight, and their own way to begin a word or tremble on a long note. A song moves to the key where whoever sings it is at ease, and a harmony is always sung by somebody else.</p><p>They come out of many rounds of blind listening. One thing was changed at a time, and what sounded better stayed. Most of it was movement: a mouth that needs time to get from one sound to the next, words that reach for each other, lines that fade into their last consonant, breaths you hardly notice. The latest step was the height of a note: people sing high notes harder than low ones, open their mouth with the note and begin a vowel strong, and now these four do too. How far people go with such things was measured on recordings of many singers, and none of those recordings is in this page.</p><p>Each voice is stamped out cycle by cycle from its spectrum, the way Vocaloid-style singers do it, but the spectrum comes from formulas instead of a recorded person. How a mouth moves from sound to sound was learned as averages and spreads over 2,304 voices that a speech model had made up, so it belongs to nobody. The sliders reshape a voice while it sings. Under “Earlier voices” are some that this page had before. The low and the high one among those work differently: they send a buzz through a model of the throat.</p><p>A speech recognizer trained on talking, not singing, listened to Daisy Bell in every voice. Here is how many letters it got wrong. eSpeak, an established speech synthesizer, was speaking rather than singing. When the four talk instead, the recognizer gets 8 to 12% of the words wrong in 36 short texts, and 14% when eSpeak reads them.</p><div class="score" id="heard"></div></div></div>
+<script type="text/plain" id="synth">/*SYNTH*/</script>
+<script>
+{
+const BANK = /*BANK*/, TUNES = /*TUNES*/, SCORES = /*SCORES*/, VOICES = /*VOICES*/, breaths = /*BREATHS*/, NAMES = Object.keys(BANK), PARTS = ['voice', ...NAMES], $ = id => document.getElementById(id), isKit = n => !!BANK[n]?.kit;
+const DRUMS = { 35: 'Deep kick', 36: 'Kick', 37: 'Side stick', 38: 'Snare', 39: 'Clap', 40: 'Tight snare', 41: 'Low floor tom', 43: 'High floor tom', 45: 'Low tom', 47: 'Low-mid tom', 48: 'High-mid tom', 50: 'High tom', 42: 'Closed hi-hat', 44: 'Pedal hi-hat', 46: 'Open hi-hat', 49: 'Crash', 57: 'Crash 2', 55: 'Splash', 52: 'China', 51: 'Ride', 59: 'Ride 2', 53: 'Ride bell', 54: 'Tambourine', 56: 'Cowbell' };
+const layerOf = /*LAYEROF*/;
+
+// ---- notes are computed in background workers and cached
+const url = URL.createObjectURL(new Blob([$('synth').textContent + '\nonmessage=e=>{const[i,n,k,v,x]=e.data;try{let o;if(n==="voice"){const l=sing(k,v).x;o={l,r:l.slice(),oneShot:true}}else if(n==="made"){postMessage([i,recited(null,k,v)]);return}else if(n==="utter"){const u=utter(k,v,x);o={l:u.x,r:null,at:u.at}}else if(n==="line"){o={...phrase(k,v,x),r:null}}else o=render(n,k,v,x);postMessage([i,o],o.r?[o.l.buffer,o.r.buffer]:[o.l.buffer])}catch(x){postMessage([i,null,String(x)])}}'], { type: 'text/javascript' }));
+const pool = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) }, () => { const w = new Worker(url); w.busy = 0; w.onmessage = e => { const [i, o, err] = e.data; w.busy--; wait[i](o, err); delete wait[i]; }; return w; });
+const wait = {}, cache = new Map(); let seq = 0, ctx, main, chan = {};
+// Every kit piece and acoustic instrument has a few takes of each note, and the same one never comes twice running.
+const last = {}, KINDS = (name, k) => BANK[name].kit ? k > 48 ? 2 : 4 : BANK[name].takes || 1, vary = (name, k) => { const n = KINDS(name, k), id = name + k; return last[id] = n < 2 ? 0 : id in last ? (last[id] + 1 + Math.floor(Math.random() * (n - 1))) % n : 0; };
+const idOf = (name, key, vel, x = 0) => name + key + '.' + layerOf(name, vel) + '.' + x;
+const note = (name, key, vel, x = 0) => ask(idOf(name, key, vel, x), [name, key, layerOf(name, vel), x]);
+function ask(id, job) {
+  if (!cache.has(id)) cache.set(id, new Promise(res => {
+    const w = pool.reduce((a, b) => b.busy < a.busy ? b : a), i = seq++; w.busy++;
+    wait[i] = (o, err) => { if (!o) { console.error(err); return res(null); } const b = new AudioBuffer({ length: o.l.length, numberOfChannels: o.r ? 2 : 1, sampleRate: 44100 }); b.copyToChannel(o.l, 0); if (o.r) b.copyToChannel(o.r, 1); res({ b, loop: o.loop, rel: o.release, one: o.oneShot, choke: o.choke }); };
+    w.postMessage([i, ...job]);
+  })); return cache.get(id);
+}
+/** The mixing desk: a channel for every part, one reverb, one output. Live playing and bounce() both go through it. */
+function desk(ctx) {
+  const master = ctx.createGain(), chan = {}, safe = ctx.createWaveShaper(), scale = ctx.createGain(); scale.gain.value = 1 / 8; master.connect(scale); scale.connect(safe); safe.connect(ctx.destination);
+  safe.curve = Float32Array.from({ length: 16385 }, (_, i) => { const x = i / 1024 - 8, a = Math.abs(x); return a < .84 ? x : Math.sign(x) * (.84 + .15 * Math.tanh((a - .84) / .15)); });   // only for wild playing on the keyboard: tunes are set to stay below the bend, so nothing touches them
+  const n = ctx.sampleRate * 2.2 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 0; for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate, a = .75 * Math.exp(-t * 2.2) + .05; s += (Math.random() * 2 - 1 - s) * a; d[i] = s * Math.exp(-t * 3.1) * Math.min(1, t / .012); } }
+  const cv = ctx.createConvolver(); cv.buffer = ir; const send = ctx.createGain(); send.connect(cv); cv.connect(master);
+  for (const k of PARTS) { const g = ctx.createGain(), a = ctx.createAnalyser(), s = ctx.createGain(); a.fftSize = 1024; s.gain.value = isKit(k) ? (k === 'drums' ? .45 : .3) : k === 'voice' ? .8 : 1; const p = ctx.createStereoPanner(); g.connect(p); p.connect(master); g.connect(a); p.connect(s); s.connect(send); chan[k] = { g, a, p, d: new Float32Array(1024) }; }
+  return { ctx, master, send, chan, live: new Set(), choked: {} };
+}
+function boot() {
+  if (ctx) return ctx.resume();
+  // The notes are 44.1 kHz. In a context running at another rate, Chrome converts each one with straight lines between samples, which adds a grainy
+  // layer only 20 to 30 dB below the treble. In a 44.1 kHz context the notes stay as they are, and the finished mix is converted once, properly.
+  try { ctx = new AudioContext({ sampleRate: 44100 }); } catch { ctx = new AudioContext(); }
+  main = desk(ctx); ({ chan } = main); levels(); mutes(); return ctx.resume();
+}
+const loud = () => ($('vol').value / 100) ** 2 * 1.8 * (run ? T.trim : 1), wet = () => $('rev').value / 100 * (T.wet || 1);
+const levels = () => { if (ctx) { main.master.gain.setTargetAtTime(loud(), ctx.currentTime, .02); main.send.gain.setTargetAtTime(wet(), ctx.currentTime, .02); } };
+const seats = (on, chan = main?.chan) => { for (const k in chan) chan[k].p.pan.value = on && BANK[k]?.seat || 0; };   // players sit apart in a tune, but the keyboard is in the middle
+function sound(name, n, vel, at, dur, { ctx, chan, live, choked } = main, swell) {
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = n.b; if (n.loop) { s.loop = true; s.loopStart = n.loop[0] / 44100; s.loopEnd = n.loop[1] / 44100; }
+  const full = (vel / 127) ** 2; g.gain.value = full; if (swell) { const [a, b] = swell.map(x => full * 10 ** (x / 20)); g.gain.setValueAtTime(a, at); g.gain.linearRampToValueAtTime(b, at + dur); } s.connect(g); g.connect(chan[name].g); at = Math.max(at, ctx.currentTime); s.start(at); live.add(s); s.onended = () => { live.delete(s); g.disconnect(); };
+  const off = (t, r) => { try { g.gain.setTargetAtTime(0, t, r / 6.9); s.stop(t + r * 1.4); } catch {} };
+  if (n.choke) { if (choked[n.choke]) choked[n.choke](at, .05); choked[n.choke] = off; }
+  if (dur != null && !n.one) off(at + dur, n.rel); return n.one ? () => {} : () => off(ctx.currentTime, n.rel);
+}
+
+// ---- the demo tune
+let missed = 0, run = null, tune = 'daisy', T = TUNES.daisy, alone = false; const WHO = Object.fromEntries(Object.entries(TUNES).filter(([, t]) => t.who).map(([k, t]) => [k, t.who])); for (const [name, t] of Object.entries(TUNES)) t.notes.forEach((n, i) => { n.x = n.line ? 0 : vary(n.ch, n.key); if (n.line) n.id = name + '.' + i; });
+// Slider settings per voice. Only the pulse engine has these controls. A finished song is about 18 MB, so just the latest reshaped one is kept.
+const SHAPE = {}, custom = {}, DIALS = [['size', 'Throat', 'small', 'large', 1.65, .9], ['light', 'Weight', 'light', 'heavy', 9, -2], ['husky', 'Breath', 'clear', 'airy', 0, 1.2], ['crisp', 'Sparkle', 'soft', 'bright', -8, 16], ['depth', 'Vibrato', 'none', 'deep', 0, 1], ['life', 'Waver', 'steady', 'alive', 0, 2.8]], NEW = [['size', 'Throat', 'small', 'large', 1.17, .87], ['weight', 'Weight', 'light', 'heavy', -10, 10], ['breath', 'Breath', 'clear', 'airy', .2, 6], ['sparkle', 'Sparkle', 'soft', 'bright', -5, 5], ['depth', 'Vibrato', 'none', 'deep', 0, 1], ['alive', 'Waver', 'steady', 'alive', 0, 3]], dialsOf = who => VOICES[who].mouths ? NEW : DIALS;
+const stock = who => { const v = VOICES[who], m = v.mouths; if (m) return { size: 1, weight: 0, breath: m.breath, sparkle: 0, depth: v.habits?.depth ?? .42, alive: m.alive ?? 1 }; return { size: v.size, light: v.light || 0, husky: v.husky ?? 1, crisp: v.crisp || 0, depth: v.habits?.depth ?? .42, life: v.life || 0 }; };
+const formed = who => { const v = VOICES[who], s = SHAPE[who]; if (!s) return v; const { depth, ...rest } = s; if (v.mouths) return { ...v, mouths: { ...v.mouths, ...rest }, habits: { ...v.habits, depth } }; return { ...v, ...rest, habits: { ...v.habits, depth } }; };
+/** What a singer of the radio does with this tune: { shift, up, vox, own: habits for this tune, d: how long each word is held, second: who sings the harmony, and how }. The older voices have nothing of that. */
+const own = (name = tune) => TUNES[name].sung?.[WHO[name]], shiftOf = name => own(name)?.shift ?? VOICES[WHO[name]]?.shift ?? 0;
+/** One singer in a tune: sounds, each with the second where it begins and its level. A singer of the radio is computed breath by breath, as src/stream.js does it, the older voices in one piece. */
+const vocal = (name, w, tag, who, gain, how, more) => {
+  const b = 60 / TUNES[name].bpm, v = formed(who), key = SHAPE[who] ? JSON.stringify(SHAPE[who]) : '', id = ['voice', name, WHO[name], who, tag, key].join('.'), slot = name + tag;
+  const parts = how ? breaths(how.d ? w.map((n, i) => ({ ...n, d: how.d[i] })) : w, b, how.up + how.shift).map(({ t0, notes }, k) => [t0, notes, { ...v, seed: v.seed + k * 7, habits: { ...v.habits, ...how.own }, ...(v.mouths && { mouths: { ...v.mouths, span: how.span } }) }]) : [[0, w.map(n => ({ ph: n.ph.replace(/\bNG\b/g, 'N'), vel: n.vel, t: n.t * b, d: n.d * b, key: n.key + v.up + (v.shift || 0) })), { ...v, ...more }]];
+  if (key) { if (custom[slot] && custom[slot][0] !== id) for (const x of custom[slot]) cache.delete(x); custom[slot] = parts.map((_, k) => id + (k ? '.' + k : '')); }
+  return parts.map(([at, notes, v], k) => ask(id + (k ? '.' + k : ''), ['voice', notes, v]).then(o => o && { ...o, at, gain }));
+};
+const singer = (name = tune) => { const t = TUNES[name]; if (t.cast) return Promise.all(t.cast.flatMap((c, i) => vocal(name, c.words, 'part' + i, c.id, c.vox, c))); const how = own(name), who = WHO[name], two = how?.second; return Promise.all([...vocal(name, t.words, 'lead', who, how?.vox ?? t.vox, how), ...(t.harmony ? vocal(name, t.harmony, 'harmony', two?.id ?? who, two?.vox ?? t.vox * .45, two, { seed: 11 }) : [])]); };
+const faces = () => { for (const o in VOICES) $('v-' + o).setAttribute('aria-pressed', o === WHO[tune]); if (WHO[tune] && !VOICES[WHO[tune]].title) $('older').open = true; dials(); };
+function dials() {
+  const who = WHO[tune] || WHO.daisy, on = VOICES[who].engine === 'pulse', box = $('shape'); box.hidden = !on || !WHO[tune]; if (box.hidden) return; const s = { ...stock(who), ...SHAPE[who] };
+  $('dials').innerHTML = dialsOf(who).map(([k, name, lo, hi, a, b]) => `<label for="d-${k}">${name}<input type="range" id="d-${k}" min="0" max="100" value="${Math.round((s[k] - a) / (b - a) * 100)}"><small><span>${lo}</span><span>${hi}</span></small></label>`).join('') + '<div class="do"><button id="d-copy">Copy settings</button><button id="d-reset">Reset</button></div>';
+  for (const [k, , , , a, b] of dialsOf(who)) $('d-' + k).onchange = e => { SHAPE[who] = { ...stock(who), ...SHAPE[who], [k]: +(a + (b - a) * e.target.value / 100).toFixed(3) }; swap(); };
+  $('d-reset').onclick = () => { delete SHAPE[who]; dials(); swap(); };
+  $('d-copy').onclick = async () => { const text = who + ' ' + JSON.stringify({ ...stock(who), ...SHAPE[who] }); try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Settings copied'; } catch { $('msg').textContent = text; } };
+}
+/** Put the reshaped voice into the running song without stopping it. */
+async function swap() {
+  const me = run; $('msg').textContent = 'Reshaping the voice'; const mark = swap.n = (swap.n || 0) + 1, vb = await singer(T.words ? tune : 'daisy'); if (mark !== swap.n) return; $('msg').textContent = ''; if (me && me === run && me.on && T.words) voices(me, vb);
+}
+function voices(me, vb, skip = Math.max(0, main.ctx.currentTime + .05 - me.t0), { ctx, chan, live } = main) {
+  const at = me.t0 + skip; for (const o of me.vox || []) { o.g.gain.setTargetAtTime(0, at, .02); try { o.s.stop(at + .15); } catch {} } me.vox = [];
+  for (const o of vb) { if (!o || skip >= o.at + o.b.duration) continue; const s = ctx.createBufferSource(), g = ctx.createGain(), from = Math.max(0, skip - o.at), t = Math.max(ctx.currentTime, me.t0 + o.at + from); s.buffer = o.b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.gain, t + .06); s.connect(g); g.connect(chan.voice.g); s.start(t, from); live.add(s); s.onended = () => { live.delete(s); g.disconnect(); }; me.vox.push({ s, g }); }
+}
+/** A sound for one event of a tune: a note, or a soloist's whole phrase. */
+const eventId = (n, sh) => n.line ? `line.${n.id}.${sh}` : idOf(n.ch, n.key, n.vel, n.x), event = (n, sh, spb) => n.line ? ask(eventId(n, sh), ['line', n.ch, n.line.map(([t, d, key, vel]) => ({ t: t * spb, d: d * spb, key: key + sh, vel })), Math.round(n.t * 8)]) : note(n.ch, n.key, n.vel, n.x);
+async function start(name = tune, solo = false) {
+  stop(); hushed(); tune = name; T = TUNES[tune]; alone = solo; boot(); seats(true); base(); if (T.words) faces(); words(-1); const sh = T.words ? shiftOf(tune) : 0, SONG = solo ? [] : sh ? T.notes.map(n => isKit(n.ch) ? n : { ...n, key: n.key + sh }) : T.notes, spb = 60 / T.bpm, me = run = { i: 0, t0: 0, spb }; levels(); buttons();
+  for (const id of cache.keys()) if (id.startsWith('line.') && !id.startsWith(`line.${tune}.`)) cache.delete(id);   // phrases are large, so keep one tune's
+  const first = new Map(); for (const n of SONG) { const id = eventId(n, sh); if (!first.has(id)) first.set(id, n); } const jobs = [...first], got = [], ready = new Map(), vox = T.words && singer(), t1 = performance.now(); let done = 0, ahead = 0; $('msg').textContent = 'Computing the sounds';
+  // Computing is faster than playing, so begin once the rest will clearly be ready before it is due.
+  await new Promise(go => { if (!jobs.length) go(); jobs.forEach(([id, n], i) => event(n, sh, spb).then(b => { if (run !== me) return go(); ready.set(id, b); got[i] = true; done++; while (got[ahead]) ahead++; const left = (performance.now() - t1) / done * (jobs.length - done) / 1000; if (ahead === jobs.length || done > 30 && done > jobs.length * .4 && jobs[ahead][1].t * spb > left * 1.6 + 2) go(); else if (!me.on) $('msg').textContent = `Computing sound ${done} of ${jobs.length}`; })); });
+  const vb = vox && await vox; if (run !== me) return; $('msg').textContent = ''; const skip = solo ? (T.words[0].t - 1) * spb : 0; me.t0 = ctx.currentTime + .12 - skip; me.on = true;
+  if (vb) voices(me, vb, skip);
+  me.tick = setInterval(() => { while (me.i < SONG.length && me.t0 + SONG[me.i].t * spb < ctx.currentTime + .35) { const n = SONG[me.i++], b = ready.get(eventId(n, sh)); if (b) sound(n.ch, b, n.vel * Math.sqrt(T.band || 1), me.t0 + n.t * spb, n.d * spb, main, n.swell); else if (!ready.has(eventId(n, sh))) missed++; } if (ctx.currentTime > me.t0 + (solo ? T.words.at(-1).t + 8 : T.beats) * spb + 1) stop(); }, 60);
+}
+function stop() { if (!run) return; clearInterval(run.tick); run = null; seats(false); levels(); buttons(); $('msg').textContent = ''; for (const s of main?.live || []) try { s.stop(ctx.currentTime + .03); } catch {} }
+/** Render a whole tune through the same desk, faster than real time. */
+async function bounce(name, { who, gain, swap = [], secs, only } = {}) {
+  T = TUNES[name]; if (who && T.words) WHO[name] = who; const sh = T.words ? shiftOf(name) : 0, spb = 60 / T.bpm, len = secs || T.beats * spb + 3, notes = T.notes.filter(n => n.t * spb < len && only !== 'voice').map(n => ({ ...n, ch: n.ch === swap[0] ? swap[1] : n.ch, key: n.key + (isKit(n.ch) ? 0 : sh) })), [vb, ...got] = await Promise.all([T.words && only !== 'band' && singer(name), ...notes.map(n => event(n, sh, spb))]);
+  const m = desk(new OfflineAudioContext(2, Math.ceil(len * 44100), 44100)); m.master.gain.value = gain ?? 1.8 * T.trim; m.send.gain.value = wet(); seats(true, m.chan); if (vb) voices({ t0: .05 }, vb, 0, m);
+  notes.forEach((n, i) => got[i] && sound(n.ch, got[i], n.vel * Math.sqrt(T.band || 1), .05 + n.t * spb, n.d * spb, m, n.swell)); return m.ctx.startRendering();
+}
+const LIST = { daisy: ['Daisy Bell', 'Sung in English, with a waltz band'], moon: ['Half a Moon', 'Sung by three singers, with guitar'], formula: ['Song of a Formula', 'Sung in Japanese, synth-pop'], orchestra: ['An Orchestra of Nobody', 'Soloists hand one tune around'], ballad: ['Song of a Formula, slowly', 'Sung in Japanese, with orchestra'], night: ['While You Slept', 'Drum machine and synth pads'], prelude: ['Prelude in C, Bach', 'The acoustic piano alone'], band: ['Band demo', 'Most of the instruments, no singer'] };
+$('tunes').innerHTML = Object.entries(LIST).map(([k, [name, about]]) => `<button class="tune" data-t="${k}"><b>${name}</b><small>${about}</small></button>`).join('');
+const PLAY = [...document.querySelectorAll('[data-t]')]; function buttons() { for (const b of PLAY) { const on = !!run && tune === b.dataset.t; b.classList.toggle('on', on); b.lastChild.textContent = on ? 'Press to stop' : LIST[b.dataset.t][1]; } $('voices').hidden = $('older').hidden = !T.who; dials(); }
+for (const b of PLAY) b.onclick = () => run && tune === b.dataset.t ? stop() : start(b.dataset.t);
+for (const [v, { title }] of Object.entries(VOICES)) $(title ? 'voices' : 'was').insertAdjacentHTML('beforeend', `<button id="v-${v}" aria-pressed="false">${title ?? v[0].toUpperCase() + v.slice(1) + ' voice'}</button>`);
+for (const v in VOICES) $('v-' + v).onclick = () => { const name = T.words ? tune : 'daisy'; WHO[name] = v; faces(); singer(name); if (run && T.words) start(tune, alone); };
+let line = -2, syl = -2; function words(t) {
+  const W = T.words; $('lyric').hidden = !W; if (!W) return; let i = W.findIndex(n => n.t + n.d + .6 > t); if (i < 0) i = W.length - 1; const L = W[i].line;
+  if (L !== line || t < 0) { line = L; syl = -2; $('words').replaceChildren(...W.filter(n => n.line === L).flatMap(n => { const s = document.createElement('span'); s.textContent = n.text; s.n = n; return T.tight || n.text.endsWith('-') ? [s] : [s, ' ']; })); $('words').lang = T.tight ? 'ja' : 'en'; $('gloss').textContent = W[i].en || ''; }
+  const c = W.findLastIndex(n => n.t <= t); if (c !== syl) { syl = c; for (const s of $('words').querySelectorAll('span')) s.className = s.n.t > t ? '' : t < s.n.t + s.n.d + .1 && s.n === W[c] ? 'now' : 'past'; }
+} $('vol').oninput = $('rev').oninput = levels;
+
+// ---- talking
+/** For src/reader-rules.js: what kind of voice. And for utter() how its phrases begin and end: each as it won its blind test (docs/research/rims.md). */
+const READS = { bright: { kind: 2 }, warm: { kind: 1 }, soft: { kind: 1 }, deep: { kind: 0 } }, EDGES = { warm: true, bright: { rims: true }, soft: { rims: true }, deep: { rims: true } };
+const TALK = { bright: 62, warm: 56, soft: 56, deep: 45 }, talk = { who: 'warm', on: null }, raw = job => new Promise(res => { const w = pool.reduce((a, b) => b.busy < a.busy ? b : a), i = seq++; w.busy++; wait[i] = (o, err) => { if (err) console.error(err); res(o); }; w.postMessage([i, ...job]); });
+$('sayers').innerHTML = Object.keys(TALK).filter(k => VOICES[k]).map(k => `<button data-who="${k}">${VOICES[k].title}</button>`).join('');
+const sayers = () => { for (const b of $('sayers').children) b.setAttribute('aria-pressed', b.dataset.who === talk.who); };
+/** The words of what is being said right now, the text as it was typed. */
+function shown(p, text) { if (talk.shown === p) return; talk.shown = p; const W = p.words, box = $('said'); if (!W.length) return; box.replaceChildren(...W.flatMap((w, i) => { const same = i && W[i - 1].from === w.from; if (same) return []; const s = document.createElement('span'), next = W.find(x => x.from >= w.to)?.from, mine = W.filter(x => x.from === w.from); s.textContent = text.slice(w.from, next ?? w.to + (text.slice(w.to).match(/^[^\s\w]{1,3}/)?.[0].length ?? 0)); s.t0 = w.t0; s.t1 = mine.at(-1).t1; return [s]; })); }
+const spell = t => { for (const s of $('said').children) s.className = s.t0 > t ? '' : t < s.t1 ? 'now' : 'past'; };
+function hushed() { const me = talk.on; if (!me) return; talk.on = null; for (const s of me.live) try { s.stop(ctx.currentTime + .03); } catch {} $('talk').textContent = 'Say it'; $('tmsg').textContent = ''; }
+async function tell(text = $('say').value, who = talk.who) {
+  stop(); hushed(); boot(); const me = talk.on = { live: [], t0: null }, whisper = $('hush').checked, voice = formed(who), o = { ...READS[who], person: 5, rate: $('pace').value / 100, lively: $('tune').value / 100, seed: talk.n = (talk.n ?? 4) + 1 }; $('talk').textContent = 'Stop'; $('tmsg').textContent = 'Computing';
+  const L = await raw(['made', text, o]); if (talk.on !== me) return; if (!L?.length) { hushed(); $('tmsg').textContent = 'There is nothing to say'; return; }
+  me.list = L; me.text = text; shown(L[0], text); spell(-1); const jobs = L.map(() => null), next = k => jobs[k] ??= raw(['utter', L[k], voice, { key: TALK[who] + +$('pitch').value, whisper, joins: true, taps: true, tip: true, level: true, beside: EDGES[who] }]); let gain, late = 0;
+  for (let k = 0; k < L.length; k++) {
+    for (let j = k; j < Math.min(L.length, k + pool.length + 1); j++) next(j); const u = await next(k); jobs[k] = 0; if (talk.on !== me) return; if (!u) continue;
+    if (gain === undefined) { let e = 0, n = 0; for (const x of u.l) if (Math.abs(x) > 1e-3) { e += x * x; n++; } gain = .1 / Math.sqrt(e / (n || 1) + 1e-9); me.t0 = ctx.currentTime + .1 - L[0].t0; $('tmsg').textContent = ''; }
+    const b = new AudioBuffer({ length: u.l.length, sampleRate: 44100 }), s = ctx.createBufferSource(), g = ctx.createGain(), wet = ctx.createGain(); b.copyToChannel(u.l, 0); s.buffer = b; g.gain.value = gain; wet.gain.value = .3; s.connect(g); g.connect(main.master); g.connect(wet); wet.connect(main.send); let at = me.t0 + u.at; if (at < ctx.currentTime) { if (k) { late = ctx.currentTime + .02 - at + Math.min(0, u.at - L[k].t0); if (late > 0) me.t0 += late; } at = me.t0 + u.at; } const skip = Math.max(0, ctx.currentTime - at); s.start(Math.max(at, ctx.currentTime), skip); me.live.push(s); me.end = me.t0 + L[k].t0 + L[k].secs + .5;
+    while (talk.on === me && ctx.currentTime < me.t0 + L[k].t0 - 12) await new Promise(r => setTimeout(r, 200));
+  }
+  me.done = true;
+}
+const following = () => { const me = talk.on; if (!me?.list || me.t0 === null) return; const t = ctx.currentTime - me.t0, p = me.list.findLast(p => p.t0 - .1 <= t) ?? me.list[0]; shown(p, me.text); spell(t); if (me.done && ctx.currentTime > me.end) hushed(); };
+$('talk').onclick = () => talk.on ? hushed() : tell(); $('sayers').onclick = e => { const b = e.target.closest('button'); if (!b) return; talk.who = b.dataset.who; sayers(); if (talk.on) tell(); }; $('say').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) tell(); }; for (const k of ['pace', 'pitch', 'tune', 'hush']) $(k).onchange = () => talk.on && tell(); sayers();
+
+// ---- parts
+let cur = 'piano', oct = 0; const muted = new Set(), mutes = () => { for (const k in chan) chan[k].g.gain.setTargetAtTime(muted.has(k) ? 0 : 1, ctx.currentTime, .015); };
+$('parts').innerHTML = `<div class="part" id="p-voice"><button class="pick" data-solo="1"><b>Singer</b><small>Voice model. Press to hear it alone</small></button><button class="mute" data-m="voice" aria-pressed="false" aria-label="Mute the singer">Mute</button><div class="meter"><i></i></div></div>` + NAMES.map(k => `<div class="part" id="p-${k}"><button class="pick" data-k="${k}"><b>${BANK[k].title}</b><small>${BANK[k].engine}</small></button><button class="mute" data-m="${k}" aria-pressed="false" aria-label="Mute ${BANK[k].title}">Mute</button><div class="meter"><i></i></div></div>`).join('');
+function pick(k) { cur = k; for (const n of NAMES) { $('p-' + n).classList.toggle('on', n === k); $('p-' + n).firstChild.setAttribute('aria-pressed', n === k); } $('kwrap').hidden = $('odn').hidden = $('oup').hidden = isKit(k); $('pads').hidden = !isKit(k); warm(); }
+$('parts').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.solo) return run && alone ? stop() : start(T.words ? tune : 'daisy', true); if (b.dataset.k) return pick(b.dataset.k); const m = b.dataset.m; muted.has(m) ? muted.delete(m) : muted.add(m); b.setAttribute('aria-pressed', muted.has(m)); if (ctx) mutes(); };
+const warm = () => { const v = +$('vel').value; if (isKit(cur)) { for (let x = 0; x < 4; x++) for (const k in DRUMS) if (x < KINDS(cur, +k)) note(cur, +k, v, x); } else for (let k = 48; k <= 72; k++) note(cur, k + oct * 12, v); };
+
+// ---- keyboard and pads
+const LO = 36, HI = 84, isB = k => [1, 3, 6, 8, 10].includes(k % 12), held = new Map(), W = 100 / 29;
+{ let x = 0, h = ''; for (let k = LO; k <= HI; k++) if (isB(k)) h += `<div class="k b" data-n="${k}" style="left:${x * W - W * .3}%;width:${W * .6}%"></div>`; else { h += `<div class="k" data-n="${k}" style="left:${x * W}%;width:${W}%"></div>`; x++; } $('keys').innerHTML = h; }
+const label = () => { for (const e of document.querySelectorAll('.k:not(.b)')) e.textContent = e.dataset.n % 12 ? '' : 'C' + (e.dataset.n / 12 - 1 + oct); };
+$('pads').innerHTML = Object.entries(DRUMS).map(([k, n]) => `<button class="pad" data-n="${k}">${n}<small>Key ${k}</small></button>`).join('');
+async function down(id, key, vel = +$('vel').value) {
+  boot(); up(id); const h = { off: null, gone: false, el: document.querySelector(isKit(cur) ? `.pad[data-n="${key}"]` : `.k[data-n="${key - oct * 12}"]`), name: cur }; held.set(id, h); h.el?.classList.add('dn'); if (isKit(cur) && !DRUMS[key] || key < 12 || key > 115) return;
+  const x = vary(cur, key), first = idOf(cur, key, vel), ready = isKit(cur) || !cache.has(first) || cache.has(idOf(cur, key, vel, x)), n = await note(cur, key, vel, ready ? x : 0); if (!ready) note(cur, key, vel, x); if (!n) return;   // a new take is prepared for next time, never waited for h.off = sound(h.name, n, vel, 0); if (h.gone) h.off();
+}
+function up(id) { const h = held.get(id); if (!h) return; held.delete(id); h.gone = true; h.off?.(); h.el?.classList.remove('dn'); }
+$('keys').onpointerdown = e => { const k = e.target.dataset.n; if (k) { e.target.releasePointerCapture?.(e.pointerId); down(e.pointerId, +k + oct * 12); } };
+$('keys').onpointerover = e => { const k = e.target.dataset.n; if (k && e.pointerType === 'mouse' && e.buttons & 1) down(e.pointerId, +k + oct * 12); };
+$('pads').onpointerdown = e => { const b = e.target.closest('.pad'); if (b) down(e.pointerId, +b.dataset.n); }; $('pads').onclick = e => { if (e.detail === 0) { const b = e.target.closest('.pad'); if (b) { down('kb', +b.dataset.n); setTimeout(() => up('kb'), 150); } } };
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => up(e.pointerId)); addEventListener('blur', () => [...held.keys()].forEach(up));
+const PC = 'awsedftgyhujk', PD = [36, 37, 38, 39, 42, 46, 41, 45, 47, 50, 49, 51, 53];
+addEventListener('keydown', e => { if (e.target.id === 'say') return; const i = PC.indexOf(e.key.toLowerCase()); if (i < 0 || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; down('c' + i, isKit(cur) ? PD[i] : 60 + i + oct * 12); }); addEventListener('keyup', e => up('c' + PC.indexOf(e.key.toLowerCase())));
+const shift = d => { [...held.keys()].forEach(up); oct = Math.max(-1, Math.min(2, oct + d)); label(); warm(); }; $('odn').onclick = () => shift(-1); $('oup').onclick = () => shift(1); $('vel').onchange = warm;
+if (navigator.requestMIDIAccess && self === top) { $('midi').hidden = false; $('midi').onclick = async () => { try { const m = await navigator.requestMIDIAccess(), hook = () => { for (const i of m.inputs.values()) i.onmidimessage = ({ data: [s, k, v] }) => { const c = s & 240; if (c === 144 && v) down('m' + k, k, v); else if (c === 128 || c === 144) up('m' + k); }; $('midi').textContent = m.inputs.size ? `${m.inputs.size} MIDI input${m.inputs.size > 1 ? 's' : ''} connected` : 'No MIDI keyboard found yet'; }; m.onstatechange = hook; boot(); hook(); } catch { $('midi').textContent = 'MIDI access was refused'; } }; }
+
+// ---- piano roll
+const cv = $('roll'), g = cv.getContext('2d'); let w = 0, h = 0, still;
+function base() {
+  const r = cv.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); w = cv.width = Math.max(1, r.width * q | 0); h = cv.height = Math.max(1, r.height * q | 0); still = document.createElement('canvas'); still.width = w; still.height = h; const c = still.getContext('2d'); c.fillStyle = '#2b1300';
+  for (let b = 0; b < T.beats; b += T.bar) { c.globalAlpha = b % (T.bar * 4) ? .1 : .28; c.fillRect(b / T.beats * w, 0, Math.max(1, q), h); } T.top ||= Math.max(93, ...T.notes.flatMap(n => isKit(n.ch) ? 0 : n.line ? n.line.map(q => q[2] + 2) : n.key + 2)); T.drawn ||= T.notes.flatMap(n => n.line ? n.line.map(([t, d, key, vel]) => ({ ch: n.ch, t: n.t + t, d, key, vel })) : n); T.drawn.forEach(n => { c.globalAlpha = (T.words ? .16 : .3) + (T.words ? .3 : .5) * n.vel / 127; c.fillRect(...box(n)); }); c.globalAlpha = 1; T.words?.forEach(n => c.fillRect(...box(n))); draw(true);
+}
+const lane = Object.keys(DRUMS), box = n => isKit(n.ch) ? [n.t / T.beats * w, h * (.84 + .15 * lane.indexOf(String(n.key)) / lane.length), Math.max(2, w * .0022), Math.max(2, h * .012)] : [n.t / T.beats * w, h * .8 * (1 - (n.key + (n.ph ? own()?.up ?? T.lift : 0) - 27) / (T.top - 27)), Math.max(2, n.d / T.beats * w - 1), Math.max(2, h * (n.ph ? .024 : .0125))];
+function draw(force) {
+  const t = run?.on ? (ctx.currentTime - run.t0) / run.spb : -1; if (t >= 0) words(t); if (still && (force || t >= 0 || draw.was >= 0)) { g.clearRect(0, 0, w, h); g.drawImage(still, 0, 0); if (t >= 0) { g.fillStyle = '#c4161c'; for (const n of [...(alone ? [] : T.drawn), ...(T.words || [])]) if (n.t <= t && t < n.t + Math.max(.2, n.d) && !muted.has(n.ch || 'voice')) { const [x, y, a, b] = box(n); g.fillRect(x - 1, y - 2, a + 2, b + 4); } g.fillRect(t / T.beats * w, 0, Math.max(2, w / 700), h); } } draw.was = t;
+}
+function frame() { draw(); following(); for (const k in chan) { const c = chan[k]; c.a.getFloatTimeDomainData(c.d); let p = 0; for (const x of c.d) p = Math.max(p, Math.abs(x)); c.v = Math.max(p, (c.v || 0) * .9); $('p-' + k).lastChild.firstChild.style.transform = `scaleX(${Math.min(1, Math.sqrt(c.v) * 1.2)})`; } requestAnimationFrame(frame); }
+const mx = Math.max(...SCORES.flatMap(s => [s[1], s[2]])); $('score').innerHTML = SCORES.map(([n, a, b]) => `<div>${BANK[n].title}</div><div><div class="bar"><i style="width:${a / mx * 52}%"></i>${a.toFixed(1)} this page</div><div class="bar"><i style="width:${b / mx * 52}%"></i>${b.toFixed(1)} between soundfonts</div></div>`).join('');
+$('heard').innerHTML = /*HEARD*/.map(([n, a]) => `<div>${n}</div><div class="bar"><i style="width:${a}%"></i>${a}%</div>`).join('');
+label(); words(-1); faces(); singer(); pick('piano'); const ro = new ResizeObserver(base); ro.observe(cv); $('kwrap').scrollLeft = 200; frame();
+$('shape').open = innerWidth > 820;   // on a phone the words and the notes would be far below
+window.__gm = { start, stop, tell, hushed, talking: () => ({ on: !!talk.on, t: talk.on?.t0 == null ? null : ctx.currentTime - talk.on.t0, now: document.querySelector('#said .now')?.textContent ?? '', phrases: talk.on?.list?.length ?? 0, live: talk.on?.live.length ?? 0 }), bounce, voices: name => TUNES[name].who ? Object.keys(VOICES) : [''], note, cached: () => cache.size, state: () => ({ on: !!run?.on, i: run?.i, live: main?.live.size || 0, missed, rate: ctx?.sampleRate, ctx: ctx?.state }) };
+}
+</script></body></html>

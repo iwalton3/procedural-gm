@@ -1,0 +1,6 @@
+// node experiments/lyrics/words.mjs   words of stories.js that spoken.js cannot say yet, and words it can say that nobody uses
+import fs from 'node:fs'; import { SCENES, STORIES, readings, scenes, story } from '../../radio/v2/stories.js'; import { speak } from '../../radio/v2/spoken.js';
+const seen = new Set(), eat = t => { for (const r of readings(t)) for (const x of [r.text, r.turned]) for (const w of (x ?? '').replace(/\{\}/g, '').toLowerCase().split(/[^a-z']+/)) if (w) seen.add(w); }; let pairs = 0;
+for (const k in STORIES) { const S = story(k); Object.values(S.at).flat().forEach(([t]) => eat(t)); [...S.plain, ...S.tag].forEach(eat); for (const q of ['after', 'open', 'more', 'later', 'turn', 'end']) for (const p of S[q]) { pairs++; if (p.length !== 2) console.log('not two lines:', k, p); p.forEach(eat); } } for (const w in SCENES) for (const p of scenes(w)) { pairs++; p.forEach(eat); }
+const own = /const EVERYDAY = `([^`]*)`/.exec(fs.readFileSync(new URL('../../radio/v2/spoken.js', import.meta.url), 'utf8'))[1].split(/\s+/).map(x => x.slice(0, x.indexOf(':')));
+console.log(`${Object.keys(STORIES).length} stories, ${pairs} pairs of lines, ${seen.size} words`); console.log('nobody can say:', [...seen].filter(w => !speak(w, true)).sort().join(' ') || 'nothing'); console.log('nobody uses:', own.filter(w => !seen.has(w)).join(' ') || 'nothing');

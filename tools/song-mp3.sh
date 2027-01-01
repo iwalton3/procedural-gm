@@ -1,0 +1,4 @@
+#!/bin/sh
+# tools/song-mp3.sh songs/<album>/<song>.js [out name] -> dist/compare/<name>.mp3, as the streaming engine plays it
+cd "$(dirname "$0")/.." || exit 1; N=${2:-$(basename "$1" .js)}; mkdir -p dist/compare out
+node --input-type=module -e "import { load } from '$PWD/tools/songdata.mjs'; import { Stream } from '$PWD/src/stream.js'; import { writeWav } from '$PWD/tools/wav.mjs'; const song = await load('$PWD/$1'); let s = new Stream({ ...song, trim: 1 }), L = [], R = [], pk = 0; for (let o; (o = s.read(44100));) { L.push(o[0]); R.push(o[1]); for (const x of o) for (const v of x) pk = Math.max(pk, Math.abs(v)); } const g = .84 / pk, cat = a => { const o = new Float32Array(s.length); let p = 0; for (const x of a) { for (let i = 0; i < x.length; i++) o[p + i] = x[i] * g; p += x.length; } return o; }; writeWav('$PWD/out/$N.wav', cat(L), cat(R));" && ffmpeg -v error -y -i "out/$N.wav" -b:a 192k "dist/compare/$N.mp3" && echo "dist/compare/$N.mp3"

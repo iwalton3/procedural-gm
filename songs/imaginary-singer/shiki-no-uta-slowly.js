@@ -1,0 +1,1 @@
+export const TITLE = '数式のうた、ゆっくり (Song of a Formula, Slowly)', LANG = 'ja', VOICE = 'natural', VOX = .85, BAND = .8, ABOUT = 'The same words with piano and orchestra.'; export { song, lyrics, harmony, BPM, BEATS, WET } from '../../src/ballad.js';

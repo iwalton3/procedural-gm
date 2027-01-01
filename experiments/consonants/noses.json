@@ -1,0 +1,194 @@
+[
+[
+"M P end",
+"n00endbump",
+"I saw the bump.",
+"I saw the bum.",
+"bump",
+"bum"
+],
+[
+"M P in",
+"n00inbump",
+"The bump is here again.",
+"The bum is here again.",
+"bump",
+"bum"
+],
+[
+"M P end",
+"n01endlamp",
+"I saw the lamp.",
+"I saw the lamb.",
+"lamp",
+"lamb"
+],
+[
+"M P in",
+"n01inlamp",
+"The lamp is here again.",
+"The lamb is here again.",
+"lamp",
+"lamb"
+],
+[
+"M P end",
+"n02endcamp",
+"I saw the camp.",
+"I saw the cam.",
+"camp",
+"cam"
+],
+[
+"M P in",
+"n02incamp",
+"The camp is here again.",
+"The cam is here again.",
+"camp",
+"cam"
+],
+[
+"M P end",
+"n03enddamp",
+"I saw the damp.",
+"I saw the dam.",
+"damp",
+"dam"
+],
+[
+"M P in",
+"n03indamp",
+"The damp is here again.",
+"The dam is here again.",
+"damp",
+"dam"
+],
+[
+"N T end",
+"n04endtent",
+"I saw the tent.",
+"I saw the ten.",
+"tent",
+"ten"
+],
+[
+"N T in",
+"n04intent",
+"The tent is here again.",
+"The ten is here again.",
+"tent",
+"ten"
+],
+[
+"N T end",
+"n05endplant",
+"I saw the plant.",
+"I saw the plan.",
+"plant",
+"plan"
+],
+[
+"N T in",
+"n05inplant",
+"The plant is here again.",
+"The plan is here again.",
+"plant",
+"plan"
+],
+[
+"N T end",
+"n06endpaint",
+"I saw the paint.",
+"I saw the pain.",
+"paint",
+"pain"
+],
+[
+"N T in",
+"n06inpaint",
+"The paint is here again.",
+"The pain is here again.",
+"paint",
+"pain"
+],
+[
+"NG K end",
+"n07endthink",
+"I saw the think.",
+"I saw the thing.",
+"think",
+"thing"
+],
+[
+"NG K in",
+"n07inthink",
+"The think is here again.",
+"The thing is here again.",
+"think",
+"thing"
+],
+[
+"NG K end",
+"n08endbank",
+"I saw the bank.",
+"I saw the bang.",
+"bank",
+"bang"
+],
+[
+"NG K in",
+"n08inbank",
+"The bank is here again.",
+"The bang is here again.",
+"bank",
+"bang"
+],
+[
+"NG K end",
+"n09endsink",
+"I saw the sink.",
+"I saw the sing.",
+"sink",
+"sing"
+],
+[
+"NG K in",
+"n09insink",
+"The sink is here again.",
+"The sing is here again.",
+"sink",
+"sing"
+],
+[
+"N CH end",
+"n10endbunch",
+"I saw the bunch.",
+"I saw the bun.",
+"bunch",
+"bun"
+],
+[
+"N CH in",
+"n10inbunch",
+"The bunch is here again.",
+"The bun is here again.",
+"bunch",
+"bun"
+],
+[
+"N CH end",
+"n11endpinch",
+"I saw the pinch.",
+"I saw the pin.",
+"pinch",
+"pin"
+],
+[
+"N CH in",
+"n11inpinch",
+"The pinch is here again.",
+"The pin is here again.",
+"pinch",
+"pin"
+]
+]

@@ -1,0 +1,24 @@
+// node experiments/speaking/clips.mjs <out folder> [seed, 5] [lines]   lines: instead of the texts, twelve lines that nobody can guess and four of two halves, whose ends are soft, each by one voice: <id>-<voice>-<state>.mp3; states: 0 the page as it is, 1 `level` in all four voices, 2 `effort` with it (docs/research/reading-prosody.md). For words give each line in one state only. Without it: four texts that nobody has read before, each by all four voices of the page talk/, for one page to listen to: <text>-<voice>-<state>.mp3, equally loud. States: 0 without anything the singers learned for their consonants on 30 and 31 December, 1 the page as it is, 2 with `joins`, `taps` and, for the warm one, whose mouth is ours, `level` (src/speak.js, docs/research/reading-residual.md). The reading, its dice and the person are the same in all three
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { tmpdir } from 'node:os'; import { SR } from '../../src/dsp.js'; import { utter } from '../../src/speak.js'; import { made } from '../../src/reader.js'; import { READER } from '../../src/reader-model.js'; import { writeWav } from '../../tools/wav.mjs'; import { ear } from '../../listening/voice2/make.mjs'; import { voices } from './reader.mjs';
+const [OUT, seed = '5', lines] = process.argv.slice(2), PAD = .5; fs.mkdirSync(OUT, { recursive: true });
+/** As the page has them: middle of the voice, kind for the model, its own mouth or ours. */
+const WHO = { warm: [56, { kind: 1, moves: false }], bright: [62, { kind: 2 }], soft: [56, { kind: 1 }], deep: [45, { kind: 0 }] };
+export const TEXTS = {
+  bucket: 'The yellow bucket is under the water tank. Take a better coat, and mind the wet step.',
+  bees: 'My sister keeps bees on the roof of the library. Every August we get a jar of honey and a list of complaints.',
+  chair: 'Somebody has moved the big red chair. A good dog does not read the paper, so I would like to know who did.',
+  match: 'I packed a blanket, two candles and a teapot. Did you bring a match, or shall we sit in the dark?',
+};
+export const LINES = {
+  w1: ['warm', 'The widow painted a hollow ladder.'], w2: ['warm', 'A farmer swallowed the crooked button.'], w3: ['warm', 'Seven lanterns bullied the quiet baker.'], w4: ['warm', 'My left shoe owes the river money, but the river never asks.'],
+  b1: ['bright', 'The tailor buried a nervous kettle.'], b2: ['bright', 'A pirate folded the lonely carpet.'], b3: ['bright', 'Nobody married the wooden pigeon.'], b4: ['bright', 'The lemon went to bed early, and the spoons complained.'],
+  s1: ['soft', 'The robin borrowed a bitter anchor.'], s2: ['soft', 'A doctor whistled the narrow blanket.'], s3: ['soft', 'Eleven pillows followed the rusty hammer.'], s4: ['soft', 'Our window has forgotten Tuesday, so the garden came inside.'],
+  d1: ['deep', 'The soldier polished a tired melon.'], d2: ['deep', 'A spider mended the golden trumpet.'], d3: ['deep', 'Twenty umbrellas forgave the tall butcher.'], d4: ['deep', 'The candle lied about the weather, and the chairs believed it.'] };
+const JOBS = lines ? Object.entries(LINES).map(([id, [who, text]]) => [id, text, who]) : Object.entries(TEXTS).flatMap(([id, text]) => Object.keys(WHO).map(who => [id, text, who]));
+const STATES = lines ? [who => ({ joins: true, taps: true, level: who === 'warm' }), () => ({ joins: true, taps: true, level: true }), () => ({ joins: true, taps: true, level: true, effort: true })] : [() => ({ parts: [] }), () => ({}), who => ({ joins: true, taps: true, ...(who === 'warm' && { level: true }) })];
+for (const [id, text, who] of JOBS) { const [key, how] = WHO[who], L = made(READER, text, { ...how, person: 5, seed: +seed }), clips = STATES.map((state, k) => {
+  const out = new Float32Array(Math.ceil((L.at(-1).t0 + L.at(-1).secs + 1.4) * SR)); for (const p of L) { const { x, at } = utter(p, voices[who], { key, ...state(who) }), a = Math.round((at + PAD) * SR); for (let i = Math.max(0, -a); i < x.length && i + a < out.length; i++) out[i + a] += x[i]; }
+  const g = 10 ** (-19 / 20) / ear(out, out); let pk = 0; for (let i = 0; i < out.length; i++) pk = Math.max(pk, Math.abs(out[i] *= g)); if (!Number.isFinite(pk) || !pk) throw Error(`${id} ${who} ${k}: silent`); return { out, pk };
+  }), low = Math.min(1, .98 / Math.max(...clips.map(c => c.pk))); for (const [k, { out, pk }] of clips.entries()) {      // one of the three too high: all three softer, so that they stay equally loud
+  for (let i = 0; i < out.length; i++) out[i] *= low;   const wav = `${tmpdir()}/clips-${process.pid}.wav`; writeWav(wav, out, out); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, '-b:a', '192k', `${OUT}/${id}-${who}-${k}.mp3`]); fs.unlinkSync(wav); console.log(id, who, k, `${(out.length / SR).toFixed(1)} s, peak ${(pk * low).toFixed(2)}`);
+} }

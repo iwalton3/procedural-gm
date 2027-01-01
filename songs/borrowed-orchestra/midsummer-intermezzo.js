@@ -1,0 +1,16 @@
+import { orchestra, strings, tremolo } from '../../tools/old-music.mjs';
+export const TITLE = "A Midsummer Night's Dream, Intermezzo", ARTIST = 'Felix Mendelssohn', ABOUT = 'Allegro appassionato, from the music for Shakespeare\'s play, op. 61: Hermia wakes in the forest and runs looking for Lysander. It stops where she loses the trail, before the workmen arrive.', BPM = 164, BAR = 3, WET = 1.9;
+export const CREDIT = { composer: 'Felix Mendelssohn', by: 'Felix Braun', source: 'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=80', licence: 'Public Domain' };
+const within = (n, spans) => spans.some(([a, z]) => n.bar >= a && n.bar <= z), trem = (n, last) => { const b = Math.floor(n.t / 3 + 1e-6) + 1; return b < last && b !== 73 && (n.d >= 1.4 || b >= 35 && b <= 43 && n.d > .4); };
+const pizzicato = { basses: [[2, 61], [73, 110], [116, 118], [124, 141]], cellos: [[27, 30], [57, 61], [73, 73], [92, 93], [105, 110], [116, 118], [124, 141]], inner: [[73, 73], [127, 141]] }, by = (who, yes) => n => within(n, pizzicato[who]) === yes;
+const touch = n => n.stroke ? undefined : n.d > .4 && n.d < .6 ? !n.next || n.next.t - n.t > .6 ? .6 : .9 : n.d > .9 && n.d < 1.1 && !(n.next && n.next.t - n.t < 1.1) ? .7 : undefined;
+const P = orchestra({
+  midi: new URL('./midi/midsummer-intermezzo.mid', import.meta.url), bpm: BPM, bar: 3, seed: 61, marked: true,
+  fix: T => { tremolo(T[7], n => trem(n, 127)); tremolo(T[8], n => trem(n, 127)); tremolo(T[9], n => { const b = Math.floor(n.t / 3 + 1e-6) + 1; return n.d >= 1.4 && (b <= 25 || b >= 31 && b <= 33 || b >= 37 && b <= 41 || b >= 52 && b <= 55 || [99, 101, 103, 104].includes(b)); }); for (const n of T[5]) if (n.key < 34) n.key += 24; },
+  phrases: '1.667 3.667 5.667 7.667 9 11 13 15 18 20.5 23 26 31 34 39 43 46 51 54 56 62 65 69 74 78 81 85 88 91 95 99 103 105 109 111 115 119 123 127 131 135 139', rubato: .02, arc: 5,
+  tempo: '1 160 9 166 23 160 27 164 51 168 62 ~ 68 158 69 160 74 170 92 160 99 158 105 ~ 111 172 123 168 131 ~ 141 128', level: '1 0 40 1 51 0 74 0 99 1 119 2 127 1 135 3 142 3',
+  parts: [{ ch: 'flute', track: 1, lines: 2, seat: -.15, db: '1 0 69 1.5 99 0', touch }, { ch: 'oboe', track: 2, lines: 2, seat: .1, db: '1 2.5 69 2.5', touch }, { ch: 'clarinet', track: 3, lines: 2, seat: -.08, db: 0, touch }, { ch: 'bassoon', track: 4, lines: 2, seat: .16, db: '1 0 111 1.5', touch }, { ch: 'horn', track: 5, lines: 2, seat: -.4, db: -2, touch },
+    ...strings([6, 7, 8, 9, 10], [{ db: 4.5, touch }, { db: '1 -9 111 -6', touch, only: by('inner', false) }, { db: '1 -8.5 111 -6', touch, only: by('inner', false) }, { db: '1 -8.5 34 -5 51 -4 74 2.5 91 -2 111 1.5', touch, only: by('cellos', false) }, { db: '1 -1', touch, only: by('basses', false) }], [5, 3, 3, 3, 2]),
+    { ch: 'pizz', name: 'pizz basses', track: 10, seat: .6, db: 1, range: [.2, .8], only: n => by('basses', true)(n) && n.key >= 28, touch: () => 1 }, { ch: 'pizz', name: 'pizz cellos', track: 9, seat: .4, db: -1, range: [.2, .8], only: by('cellos', true), touch: () => 1 }, { ch: 'pizz', name: 'pizz inner', track: [7, 8], seat: 0, db: -1.5, range: [.15, .85], only: by('inner', true), touch: () => 1 }], after: 1.6,
+});
+export const BEATS = P.beats, song = () => structuredClone(P.notes);

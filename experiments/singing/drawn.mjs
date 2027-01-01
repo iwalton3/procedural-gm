@@ -1,0 +1,15 @@
+// node experiments/singing/drawn.mjs [woman|man] [how many] [within]   voices nobody has: settings drawn from how those of real women and men are spread (docs/research/settings-of-people.json, pooled over singers by tools/typical/reached.py), as JSON, one a line
+// person(seed, 'woman' | 'man', { within: .8 }): settings as many.mjs settings() wants them, inside the given share of real people. oddness(settings, 'woman' | 'man'): how many percent of real people lie nearer to the middle. The middle is no goal: a voice built to it lost against the radio's ("Who sings?")
+import fs from 'node:fs'; import { gauss, rng } from '../../src/dsp.js';
+const D = JSON.parse(fs.readFileSync(new URL('../../docs/research/settings-of-people.json', import.meta.url))), who = s => D[s === 'man' || s === 'men' ? 'men' : 'women'], K = D.settings, n = K.length;
+const cholesky = C => { const L = C.map(r => r.map(() => 0)); for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { let s = C[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k]; L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-9)) : s / L[j][j]; } return L; }, roots = new Map(), root = s => { const w = who(s); if (!roots.has(w)) roots.set(w, cholesky(w.correlation)); return roots.get(w); };
+/** Distance from the middle in spreads, what goes together counted once: 1 is an ordinary singer. */
+export function distance(t, sex = 'woman') { const w = who(sex), L = root(sex), y = []; let s = 0; for (let i = 0; i < n; i++) { let z = ((D.log[i] ? Math.log(t[K[i]]) : t[K[i]]) - w.centre[i]) / w.spread[i]; for (let k = 0; k < i; k++) z -= L[i][k] * y[k]; y.push(z / L[i][i]); s += y[i] ** 2; } return Math.sqrt(s / n); }
+const table = sex => { const q = Object.entries(who(sex).distance).map(([p, d]) => [+p, d]).sort((a, b) => a[0] - b[0]); return [[0, 0], ...q, [100, 2 * q.at(-1)[1]]]; }, between = (T, x, from, to) => { for (let i = 1; i < T.length; i++) if (x <= T[i][from]) return T[i - 1][to] + (T[i][to] - T[i - 1][to]) * (x - T[i - 1][from]) / (T[i][from] - T[i - 1][from]); return T.at(-1)[to]; };
+export const oddness = (t, sex = 'woman') => +between(table(sex), distance(t, sex), 1, 0).toFixed(1);
+export function person(seed, sex = 'woman', { within = .8 } = {}) {
+  const w = who(sex), L = root(sex), r = rng(seed * 6151 + 29), g = () => gauss(r), most = between(table(sex), within * 100, 0, 1); for (let i = 0; i < 4; i++) r();
+  for (let turn = 0; turn < 5000; turn++) { const e = K.map(g), t = { ...D.held, ...w.others }; let ok = true; K.forEach((k, i) => { let z = 0; for (let j = 0; j <= i; j++) z += L[i][j] * e[j]; const x = w.centre[i] + z * w.spread[i], [lo, hi] = D.range[k]; t[k] = +(D.log[i] ? Math.exp(x) : x).toFixed(4); ok &&= t[k] >= lo && t[k] <= hi; }); if (ok && distance(t, sex) <= most) return t; }
+  throw Error('nobody like that');
+}
+if (process.argv[1] === new URL(import.meta.url).pathname) { const [sex = 'woman', many = 5, within = .8] = process.argv.slice(2); for (let i = 1; i <= +many; i++) { const t = person(i, sex, { within: +within }); console.log(JSON.stringify({ oddness: oddness(t, sex), ...t })); } }

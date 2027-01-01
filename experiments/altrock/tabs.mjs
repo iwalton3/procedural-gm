@@ -1,0 +1,3 @@
+// node experiments/altrock/tabs.mjs [how many] [mode] [bpm] [bar]   riffs as guitarists write them down
+import { makeRiff, neck, tab } from '../../radio/v2/riffs.js'; import { dice } from '../../radio/v2/theory.js';
+const [n = 6, mode = 'minor', bpm = 116, bar = 4] = process.argv.slice(2); let ms = 0; for (let i = 0; i < +n; i++) { const r = dice('tab ' + i), N = neck(r.int(0, 11)), t = performance.now(), R = makeRiff(r, { mode, bar: +bar, bpm: +bpm, neck: N }); ms += performance.now() - t; console.log(`\n${i}: ${R.groups.map(g => g.join('+')).join(' | ')}, ${R.between}, ${R.body}, heads ${R.heads}, ends: ${R.end}`); console.log(tab(R).split('\n').slice(2).join('\n')); } console.log((ms / n).toFixed(1), 'ms each');

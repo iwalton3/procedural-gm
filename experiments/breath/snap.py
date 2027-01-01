@@ -1,0 +1,7 @@
+"""python3 experiments/breath/snap.py [file...]   does a new note click? The strongest 3 ms above 7 kHz around each new note, against the music's own level there and then, dB: median and the worst twentieth. A click is broad and short; a tongue or bow is broad and some 20 to 50 ms long, so also how much of it is left 12 ms later."""
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../tools")); from realsing import *; from scipy.signal import butter, sosfiltfilt
+H = 132; FR = SR/H
+for p in sys.argv[1:] or sorted((ROOT/"refs/solo-lines").glob("*.ogg"))+sorted((ROOT/"out/breath-tune").glob("*.wav")):
+    x = load(p).mean(axis=1)[:SR*120]; e = lambda s: 10*np.log10((s[:len(s)//H*H].reshape(-1, H)**2).mean(axis=1)+1e-13); hi, all_ = e(sosfiltfilt(butter(6, 7000, "high", fs=SR, output="sos"), x)), e(x); all_ = 10*np.log10(np.convolve(10**(all_/10), np.ones(33)/33, "same")); flux = hi-np.r_[np.full(8, hi[0]), hi[:-8]]; use = all_ > np.percentile(all_, 90)-15; on = [i for i in range(20, len(hi)-20) if use[i] and flux[i] > 8 and flux[i] == flux[i-15:i+16].max()]
+    if len(on) < 4: print(f"{os.path.basename(str(p))[:34]:36s} {len(on)} sudden starts"); continue
+    pk = np.array([hi[i-1:i+4].max()-all_[i] for i in on]); left = np.array([hi[i+5:i+8].mean()-hi[i-1:i+4].max() for i in on]); print(f"{os.path.basename(str(p))[:34]:36s} {len(on):4d} sudden starts   strongest {np.median(pk):6.1f}, {np.percentile(pk, 95):6.1f} dB   left after 12 ms {np.median(left):6.1f} dB")

@@ -1,0 +1,4 @@
+// node experiments/ear/who.mjs <folder> <genre> <seed>   40 seconds from the middle of a song, whole and with each part silent in turn; who.py then says which part a number comes from
+import fs from 'node:fs'; import { compose } from '../../radio/compose.js'; import { Stream } from '../../src/stream.js'; import { writeWav } from '../../tools/wav.mjs';
+const [folder, genre, seed] = process.argv.slice(2), full = compose({ genre, seed }), parts = ['-', ...new Set(full.notes.map(n => n.p === 'double' ? 'tune' : n.p))]; fs.mkdirSync(folder, { recursive: true });
+for (const p of parts) { const s = p === '-' ? full : compose({ genre, seed, mute: [p] }), [l, r] = new Stream(s, { from: Math.max(0, s.beats * 60 / s.bpm / 2 - 20) }).read(40 * 44100); writeWav(`${folder}/${genre}~${seed}~${p}.wav`, l, r); }

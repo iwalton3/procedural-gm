@@ -1,0 +1,4 @@
+// batch.mjs <folder> <part> <of> [json]   all texts of q.json and every 6th of lines.json, by warm, high and man
+import fs from 'node:fs'; const S=process.env.TTS + '/'; const [,,dir,p,of,j='{}']=process.argv; const { say }=await import('./say.mjs'),{ writeWav }=await import('../../tools/wav.mjs'); fs.mkdirSync(dir,{recursive:true});
+const T=[...JSON.parse(fs.readFileSync(new URL('q.json', import.meta.url))).map((t,i)=>['q'+i,t]),...JSON.parse(fs.readFileSync(new URL('../../experiments/made-up/lines.json', import.meta.url))).map((t,i)=>['l'+i,t]).filter((_,i)=>i%6===0)],K=[['warm',3,57],['high',3,64],['man',1,46]]; let i=0;
+for(const [id,t] of T) for(const [k,s,key] of K) { if(i++%+of!==+p) continue; const {out}=say(t,k,s+(i%4)*2,key+(i%3)-1,{seed:i,...JSON.parse(j)}); const f=`${dir}/${k[0]}-${k}-${id}`; writeWav(f+'.wav',out,out); fs.writeFileSync(f+'.txt',t.replace(/[.,!?]/g,'')); }

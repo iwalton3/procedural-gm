@@ -1,0 +1,45 @@
+
+ANTICLOCKWISE   (record fern)
+9 songs, 32:23, trance with dance pop and ambient. It begins in the dark and ends in daylight.
+                                                                                  dark   light  still driving  far    near
+ 1  The Thaw                                     3:03  138  B dorian      opening   ·o·········  ······o····  ····o······  space lead
+ 2  The Figure Skater Goes Round Again           3:00  140  F# dorian     single    ····o······  ········o··  ····o······  space lead
+ 3  Everybody Off the Ice                        3:56  139  C# minor      portrait  ···o·······  ·······o···  ······o····  pluck
+ 4  Somebody's Brother Never Learned to Stop     3:03  127  E major       trip      ····o······  ·······o···  ···o·······  Dance pop, pluck
+ 5  The Second Winter                            4:09  140  C# minor      night     ·o·········  ········o··  ···o·······  pluck
+ 6  The Left Skate for the Beginners             4:07   55  A mixolydian  centre    ···o·······  ··o········  ·······o···  Ambient, space lead
+ 7  The Man Who Drives the Ice Machine, Last Lap 3:03  138  D major       thaw      ······o····  ·······o···  ·····o·····  pluck
+ 8  A Paper Cup for the Hockey Team              4:07  141  B minor       climb     ·······o···  ·········o·  ·o·········  space lead
+ 9  The Thaw, Much Later                         3:55   58  B mixolydian  farewell  ······o····  ···o·······  ·o·········  Ambient, vibraphone
+      Its tune is the theme of “The Thaw”, the song the album began with, over other chords and on another instrument, 80 beats a minute slower.
+    composed, the lengths are off by 0.5 s at most
+
+THE LONG FORECAST FOR THE RADIO OFFICER   (record lemon)
+8 songs, 25:56, house with dance pop and lofi hip-hop. It is brightest in the middle.
+                                                                                  dark   light  still driving  far    near
+ 1  The Rain Shadow                              2:51  124  D minor       opening   ···o·······  ······o····  ······o····  electric piano
+ 2  The Long Forecast for the Radio Officer      2:48  126  F mixolydian  single    ·······o···  ········o··  ·······o···  electric piano
+ 3  The Relief Observer Leans into the Wind      3:04  126  Bb major      trip      ········o··  ·······o···  ······o····  Dance pop, hyper saw
+ 4  A Weather Balloon                            2:41  126  G dorian      night     ·····o·····  ·········o·  ·····o·····  organ
+ 5  The Three O'Clock Reading                    3:39   70  Eb lydian     centre    ······o····  ··o········  ··········o  Lofi hip-hop, electric piano
+ 6  The Forecaster Looks West                    2:51  124  F major       thaw      ·········o·  ·······o···  ········o··  organ
+ 7  The Barometer for a Heron                    4:18  127  Bb major      climb     ·······o···  ··········o  ···o·······  electric piano
+ 8  The Rain Shadow, Much Later                  3:44   73  D mixolydian  farewell  ···o·······  ···o·······  ····o······  Lofi hip-hop, digital keys
+      Its tune is the theme of “The Rain Shadow”, the song the album began with, over other chords and on another instrument, 51 beats a minute slower.
+    composed, the lengths are off by 0.4 s at most
+
+TEN MINUTES TO CLOSING   (record harbour)
+9 songs, 28:57, sovietwave with shoegaze and ambient. It begins in the dark and ends in daylight.
+                                                                                  dark   light  still driving  far    near
+ 1  The Atlas                                    3:24   95  E minor       opening   ···o·······  ····o······  ·····o·····  electric piano
+ 2  Closed for Counting                          3:10  102  A dorian      single    ······o····  ·······o···  ······o····  electric piano
+ 3  The Card Index for the Night Cleaner         4:02   96  E dorian      portrait  ····o······  ····o······  ·······o···  sliding lead
+ 4  A Pressed Flower under the Skylight          3:40  115  A mixolydian  trip      ······o····  ······o····  ·····o·····  Shoegaze, electric piano
+ 5  Ten Minutes to Closing                       1:47   55  D major       interlude ·····o·····  ·o·········  ··o········  Ambient, piano
+      The theme of “The Atlas” passes through.
+ 6  A Borrowed Pencil                            3:12  101  F# minor      night     ··o········  ······o····  ····o······  sliding lead
+ 7  The Chess Club Is Three Weeks Late           4:01   80  B dorian      centre    ···o·······  o··········  ·········o·  electric piano
+ 8  The Man Who Reads Timetables, Exam Week      3:37  107  A major       climb     ········o··  ········o··  ··o········  electric piano
+ 9  The Atlas Once More                          2:04   86  E dorian      farewell  ·······o···  ·o·········  ···o·······  string machine
+      Its tune is the theme of “The Atlas”, the song the album began with, over other chords and on another instrument, 9 beats a minute slower.
+    composed, the lengths are off by 0.5 s at most

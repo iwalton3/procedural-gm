@@ -1,0 +1,82 @@
+[
+[
+"end P 0",
+"q00keep",
+"I only said keep.",
+"I only said key.",
+"keep",
+"key"
+],
+[
+"end P 0",
+"q01hope",
+"I only said hope.",
+"I only said hoe.",
+"hope",
+"hoe"
+],
+[
+"end P 0",
+"q02type",
+"I only said type.",
+"I only said tie.",
+"type",
+"tie"
+],
+[
+"end P 0",
+"q03soup",
+"I only said soup.",
+"I only said sue.",
+"soup",
+"sue"
+],
+[
+"end P 0",
+"q04shape",
+"I only said shape.",
+"I only said shay.",
+"shape",
+"shay"
+],
+[
+"end P T",
+"q05cap",
+"I only said cap.",
+"I only said cat.",
+"cap",
+"cat"
+],
+[
+"end P T",
+"q06map",
+"I only said map.",
+"I only said mat.",
+"map",
+"mat"
+],
+[
+"end P T",
+"q07hip",
+"I only said hip.",
+"I only said hit.",
+"hip",
+"hit"
+],
+[
+"end P K",
+"q08lip",
+"I only said lip.",
+"I only said lick.",
+"lip",
+"lick"
+],
+[
+"end P K",
+"q09soap",
+"I only said soap.",
+"I only said soak.",
+"soap",
+"soak"
+]
+]

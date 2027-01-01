@@ -1,0 +1,21 @@
+"""python3 -I experiments/consonants/tubes.py people=<folder of twincheck.py>[,<folder>] ours=<folder of sing.mjs>[,<folder>]   the hum of M, N and NG as tubes: NOSE in src/mouths.js comes from here. Throat (folds shut) and nose (open) in a row, the closed mouth beside them: up to the tip of the tongue in N, to its back in NG, and in M with a second room in front of that up to the lips. One set of numbers for men, warm and bright women, times a size for each kind, and a level and a slope of the folds; fitted to the mean spectra of hums.py from .55 to 2.5 kHz (N, M, NG, and 1.5 times as much to M minus N), on every second person, then on the others, then on all. Printed: how far it is from the people it was not fitted to, dB, and how far ours are. CPUS=6, about 2 minutes"""
+import sys, os, glob, warnings, collections, numpy as np, concurrent.futures as cf; warnings.filterwarnings("ignore"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from scipy.optimize import least_squares; from hums import run, SIZE, GRID
+G = GRID.astype(float); KS, PS = list(SIZE), ("M", "N", "NG"); SEL = {k: (G >= 550*SIZE[k]) & (G <= 2500*SIZE[k]) for k in KS}
+NAMES = "throat cm, nose cm, area of the throat, area of the mouth, loss, room N cm, room NG cm, front cm, area of the front, its own loss, size warm, size high, man level, slope, warm level, slope, high level, slope".split(", ")
+LO = np.array([7, 7, .1, .1, .2, 3.5, .8, 1, .1, 0, 1.05, 1.1]+[-80, -40]*3); HI = np.array([12, 15, 4, 6, 6, 11, 4.5, 9, 6, 20, 1.3, 1.45]+[20, 10]*3)
+def tubes(f, throat, nose, ap, am, loss, back, front, af, own):
+    """dB: flow out of the nostrils for flow in at the folds"""
+    k = 2*np.pi*f/35300-1j*loss*np.sqrt(f/1000)/100; out = .02j*f/1000+.01; up = 1/(1j*np.sin(k*nose)+out*np.cos(k*nose)); into = (np.cos(k*nose)+1j*np.sin(k*nose)*out)*up; lips = 1j*af*np.tan((k-1j*own/100)*front) if front else 0; t = np.tan(k*back); side = am*(lips/am+1j*t)/(1+1j*(lips/am)*t); return 20*np.log10(abs(up/(1j*ap*np.sin(k*throat)+np.cos(k*throat)*(side+into))))
+def model(q, k, p): j = KS.index(k); f = G/(1, q[10], q[11])[j]; return tubes(f, *q[:5], q[6] if p == "NG" else q[5], q[7] if p == "M" else 0, q[8], q[9])+q[12+2*j]+q[13+2*j]*np.log2(f/1000)
+def off(T):
+    def res(q): Y = {(k, p): model(q, k, p)-T[k, p] for k in KS for p in PS}; return np.concatenate([Y[k, p][SEL[k]]*(1 if p != "NG" else .6) for k in KS for p in PS]+[1.5*(Y[k, "M"]-Y[k, "N"])[SEL[k]] for k in KS])
+    return res
+def fit(a): T, seed = a; x = LO+(HI-LO)*np.random.default_rng(seed).random(len(LO)); x[-6:] = [-35, -10]*3; o = least_squares(off(T), x, bounds=(LO, HI), max_nfev=200); return o.cost, list(o.x)
+if __name__ == "__main__":
+    D = {a.split("=")[0]: [f for d in a.split("=")[1].split(",") for f in sorted(glob.glob(d+"/*.wav")) if os.path.exists(f[:-4]+".json") and not f.endswith(("-voice.wav", "-mix.wav"))] for a in sys.argv[1:]}; rms = lambda x: np.sqrt(np.mean(x**2))
+    with cf.ProcessPoolExecutor(int(os.environ.get("CPUS", 6))) as ex:
+        A = {n: [r for x in ex.map(run, F, chunksize=8) for r in x if r[8][0]] for n, F in D.items()}
+        def mean(n, k, p, half=None): P = collections.defaultdict(list); [P[r[1]].append(r[8][0][3]) for r in A[n] if r[2] == k and r[4] == p]; W = [w for w in sorted(P) if len(P[w]) > 2]; return np.mean([np.mean(P[w], 0) for i, w in enumerate(W) if half is None or i % 2 == half], 0)
+        for half in (0, 1, None):
+            T, O = ({(k, p): mean("people", k, p, h) for k in KS for p in PS} for h in (half, None if half is None else 1-half)); c, q = min(ex.map(fit, [(T, s) for s in range(24)])); print("all people" if half is None else f"half {half+1}:", ", ".join(f"{n} {x:.2f}" for n, x in zip(NAMES, q)))
+            print("   dB away from "+("the same" if half is None else "the other half")+" (ours): "+", ".join(f"{k} {p} {rms((model(q, k, p)-O[k, p])[SEL[k]]):.1f} ({rms((mean('ours', k, p)-O[k, p])[SEL[k]]):.1f})" for k in KS for p in PS)); print("   M minus N (ours): "+", ".join(f"{k} {rms((model(q, k, 'M')-model(q, k, 'N')-O[k, 'M']+O[k, 'N'])[SEL[k]]):.1f} ({rms((mean('ours', k, 'M')-mean('ours', k, 'N')-O[k, 'M']+O[k, 'N'])[SEL[k]]):.1f})" for k in KS), flush=True)

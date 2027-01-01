@@ -1,0 +1,5 @@
+// do the first-step changes do what the report says, all together? and does any of them make a part too loud
+import {P,SR,db,stats,row,BANDS} from './lib.mjs'; const {compose}=await import(P+'radio/compose.js'),{Stream}=await import(P+'src/stream.js');
+const go=(g,seed,mod)=>{const s=compose({genre:g,seed,length:'short'}),sec=s.info.sections.find(x=>x.last);mod?.(s.fx);const o=new Stream(s,{from:sec.t*60/s.bpm+1}).read(10*SR);let e=0,p=0;for(const x of o)for(const v of x){e+=v*v;p=Math.max(p,Math.abs(v))}return {e:db(e/20/SR),p,s:stats(...o)}};
+row('band to Hz',BANDS.map(b=>String(b[1])));
+for(const [g,mod] of [['postrock',f=>{f.space.send.crunch=-10;f.space.send.acoustic=-11}],['witchhouse',f=>{f.space.send.supersaw=-12;f.wide.supersaw=1;f.wide.halo=1}],['shoegaze',f=>{f.wide.crunch=1}],['breakcore',f=>{delete f.space.send.chops;f.space.send.halo=-9;f.space.send.supersaw=-10}]])for(const seed of ['q1','q2']){const a=go(g,seed),b=go(g,seed,mod);console.log(g,seed,'level',a.e.toFixed(1),'->',b.e.toFixed(1),'peak',a.p.toFixed(2),'->',b.p.toFixed(2));row('  corr before',a.s.map(x=>x.corr));row('  corr after',b.s.map(x=>x.corr))}

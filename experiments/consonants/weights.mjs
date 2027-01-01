@@ -1,0 +1,3 @@
+// node experiments/consonants/weights.mjs <out.json> <folder> ...   which syllables of the texts beside clips (.txt) have weight, { text: [1, 0, ..] }, as our singers take them; for drum.py
+import fs from 'node:fs'; import { syllables } from '../../listening/other-words.mjs'; const [out, ...D] = process.argv.slice(2), W = {}; let bad = 0;
+for (const d of D) for (const f of fs.readdirSync(d)) if (f.endsWith('.txt')) { const t = fs.readFileSync(`${d}/${f}`, 'utf8').trim().toLowerCase().replace(/\.$/, ''); if (t in W) continue; try { W[t] = syllables(t).map(s => +!!s.heavy); } catch { W[t] = []; bad++; } } fs.writeFileSync(out, JSON.stringify(W)); console.log(Object.keys(W).length, 'texts,', bad, 'with a word we cannot say');

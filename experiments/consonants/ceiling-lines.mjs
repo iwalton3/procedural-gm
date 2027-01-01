@@ -1,0 +1,2 @@
+/** Said and sung to the tunes of the set `between`, last stops in the same order: G D ND T, G D ND T, T K D P, T K D P, NT K B D, NT K B D, ND T D K, ND T D K. */
+export const LINES = { m1: 'The fig can wade around the knot', m2: 'The rug may need the blind to wait', w1: 'The kite will choke the bread with rope', w2: 'The plate can shake the bride with tape', v1: 'A plant may knock the crab with shade', v2: 'A saint could wreck the tub with food', h1: 'The sand will bite the shed with cake', h2: 'The wind can meet the slide with rock' };

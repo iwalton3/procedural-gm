@@ -1,0 +1,242 @@
+[
+[
+"on T D R",
+"k00train",
+"I saw the train again.",
+"I saw the drain again.",
+"train",
+"drain"
+],
+[
+"on T D R",
+"k01trunk",
+"It was a trunk at night.",
+"It was a drunk at night.",
+"trunk",
+"drunk"
+],
+[
+"on T D R",
+"k02trip",
+"I think the trip is here.",
+"I think the drip is here.",
+"trip",
+"drip"
+],
+[
+"on T D R",
+"k03try",
+"I saw the try again.",
+"I saw the dry again.",
+"try",
+"dry"
+],
+[
+"on T D R",
+"k04true",
+"It was a true at night.",
+"It was a drew at night.",
+"true",
+"drew"
+],
+[
+"on P K L",
+"k05plan",
+"I think the plan is here.",
+"I think the clan is here.",
+"plan",
+"clan"
+],
+[
+"on P K L",
+"k06play",
+"I saw the play again.",
+"I saw the clay again.",
+"play",
+"clay"
+],
+[
+"on P K L",
+"k07plump",
+"It was a plump at night.",
+"It was a clump at night.",
+"plump",
+"clump"
+],
+[
+"on P K R",
+"k08pride",
+"I think the pride is here.",
+"I think the cried is here.",
+"pride",
+"cried"
+],
+[
+"on P K R",
+"k09prime",
+"I saw the prime again.",
+"I saw the crime again.",
+"prime",
+"crime"
+],
+[
+"on P K R",
+"k10proud",
+"It was a proud at night.",
+"It was a crowd at night.",
+"proud",
+"crowd"
+],
+[
+"on T K R",
+"k11trash",
+"I think the trash is here.",
+"I think the crash is here.",
+"trash",
+"crash"
+],
+[
+"on T K R",
+"k12trust",
+"I saw the trust again.",
+"I saw the crust again.",
+"trust",
+"crust"
+],
+[
+"on T P R",
+"k14try",
+"I think the try is here.",
+"I think the pry is here.",
+"try",
+"pry"
+],
+[
+"on T P R",
+"k15trade",
+"I saw the trade again.",
+"I saw the prayed again.",
+"trade",
+"prayed"
+],
+[
+"on D G R",
+"k16drain",
+"It was a drain at night.",
+"It was a grain at night.",
+"drain",
+"grain"
+],
+[
+"on D G R",
+"k17drill",
+"I think the drill is here.",
+"I think the grill is here.",
+"drill",
+"grill"
+],
+[
+"on D B R",
+"k18dread",
+"I saw the dread again.",
+"I saw the bread again.",
+"dread",
+"bread"
+],
+[
+"on B G R",
+"k19brew",
+"It was a brew at night.",
+"It was a grew at night.",
+"brew",
+"grew"
+],
+[
+"on B G R",
+"k20broom",
+"I think the broom is here.",
+"I think the groom is here.",
+"broom",
+"groom"
+],
+[
+"on B G L",
+"k21blue",
+"I saw the blue again.",
+"I saw the glue again.",
+"blue",
+"glue"
+],
+[
+"on B G L",
+"k22blow",
+"It was a blow at night.",
+"It was a glow at night.",
+"blow",
+"glow"
+],
+[
+"on K G R",
+"k23crow",
+"I think the crow is here.",
+"I think the grow is here.",
+"crow",
+"grow"
+],
+[
+"on K G R",
+"k24crate",
+"I saw the crate again.",
+"I saw the great again.",
+"crate",
+"great"
+],
+[
+"on K G L",
+"k25class",
+"It was a class at night.",
+"It was a glass at night.",
+"class",
+"glass"
+],
+[
+"on K G L",
+"k26clue",
+"I think the clue is here.",
+"I think the glue is here.",
+"clue",
+"glue"
+],
+[
+"on P B R",
+"k27pride",
+"I saw the pride again.",
+"I saw the bride again.",
+"pride",
+"bride"
+],
+[
+"on P B L",
+"k28plank",
+"It was a plank at night.",
+"It was a blank at night.",
+"plank",
+"blank"
+],
+[
+"on T K W",
+"k29twin",
+"I think the twin is here.",
+"I think the quin is here.",
+"twin",
+"quin"
+],
+[
+"on K 0 W",
+"k31quick",
+"It was a quick at night.",
+"It was a kick at night.",
+"quick",
+"kick"
+]
+]

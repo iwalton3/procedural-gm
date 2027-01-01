@@ -1,0 +1,10 @@
+// node experiments/v2-house/old.mjs <folder> <genre> <change> [songs]   songs of version 1 with another mix, notes untouched, as wave files for hear.py and tools/ear. changes: none, and those below. Proposals only: nothing here is in version 1.
+import fs from 'node:fs'; import path from 'node:path'; import { Worker, isMainThread, workerData } from 'node:worker_threads'; import { compose } from '../../radio/compose.js'; import { Stream } from '../../src/stream.js'; import { Limiter } from '../../radio/finish.js'; import { writeWav } from '../../tools/wav.mjs';
+const mixed = (s, by) => ({ ...s, mix: Object.fromEntries(Object.entries(s.mix).map(([k, v]) => [k, v + (by[k] ?? 0)])) }), bass = s => s.notes.find(n => n.p === 'bass')?.ch, lead = s => s.notes.find(n => n.p === 'tune')?.ch;
+const CHANGE = { none: s => s,
+  // house: more duck, a little weight under 60 Hz, a dip where the tune crowds
+  low: s => ({ ...s, fx: { ...s.fx, duck: { ...s.fx.duck, depth: 9 }, tone: [...s.fx.tone, ['peak', 45, .8, 5], ['peak', 640, .7, -3]] } }),
+  // sovietwave: the tape lets more treble through
+  air: s => ({ ...s, fx: { ...s.fx, tone: [...s.fx.tone.map(([k, f, ...x]) => k === 'lp' ? [k, Math.min(17000, f * 1.35), ...x] : [k, f, ...x]), ['peak', 10000, .5, 3]] } }) };
+if (!isMainThread) for (const { file, genre, seed, change } of workerData) { const s = CHANGE[change](compose({ genre, seed })), st = new Stream(s), lim = new Limiter(), P = []; for (let o; (o = st.read(16384));) P.push(lim.run(...o)); const n = P.reduce((a, p) => a + p[0].length, 0), out = [0, 1].map(c => { const y = new Float32Array(n); let q = 0; for (const p of P) { y.set(p[c], q); q += p[c].length; } return y; }); writeWav(file, ...out); }
+else { const [folder, genre, change, n = 10] = process.argv.slice(2); fs.mkdirSync(folder, { recursive: true }); const jobs = Array.from({ length: +n }, (_, i) => ({ genre, change, seed: 'ear' + i, file: path.join(folder, `ear${i}.wav`) })); for (const k of [0, 1, 2, 3]) new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % 4 === k) }); }
